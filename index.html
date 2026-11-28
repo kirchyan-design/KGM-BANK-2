@@ -1070,13 +1070,13 @@ const FIREBASE_CONFIG = {
 const configurado = !String(FIREBASE_CONFIG.apiKey).startsWith('COLE');
 let auth = null, fs = null, usuario = null, cancelaPix = null;
 
-// ===== Duas contas no mesmo app (só para o e-mail abaixo) =====
+// ===== Duas contas no mesmo app (só para os e-mails da lista abaixo) =====
 // Cada conta fica numa "sessão" própria do Firebase (app padrão + app 'conta2'), então as duas ficam conectadas ao mesmo tempo
 // e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
-const DONO_MULTI = 'kirchyan.mega8@gmail.com';
+const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com']; // e-mails que podem usar duas contas
 let auths = [null,null], fss = [null,null], usuarios = [undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
 try{ ativo = localStorage.getItem('kgm_slot')==='1' ? 1 : 0; }catch(e){}
-const ehDono = u => !!u && (u.email||'').toLowerCase()===DONO_MULTI;
+const ehDono = u => !!u && DONO_MULTI.includes((u.email||'').toLowerCase());
 const podeMulti = () => usuarios.some(ehDono);
 function ativaSlot(i){ ativo=i; auth=auths[i]; fs=fss[i]; try{ localStorage.setItem('kgm_slot', String(i)); }catch(e){} }
 const nomeDe = u => u.displayName ? '@'+u.displayName : (u.email||'Conta');
