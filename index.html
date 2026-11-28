@@ -275,6 +275,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
   <button class="sec full" onclick="removeFoto()">Remover foto</button>
   <button class="sec full" onclick="fechaMenu()">Cancelar</button>
 </div></div>
+<div id="rfMenu" class="ov" hidden onclick="if(event.target===this)fechaRF()"><div class="sheet" id="rfSheet"></div></div>
 <div id="fotoEd" class="ov" hidden><div class="sheet" style="text-align:center">
   <h2>Ajustar foto</h2><p class="msg">Arraste para posicionar e use o controle para aproximar.</p>
   <div id="edVp"><img id="edImg" alt="" draggable="false"></div>
@@ -663,7 +664,7 @@ try{ if(sessionStorage.getItem('kgm_ptr')){ sessionStorage.removeItem('kgm_ptr')
   const esconde = () => { ind.classList.add('anim'); ind.style.opacity = 0; ind.style.transform = 'translateY(-120%)'; };
   document.addEventListener('touchstart', e=>{
     dy = 0;
-    y0 = (e.touches.length===1 && !recarregando && noTopo() && !(e.target.closest && e.target.closest('#fotoEd,#fotoMenu,#drawer'))) ? e.touches[0].clientY : null;
+    y0 = (e.touches.length===1 && !recarregando && noTopo() && !(e.target.closest && e.target.closest('#fotoEd,#fotoMenu,#rfMenu,#drawer'))) ? e.touches[0].clientY : null;
   }, {passive:true});
   document.addEventListener('touchmove', e=>{
     if(y0===null) return;
@@ -705,6 +706,7 @@ const inv = () => db.inv || (db.inv={rf:[],at:[]});
 const fatorDia = a => Math.pow(1+a/100, 1/DIAS_ANO)-1;                       // taxa diária equivalente (fração)
 const valorRF = (it, agora) => it.valor*Math.pow(1+it.taxa/100, ((agora||Date.now())-it.ini)/MS_DIA/DIAS_ANO); // juros proporcionais ao tempo
 const r2 = n => Math.round(n*100)/100;
+const aplicDe = it => it.aplic===undefined ? it.valor : it.aplic; // quanto do dinheiro aplicado ainda está na aplicação (custo)
 const brlx = (n,d) => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:d,maximumFractionDigits:d});
 const pct = (n,d) => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:d||2})+'%';
 const cls = n => n>=0 ? 'pos' : 'neg';
@@ -743,7 +745,7 @@ function desenhaInvest(){
   if(!$('invRF')) return;
   const I=inv(), cdi=COT.cdi;
   $('invCdi').innerHTML = cdi ? 'CDI hoje: <b>'+pct(cdi)+' ao ano</b> · rende ≈ '+pct(fatorDia(cdi)*100,4)+' ao dia <span style="opacity:.7">(Banco Central, '+esc(COT.cdiData)+')</span>' : 'Taxa do CDI indisponível agora. Conecte-se à internet para aplicar.';
-  $('invRF').innerHTML = I.rf.length ? I.rf.map((it,i)=>'<div class="row"><div>Aplicado '+brl(it.valor)+'<small>'+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa)+' ao ano</small><small id="rfd'+i+'"></small></div><span style="text-align:right"><b id="rfv'+i+'"></b><br><button class="sec mini" onclick="resgatarRF('+i+')">Resgatar</button></span></div>').join('') : '<p class="msg">Você ainda não tem aplicações em renda fixa.</p>';
+  $('invRF').innerHTML = I.rf.length ? I.rf.map((it,i)=>'<div class="row"><div>'+(aplicDe(it)>0 ? 'Aplicado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'<small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa)+' ao ano</small><small id="rfd'+i+'"></small></div><span style="text-align:right"><b id="rfv'+i+'"></b><br><button class="sec mini" onclick="resgatarRF('+i+')">Resgatar</button></span></div>').join('') : '<p class="msg">Você ainda não tem aplicações em renda fixa.</p>';
   const ks=Object.keys(ATIVOS);
   $('invCot').innerHTML = ks.map(k=>{ const q=COT.q[k]; return '<div class="row"><div>'+ATIVOS[k].nome+'<small>'+k+'/BRL</small></div><span style="text-align:right">'+(q?'<b>'+brlx(q.bid, k==='BTC'?0:4)+'</b><br><small class="'+cls(q.pct)+'">'+(q.pct>0?'+':'')+pct(q.pct)+' hoje</small>':'<small>indisponível</small>')+'</span></div>'; }).join('');
   const sel=$('invAt'), at=sel.value; if(!sel.options.length) sel.innerHTML = ks.map(k=>'<option value="'+k+'">'+ATIVOS[k].nome+'</option>').join(''); if(at) sel.value=at;
@@ -762,9 +764,9 @@ function tickInvest(){
   if(!$('invTotal')) return;
   const I=inv(), agora=Date.now(); let tot=0, apl=0, hoje=0;
   I.rf.forEach((it,i)=>{
-    const v=valorRF(it,agora); tot+=v; apl+=it.valor; hoje+=v*fatorDia(it.taxa);
+    const v=valorRF(it,agora); tot+=v; apl+=aplicDe(it); hoje+=v*fatorDia(it.taxa);
     const e=$('rfv'+i); if(e) e.textContent=brl(v);
-    const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(v-it.valor,4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
+    const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(v-aplicDe(it),4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
   });
   I.at.forEach((h,i)=>{
     const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo;
@@ -790,14 +792,37 @@ function aplicarRF(){
   if(!(COT.cdi>0)) return m.textContent='Taxa do CDI indisponível. Conecte-se à internet e tente de novo.';
   if(!(v>=1)) return m.textContent='Informe um valor de pelo menos R$ 1,00.';
   if(v>db.saldo) return m.textContent='Saldo insuficiente.';
-  inv().rf.push({id:Date.now(), valor:v, ini:Date.now(), taxa:COT.cdi, pct:100});
+  inv().rf.push({id:Date.now(), valor:v, aplic:v, ini:Date.now(), taxa:COT.cdi, pct:100});
   mov('Aplicação CDB 100% CDI', -v); $('invVal').value=''; m.textContent=''; toast('Aplicação realizada.');
 }
+let rfSel=-1;
+function fechaRF(){ $('rfMenu').hidden=true; rfSel=-1; }
 function resgatarRF(i){
   const it=inv().rf[i]; if(!it) return;
-  const v=r2(valorRF(it));
-  if(!confirm('Resgatar '+brl(v)+' (aplicado '+brl(it.valor)+')?')) return;
-  inv().rf.splice(i,1); mov('Resgate CDB 100% CDI', v); toast('Resgate de '+brl(v)+' concluído.');
+  rfSel=i;
+  const v=r2(valorRF(it)), ap=r2(aplicDe(it)), j=r2(v-ap), duas = ap>=0.01 && j>=0.01;
+  let h='<h2 style="margin:0 0 4px">Resgatar</h2><p class="msg" style="margin:0 0 12px">Valor atual da aplicação: <b>'+brl(v)+'</b></p>';
+  h+='<button class="full" onclick="fazResgateRF(\'total\')">Valor total · '+brl(v)+'</button>';
+  if(duas){
+    h+='<button class="sec full" onclick="fazResgateRF(\'aplicado\')">Só o valor aplicado · '+brl(ap)+'</button>';
+    h+='<button class="sec full" onclick="fazResgateRF(\'juros\')">Só os juros · '+brl(j)+'</button>';
+    h+='<p class="msg" style="margin:10px 0 0">O que ficar na aplicação continua rendendo normalmente.</p>';
+  } else if(ap>=0.01) h+='<p class="msg" style="margin:10px 0 0">Ainda não há juros suficientes para resgatar separadamente.</p>';
+  h+='<button class="sec full" onclick="fechaRF()">Cancelar</button>';
+  $('rfSheet').innerHTML=h; $('rfMenu').hidden=false;
+}
+function fazResgateRF(modo){
+  const L=inv().rf, it=L[rfSel]; if(!it) return fechaRF();
+  const agora=Date.now(), v=valorRF(it,agora), ap=aplicDe(it); let x, desc;
+  if(modo==='total'){ x=r2(v); L.splice(rfSel,1); desc='Resgate total CDB 100% CDI'; }
+  else if(modo==='aplicado'){
+    x=r2(ap); if(x<0.01 || v-x<0.01) return toast('Nada a resgatar nessa opção.');
+    it.valor=v-x; it.ini=agora; it.aplic=0; desc='Resgate do valor aplicado CDB 100% CDI';
+  } else {
+    x=r2(v-ap); if(x<0.01) return toast('Ainda não há juros para resgatar.');
+    it.valor=v-x; it.ini=agora; it.aplic=ap; desc='Resgate dos juros CDB 100% CDI';
+  }
+  fechaRF(); mov(desc, x); toast('Resgate de '+brl(x)+' concluído.');
 }
 function comprarAtivo(){
   const m=$('invMsgAt'), k=$('invAt').value, v=valorDigitado('invAtVal'), q=COT.q[k];
