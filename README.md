@@ -7,3 +7,4 @@ Banco virtual (demonstração).
 
 - Duas contas no mesmo app: só o e-mail definido em `DONO_MULTI` (no `index.html`) vê, no menu lateral, "Contas neste aparelho" com o botão "Adicionar outra conta" e a troca com um toque.
 - Aba "Investir": renda fixa (CDB 100% do CDI, taxa real do Banco Central, juros diários proporcionais) e moedas/cripto com cotação real (AwesomeAPI). Os investimentos ficam guardados por conta, no aparelho.
+- Ações (B3) na aba "Investir": PETR4, VALE3, ITUB4 e MGLU3 com cotação real (brapi.dev, sem token). Para listar mais ações, coloque um token em `BRAPI_TOKEN` e acrescente os códigos em `ACOES` no `index.html`.
