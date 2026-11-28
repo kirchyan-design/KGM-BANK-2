@@ -452,17 +452,33 @@ async function sincContatos(){
   });
 }
 const normChave = v => { v=String(v).trim().toLowerCase().replace(/\s+/g,''); if(v && !v.includes('@') && !/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(v)) v='@'+v; return v; };
+async function escolheNomeUnico(nome, user){ // pede outro nome até achar um livre
+  let n=nome, msg='';
+  for(;;){
+    if(nomeOk(n)){
+      let ok; try{ ok = !fs || await reivindicaNome(n,null,user); }catch(e){ toast('Não foi possível salvar o nome agora. Defina em Configurações.'); return; }
+      if(ok){ await user.updateProfile({displayName:n}); return; }
+      msg='O nome @'+n+' já está em uso. ';
+    } else msg='Nome inválido. ';
+    const r=prompt(msg+'Escolha outro nome de usuário (3 a 20 caracteres: letras, números, ponto, _ ou -):','');
+    if(r===null){ toast('Você pode definir seu nome de usuário em Configurações.'); return; }
+    n=r.trim();
+  }
+}
 async function reivindicaNome(n, antigo, user){ // o @usuário é uma chave única no diretório
   const id='@'+n.toLowerCase(), ref=fs.collection('chaves').doc(id);
   const d=await ref.get();
   if(d.exists && d.data().uid!==user.uid) return false;
-  await ref.set({uid:user.uid, email:(user.email||'').toLowerCase(), tipo:'usuario'});
+  try{ await ref.set({uid:user.uid, email:(user.email||'').toLowerCase(), tipo:'usuario'}); }
+  catch(err){ if(err && err.code==='permission-denied') return false; throw err; } // o servidor também recusa nome de outra conta
   if(antigo && '@'+antigo.toLowerCase()!==id) fs.collection('chaves').doc('@'+antigo.toLowerCase()).delete().catch(()=>{});
   return true;
 }
 function publicaChavesDaConta(){
   if(!fs||!usuario) return;
-  if(usuario.displayName) reivindicaNome(usuario.displayName,null,usuario).catch(()=>{});
+  if(usuario.displayName){ const u=usuario; // contas antigas com nome repetido: quem chegou primeiro fica com o nome
+    reivindicaNome(u.displayName,null,u).then(ok=>{ if(!ok) u.updateProfile({displayName:''}).then(()=>{ mostraConta(); desenha(); toast('Seu nome de usuário já era de outra conta. Escolha outro em Configurações.'); }); }).catch(()=>{});
+  }
   if(db.foto) publicaPerfil();
   const em=(usuario.email||'').toLowerCase();
   if(em) fs.collection('chaves').doc(em).set({uid:usuario.uid, email:em, tipo:'email'}).catch(()=>{}); // o e-mail da conta já funciona como chave
@@ -652,7 +668,7 @@ async function entrar(criar){
   if(criar && !nomeOk(nome)) return m.textContent='Escolha um nome de usuário de 3 a 20 caracteres (letras, números, ponto, _ ou -).';
   m.textContent='Aguarde…';
   try{
-    if(criar){ const c=await auth.createUserWithEmailAndPassword(e,s); try{ if(!fs || await reivindicaNome(nome,null,c.user)) await c.user.updateProfile({displayName:nome}); else toast('Esse nome de usuário já está em uso. Escolha outro em Configurações.'); }catch(x){} mostraConta(); desenha(); }
+    if(criar){ const c=await auth.createUserWithEmailAndPassword(e,s); try{ await escolheNomeUnico(nome,c.user); }catch(x){} mostraConta(); desenha(); }
     else await auth.signInWithEmailAndPassword(e,s);
     m.textContent='';
   }
