@@ -729,9 +729,19 @@ function mostraImagem(url, aviso){ // última alternativa: mostra a imagem para 
 async function entregaArquivo(b64, nome, mime){ // salva/compartilha usando o que o aparelho oferece
   const CAP=window.Capacitor, CP=CAP && CAP.Plugins, nativo=!!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
   if(CP && CP.Filesystem && CP.Share){ // app instalado (APK): grava o arquivo e abre o menu de salvar/compartilhar
-    try{ const pm=await CP.Filesystem.checkPermissions(); if(pm && pm.publicStorage!=='granted') await CP.Filesystem.requestPermissions(); }catch(e){} // pede a permissão de armazenamento (o Android só pergunta quando precisa)
-    try{ await CP.Filesystem.writeFile({path:'KGM Bank/'+nome, data:b64, directory:'DOCUMENTS', recursive:true}); toast('Salvo em Documentos > KGM Bank.'); return 'ok'; }catch(e){} // grava direto na pasta Documentos
-    const r=await CP.Filesystem.writeFile({path:nome, data:b64, directory:'CACHE'}); // se não puder gravar, abre o menu de compartilhar/salvar
+    let liberado=false;
+    try{
+      const pm=await CP.Filesystem.checkPermissions(), jaPediu=localStorage.getItem('kgm_perm_arm')==='1';
+      if(pm && pm.publicStorage==='granted' && jaPediu) liberado=true;
+      else if(confirm('Para salvar o comprovante, o KGM Bank precisa de permissão para acessar o armazenamento do aparelho. Permitir?')){
+        liberado = (pm && pm.publicStorage==='granted') || (await CP.Filesystem.requestPermissions()).publicStorage==='granted'; // janela de permissão do Android
+        if(liberado) localStorage.setItem('kgm_perm_arm','1');
+      }
+    }catch(e){}
+    if(liberado){
+      try{ await CP.Filesystem.writeFile({path:'KGM Bank/'+nome, data:b64, directory:'DOCUMENTS', recursive:true}); toast('Salvo em Documentos > KGM Bank.'); return 'ok'; }catch(e){} // grava direto na pasta Documentos
+    } else toast('Permissão de armazenamento negada. Para liberar: Configurações do Android > Apps > KGM Bank > Permissões.');
+    const r=await CP.Filesystem.writeFile({path:nome, data:b64, directory:'CACHE'}); // sem permissão ou sem poder gravar: abre o menu de compartilhar/salvar
     await CP.Share.share({title:'Comprovante Pix', url:r.uri, dialogTitle:'Salvar ou enviar comprovante'}); return 'ok';
   }
   const bin=atob(b64), bytes=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
