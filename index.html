@@ -764,27 +764,27 @@ function desenhaInvest(){
 }
 function tickInvest(){
   if(!$('invTotal')) return;
-  const I=inv(), agora=Date.now(); let tot=0, apl=0, hoje=0;
+  const I=inv(), agora=Date.now(); let tot=0, apl=0, hoje=0, rend=0; // rend e hoje somam o ganho de cada aplicação (uma que cai não apaga o rendimento das outras)
   I.rf.forEach((it,i)=>{
-    const v=valorRF(it,agora); tot+=v; apl+=Math.min(aplicDe(it),v); hoje+=v*fatorDia(it.taxa);
+    const v=valorRF(it,agora); tot+=v; apl+=Math.min(aplicDe(it),v); rend+=Math.max(0,v-aplicDe(it)); hoje+=v*fatorDia(it.taxa);
     const e=$('rfv'+i); if(e) e.textContent=brl(v);
     const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-aplicDe(it)),4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
   });
   I.at.forEach((h,i)=>{
-    const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo;
-    if(q) hoje += v - v/(1+q.pct/100);
+    const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo; rend+=Math.max(0,v-h.custo);
+    if(q) hoje += Math.max(0, v - v/(1+q.pct/100));
     const e=$('atv'+i); if(e) e.textContent=brl(v);
     const g=$('atg'+i); if(g){ g.textContent=(q?'Resultado '+sinal(Math.max(0,v-h.custo),2):'Sem cotação agora'); g.className=q?'pos':''; }
   });
   invAc().forEach((h,i)=>{
-    const a=COT.ac[h.sym], v=a ? h.qtd*a.preco : h.custo; tot+=v; apl+=h.custo;
-    const dia = a ? h.qtd*(a.preco-a.prev) : 0; hoje += dia;
+    const a=COT.ac[h.sym], v=a ? h.qtd*a.preco : h.custo; tot+=v; apl+=h.custo; rend+=Math.max(0,v-h.custo);
+    const dia = a ? h.qtd*(a.preco-a.prev) : 0; hoje += Math.max(0,dia);
     const e=$('acv'+i); if(e) e.textContent=brl(v);
     const g=$('acg'+i); if(g){ g.textContent = a ? 'Resultado '+sinal(Math.max(0,v-h.custo),2)+' · hoje '+sinal(Math.max(0,dia),2) : 'Sem cotação agora'; g.className = a ? 'pos' : ''; }
   });
   $('invTotal').textContent=brl(tot);
-  const rd=$('invRend'); rd.textContent=sinal(Math.max(0,tot-apl),4); rd.className='pos';
-  const hj=$('invHoje'); hj.textContent=sinal(Math.max(0,hoje),2); hj.className='pos';
+  const rd=$('invRend'); rd.textContent=sinal(rend,4); rd.className='pos';
+  const hj=$('invHoje'); hj.textContent=sinal(hoje,2); hj.className='pos';
 }
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden) tickInvest(); }, 1000);
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden && !document.hidden) buscaCotacoes(); }, 30000);
