@@ -9,3 +9,5 @@ Banco virtual (demonstração).
 - Aba "Investir": renda fixa (CDB 100% do CDI, taxa real do Banco Central, juros diários proporcionais) e moedas/cripto com cotação real (AwesomeAPI). Os investimentos ficam guardados por conta, no aparelho.
 - Ações (B3) na aba "Investir": PETR4, VALE3, ITUB4 e MGLU3 com cotação real (brapi.dev, sem token). Para listar mais ações, coloque um token em `BRAPI_TOKEN` e acrescente os códigos em `ACOES` no `index.html`.
 - Resgate da renda fixa com 3 opções: valor total, só o valor aplicado ou só os juros (o que sobrar continua rendendo).
+
+- Sincronização entre aparelhos: as contas da lista `SINCRONIZA` (no `index.html`) guardam saldo, extrato, contatos, chaves e investimentos também na nuvem (Firestore, coleção `dados`), então a mesma conta mostra as mesmas informações em qualquer aparelho. Vale a última alteração. Na primeira vez, os dados são enviados pelo aparelho em que a conta `SYNC_ORIGEM` está conectada. É preciso publicar o novo `firestore.rules` no Firebase.

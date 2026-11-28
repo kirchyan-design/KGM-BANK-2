@@ -301,7 +301,8 @@ const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const TIPOS = {cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
 let db = {saldo:0,chaves:[],mov:[]};
 let CHAVE_DB = 'kgm'; // com login, vira 'kgm_<id da conta>': cada e-mail tem seus próprios dados
-const salvar = () => { try { db.sincTs = Date.now(); localStorage.setItem(CHAVE_DB, JSON.stringify(db)); } catch(e){} sincEnvia(); };
+let sincPronto=false, aplicandoNuvem=false; // estado da sincronização entre aparelhos (veja "Sincronização" mais abaixo)
+const salvar = () => { try { localStorage.setItem(CHAVE_DB, JSON.stringify(db)); } catch(e){} if(sincPronto && !aplicandoNuvem) agendaSync(); };
 const hora = () => new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 // ZERAR SALDOS: para zerar o saldo de todos os aparelhos de novo, troque esta data por outra (ex.: '2026-12-01') e salve no GitHub.
 const RESET_VERSION = '2026-11-28';
@@ -1070,46 +1071,11 @@ const FIREBASE_CONFIG = {
 const configurado = !String(FIREBASE_CONFIG.apiKey).startsWith('COLE');
 let auth = null, fs = null, usuario = null, cancelaPix = null;
 
-// ===== Sincronização da conta entre aparelhos (contas/{uid}) =====
-// Só as contas desta lista guardam os dados (saldo, chaves, contatos, extrato, investimentos, foto) na nuvem.
-// Todo aparelho com a conta conectada recebe as mudanças na hora; vale o dado mais recente (sincTs).
-const SINC_EMAILS = ['kirchyan.mega5@gmail.com'];
-let cancelaSinc = null, tmSinc = null, aplicandoRemoto = false;
-const sincAtiva = () => !!(usuario && fs && SINC_EMAILS.includes((usuario.email||'').toLowerCase()));
-function sincEnvia(){
-  if(aplicandoRemoto || !sincAtiva()) return;
-  clearTimeout(tmSinc);
-  const u=usuario, f=fs;
-  tmSinc=setTimeout(()=>{
-    try{
-      const copia=JSON.parse(JSON.stringify(db)); if(copia.mov && copia.mov.length>300) copia.mov=copia.mov.slice(0,300);
-      f.collection('contas').doc(u.uid).set({dados:JSON.stringify(copia), sincTs:db.sincTs||Date.now(), email:(u.email||'').toLowerCase()}).catch(()=>{});
-    }catch(e){}
-  },600);
-}
-function escutaConta(){
-  if(cancelaSinc){ cancelaSinc(); cancelaSinc=null; }
-  if(!sincAtiva()) return;
-  const u=usuario, ref=fs.collection('contas').doc(u.uid);
-  cancelaSinc=ref.onSnapshot(snap=>{
-    if(!usuario || usuario.uid!==u.uid) return;
-    if(snap.metadata.hasPendingWrites) return; // é a nossa própria gravação
-    if(!snap.exists){ sincEnvia(); return; } // primeiro aparelho: sobe os dados daqui
-    let r=null; try{ r=JSON.parse(snap.data().dados); }catch(e){}
-    if(!r) return;
-    const tr=Number(snap.data().sincTs)||0, tl=Number(db.sincTs)||0;
-    if(tr>tl){ // a nuvem é mais nova: aplica neste aparelho
-      aplicandoRemoto=true;
-      try{ db=r; db.mov=db.mov||[]; db.chaves=db.chaves||[]; localStorage.setItem(CHAVE_DB, JSON.stringify(db)); desenha(); mostraConta(); sincContatos(); if(!$('tab-invest').hidden) desenhaInvest(); }catch(e){}
-      aplicandoRemoto=false;
-    } else if(tl>tr){ sincEnvia(); } // este aparelho é mais novo: atualiza a nuvem
-  }, ()=>{});
-}
-
 // ===== Duas contas no mesmo app (só para os e-mails da lista abaixo) =====
 // Cada conta fica numa "sessão" própria do Firebase (app padrão + app 'conta2'), então as duas ficam conectadas ao mesmo tempo
 // e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
-const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com']; // e-mails que podem usar duas contas
+const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com', 'kirchyan.mega5@gmail.com']; // e-mails que podem usar duas contas
+const SEGUNDA_SUGERIDA = {'paolabarnett2026@gmail.com':'kirchyan.mega5@gmail.com'}; // ao tocar em "Adicionar outra conta", o e-mail já vem preenchido (falta só a senha)
 let auths = [null,null], fss = [null,null], usuarios = [undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
 try{ ativo = localStorage.getItem('kgm_slot')==='1' ? 1 : 0; }catch(e){}
 const ehDono = u => !!u && DONO_MULTI.includes((u.email||'').toLowerCase());
@@ -1138,14 +1104,15 @@ function adicionarConta(){
   if(usuarios[o]) return trocaConta(o);
   if(!auths[o]) return toast('Não foi possível adicionar outra conta neste aparelho.');
   slotAnterior=ativo; adicionando=true; ativaSlot(o);
-  $('lEmail').value=''; $('lNome').value=''; mostraLogin();
+  const ant=usuarios[slotAnterior];
+  $('lEmail').value=(ant && SEGUNDA_SUGERIDA[(ant.email||'').toLowerCase()])||''; $('lNome').value=''; mostraLogin();
 }
 function cancelaAdicionar(){
   adicionando=false; ativaSlot(slotAnterior);
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaSinc){ cancelaSinc(); cancelaSinc=null; } cancelaContatos(); usuario=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaSync(false); usuario=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -1177,7 +1144,63 @@ const erroFb = e => ERROS[e && e.code] || 'Não foi possível concluir. Tente de
 const nomeOk = n => /^[A-Za-z0-9._-]{3,20}$/.test(n);
 const emailOk = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
+// ===== Sincronização entre aparelhos (só para as contas da lista) =====
+// Saldo, extrato, contatos, chaves e investimentos da conta passam a ficar também na nuvem (Firestore, 'dados/<uid>'),
+// então a mesma conta mostra as mesmas informações em qualquer aparelho. Vale a última alteração feita.
+// Na primeira vez, quem envia os dados é o aparelho em que a conta SYNC_ORIGEM está conectada; os outros recebem.
+const SINCRONIZA = ['kirchyan.mega5@gmail.com'];
+const SYNC_ORIGEM = 'kirchyan.mega8@gmail.com';
+let unsubSync=null, tSync=null, fsSync=null, uidSync=null, avisouGrande=false;
+const ID_APARELHO = (()=>{ try{ let v=localStorage.getItem('kgm_ap'); if(!v){ v=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('kgm_ap',v); } return v; }catch(e){ return 'ap'+Math.random().toString(36).slice(2); } })();
+function sincAtiva(){ return !!(usuario && fs && SINCRONIZA.includes((usuario.email||'').toLowerCase())); }
+function origemAqui(){ return usuarios.some(u=>u && (u.email||'').toLowerCase()===SYNC_ORIGEM); }
+function copiaNuvem(){ // db sem a foto original (pesada); se ainda ficar grande, os contatos vão sem foto
+  const d=JSON.parse(JSON.stringify(db)); delete d.fotoBase; delete d.fotoAj;
+  let j=JSON.stringify(d);
+  if(j.length>900000 && d.contatos){ d.contatos.forEach(c=>{ delete c.foto; }); j=JSON.stringify(d); }
+  return j;
+}
+function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
+async function enviaNuvem(){
+  if(!fsSync || !uidSync) return;
+  const j=copiaNuvem(), f=fsSync, uid=uidSync; // monta o texto agora, antes de qualquer espera
+  if(j.length>950000){ if(!avisouGrande){ avisouGrande=true; toast('Os dados ficaram grandes demais para sincronizar.'); } return; }
+  try{
+    const ref=f.collection('dados').doc(uid); let nv=0;
+    await f.runTransaction(async tx=>{ const cur=await tx.get(ref); nv=(cur.exists?(cur.data().v||0):0)+1; tx.set(ref,{json:j, v:nv, aparelho:ID_APARELHO, atualizado:Date.now()}); });
+    if(usuario && usuario.uid===uid){ aplicandoNuvem=true; db.syncV=nv; salvar(); aplicandoNuvem=false; }
+  }catch(e){ aplicandoNuvem=false; }
+}
+function cancelaSync(envia){
+  if(unsubSync){ unsubSync(); unsubSync=null; }
+  if(tSync){ clearTimeout(tSync); tSync=null; if(envia) enviaNuvem(); }
+  sincPronto=false; // fsSync/uidSync ficam até o envio terminar
+}
+function aplicaNuvem(r){
+  let n; try{ n=JSON.parse(r.json); }catch(e){ return; }
+  if(db.foto && db.foto===n.foto){ if(db.fotoBase) n.fotoBase=db.fotoBase; if(db.fotoAj) n.fotoAj=db.fotoAj; }
+  (n.contatos||[]).forEach(c=>{ if(!c.foto){ const l=(db.contatos||[]).find(x=>x.chave===c.chave); if(l && l.foto) c.foto=l.foto; } });
+  aplicandoNuvem=true; db=n; db.syncV=r.v; salvar(); aplicandoNuvem=false;
+  desenha(); mostraConta(); sincContatos();
+}
+function iniciaSync(){
+  cancelaSync(false); uidSync=null; fsSync=null;
+  if(!sincAtiva()) return;
+  const f=fs, uid=usuario.uid; fsSync=f; uidSync=uid; avisouGrande=false;
+  unsubSync=f.collection('dados').doc(uid).onSnapshot(snap=>{
+    if(!usuario || usuario.uid!==uid || snap.metadata.fromCache) return;
+    if(!snap.exists){ if(origemAqui()){ sincPronto=true; enviaNuvem(); } return; } // primeira vez: sobe os dados deste aparelho
+    const r=snap.data(), meu=db.syncV||0;
+    if(r.aparelho===ID_APARELHO){ db.syncV=Math.max(meu, r.v||0); sincPronto=true; return; } // escrita nossa
+    if((r.v||0)>meu) aplicaNuvem(r);   // outro aparelho tem dados mais novos: atualiza este
+    else if((r.v||0)<meu) enviaNuvem(); // a nuvem ficou para trás: envia os daqui
+    sincPronto=true;
+  }, ()=>{});
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && tSync){ clearTimeout(tSync); tSync=null; enviaNuvem(); } });
+
 function iniciaApp(user){
+  cancelaSync(true);
   CHAVE_DB = user ? 'kgm_'+user.uid : 'kgm';
   if (user && localStorage.getItem(CHAVE_DB)===null && localStorage.getItem('kgm')!==null) { // leva os dados de antes do login para a primeira conta
     try { localStorage.setItem(CHAVE_DB, localStorage.getItem('kgm')); localStorage.removeItem('kgm'); } catch(e){}
@@ -1188,7 +1211,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); escutaConta(); sincContatos(); desenhaContas(); autoResgateJuros();
+  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros(); iniciaSync();
 }
 function mostraConta(){ atualizaPerfil(); }
 async function defineNome(){
