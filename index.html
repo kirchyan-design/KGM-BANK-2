@@ -112,6 +112,11 @@ nav button.on{box-shadow:none;color:var(--pix)}
 .dh b{font-size:18px;margin-top:8px}.dh span{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .di{display:block;width:100%;text-align:left;background:none;color:var(--ink);border-radius:0;padding:16px 20px;font-weight:500}
 .di.sair{margin-top:auto;color:var(--red)}
+.pos{color:#5FD38D}.neg{color:var(--red)}
+.inv-sum{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.inv-sum div{flex:1;min-width:130px}.inv-sum small{display:block;color:var(--mut);font-size:12px}.inv-sum b{font-size:17px;overflow-wrap:anywhere}
+.inv-nota{font-size:12px;color:var(--mut);line-height:1.45;margin-top:8px}
+.inv-form{display:flex;gap:8px;margin-top:10px}.inv-form input{flex:1;min-width:0}
 #contasBox{padding:0 12px 6px;border-bottom:1px solid var(--line);margin-bottom:6px}
 #contasBox .cl{font-size:12px;color:var(--mut);padding:2px 8px 6px;text-transform:uppercase;letter-spacing:.04em}
 #contasBox .di{padding:12px 8px;color:var(--pix)}
@@ -206,6 +211,31 @@ nav button.on{box-shadow:none;color:var(--pix)}
     <p class="msg versao" id="versaoInfo"></p>
   </section>
 
+  <section id="tab-invest" hidden>
+    <div class="card"><h2>Minha carteira</h2>
+      <div class="inv-sum">
+        <div><small>Total investido hoje</small><b id="invTotal">R$ 0,00</b></div>
+        <div><small>Rendimento / resultado</small><b id="invRend">R$ 0,00</b></div>
+      </div>
+    </div>
+    <div class="card"><h2>Renda fixa · CDB 100% do CDI</h2>
+      <p class="msg" id="invCdi" style="margin-top:4px"></p>
+      <div class="inv-form"><input id="invVal" type="number" inputmode="decimal" step="any" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
+      <p class="msg" id="invMsgRF"></p>
+      <div id="invRF"></div>
+      <p class="inv-nota">Os juros correm todos os dias, em proporção ao tempo que o dinheiro fica aplicado: taxa diária = (1 + CDI a.a.)^(1/365) − 1, acumulada de forma composta e proporcional (rende até dentro do dia). A taxa do CDI é a divulgada pelo Banco Central e fica fixada na data da aplicação. Resgate a qualquer momento.</p>
+    </div>
+    <div class="card"><h2>Moedas e criptomoedas</h2>
+      <div id="invCot"></div>
+      <div class="inv-form"><select id="invAt" style="flex:1"></select><input id="invAtVal" type="number" inputmode="decimal" step="any" placeholder="Valor (R$)"></div>
+      <button class="full2" onclick="comprarAtivo()">Comprar</button>
+      <p class="msg" id="invMsgAt"></p>
+      <div id="invHold"></div>
+      <p class="inv-nota">Cotações reais em tempo quase real (AwesomeAPI). Você compra pelo preço de venda (ask) e vende pelo preço de compra (bid). O valor da carteira acompanha o mercado e pode subir ou cair.</p>
+      <p class="msg" id="invHora"></p>
+    </div>
+  </section>
+
   <section id="tab-contatos" hidden>
     <div class="card"><h2>Novo contato</h2>
       <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button class="ctfoto" onclick="$('ctFotoIn').click()" aria-label="Escolher foto do contato"><div class="avatar big" id="ctPrev"></div></button><input id="ctNome" maxlength="24" placeholder="Nome do contato"></div>
@@ -217,12 +247,13 @@ nav button.on{box-shadow:none;color:var(--pix)}
     <div class="card"><h2>Meus contatos</h2><div id="listaCt"></div></div>
   </section>
 </main>
-<nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg>Pix</button></nav>
+<nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></svg>Pix</button><button id="b-invest" onclick="aba('invest')"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Investir</button></nav>
 <div id="drawerBg" class="dbg" hidden onclick="fechaMenuLat()"></div>
 <aside id="drawer" class="drawer">
   <div class="dh"><div class="avatar big" id="avatarD"></div><b id="dNome"></b><span id="dEmail"></span></div>
   <div id="contasBox" hidden></div>
   <button class="di" onclick="irPara('inicio')">Início</button>
+  <button class="di" onclick="irPara('invest')">Investimentos</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
   <button class="di sair" onclick="fechaMenuLat();sair()">Sair</button>
@@ -303,14 +334,15 @@ function aplicaCreditos(){
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
 function aba(n){
-  ['inicio','pix','config','contatos'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   $('hero').hidden = n==='config'||n==='contatos';
   $('acoes').hidden = n!=='inicio';
+  if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
 }
 function desenha(){
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
-  atualizaPerfil(); desenhaContatos();
+  atualizaPerfil(); desenhaContatos(); desenhaInvest();
   const sl=$('saldo'); sl.textContent = brl(db.saldo);
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
@@ -644,6 +676,101 @@ try{ if(sessionStorage.getItem('kgm_ptr')){ sessionStorage.removeItem('kgm_ptr')
   document.addEventListener('touchcancel', ()=>{ y0=null; dy=0; esconde(); }, {passive:true});
 })();
 
+
+// ===== Investimentos: renda fixa (CDI real do Banco Central) e moedas/cripto (cotação real) =====
+// Fontes: Banco Central do Brasil (SGS 4389 = CDI anualizada base 252) e AwesomeAPI (dólar, euro, bitcoin).
+const ATIVOS = {USD:{nome:'Dólar americano',par:'USDBRL',dec:6}, EUR:{nome:'Euro',par:'EURBRL',dec:6}, BTC:{nome:'Bitcoin',par:'BTCBRL',dec:8}};
+const MS_DIA = 86400000, DIAS_ANO = 365, COT_VALIDADE = 10*60*1000;
+let COT = {cdi:null, cdiData:'', q:{}, ts:0};
+try{ const c=JSON.parse(localStorage.getItem('kgm_cot')); if(c && c.q) COT=c; }catch(e){}
+const inv = () => db.inv || (db.inv={rf:[],at:[]});
+const fatorDia = a => Math.pow(1+a/100, 1/DIAS_ANO)-1;                       // taxa diária equivalente (fração)
+const valorRF = (it, agora) => it.valor*Math.pow(1+it.taxa/100, ((agora||Date.now())-it.ini)/MS_DIA/DIAS_ANO); // juros proporcionais ao tempo
+const r2 = n => Math.round(n*100)/100;
+const brlx = (n,d) => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (n,d) => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:d||2})+'%';
+const cls = n => n>=0 ? 'pos' : 'neg';
+const sinal = (n,d) => (n>0?'+':'')+brlx(n,d);
+const cotAtual = () => COT.ts && (Date.now()-COT.ts) < COT_VALIDADE;
+let buscandoCot = false;
+async function buscaCotacoes(){
+  if(buscandoCot) return; buscandoCot = true;
+  try{
+    const r=await fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL,BTC-BRL',{cache:'no-store'});
+    const j=await r.json(); let ok=false;
+    Object.keys(ATIVOS).forEach(k=>{ const o=j[ATIVOS[k].par]; if(o && parseFloat(o.bid)>0){ COT.q[k]={bid:parseFloat(o.bid), ask:parseFloat(o.ask)||parseFloat(o.bid), pct:parseFloat(o.pctChange)||0}; ok=true; } });
+    if(ok) COT.ts=Date.now();
+  }catch(e){}
+  try{
+    const r=await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/1?formato=json');
+    const j=await r.json(), v=parseFloat(j[0].valor);
+    if(v>0){ COT.cdi=v; COT.cdiData=j[0].data; }
+  }catch(e){}
+  try{ localStorage.setItem('kgm_cot', JSON.stringify(COT)); }catch(e){}
+  buscandoCot = false; desenhaInvest();
+}
+function desenhaInvest(){
+  if(!$('invRF')) return;
+  const I=inv(), cdi=COT.cdi;
+  $('invCdi').innerHTML = cdi ? 'CDI hoje: <b>'+pct(cdi)+' ao ano</b> · rende ≈ '+pct(fatorDia(cdi)*100,4)+' ao dia <span style="opacity:.7">(Banco Central, '+esc(COT.cdiData)+')</span>' : 'Taxa do CDI indisponível agora. Conecte-se à internet para aplicar.';
+  $('invRF').innerHTML = I.rf.length ? I.rf.map((it,i)=>'<div class="row"><div>Aplicado '+brl(it.valor)+'<small>'+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa)+' ao ano</small><small id="rfd'+i+'"></small></div><span style="text-align:right"><b id="rfv'+i+'"></b><br><button class="sec mini" onclick="resgatarRF('+i+')">Resgatar</button></span></div>').join('') : '<p class="msg">Você ainda não tem aplicações em renda fixa.</p>';
+  const ks=Object.keys(ATIVOS);
+  $('invCot').innerHTML = ks.map(k=>{ const q=COT.q[k]; return '<div class="row"><div>'+ATIVOS[k].nome+'<small>'+k+'/BRL</small></div><span style="text-align:right">'+(q?'<b>'+brlx(q.bid, k==='BTC'?0:4)+'</b><br><small class="'+cls(q.pct)+'">'+(q.pct>0?'+':'')+pct(q.pct)+' hoje</small>':'<small>indisponível</small>')+'</span></div>'; }).join('');
+  const sel=$('invAt'), at=sel.value; if(!sel.options.length) sel.innerHTML = ks.map(k=>'<option value="'+k+'">'+ATIVOS[k].nome+'</option>').join(''); if(at) sel.value=at;
+  $('invHold').innerHTML = I.at.length ? I.at.map((h,i)=>'<div class="row"><div>'+ATIVOS[h.sym].nome+'<small>'+h.qtd.toLocaleString('pt-BR',{maximumFractionDigits:ATIVOS[h.sym].dec})+' '+h.sym+' · custo '+brl(h.custo)+'</small><small id="atg'+i+'"></small></div><span style="text-align:right"><b id="atv'+i+'"></b><br><button class="sec mini" onclick="venderAtivo('+i+')">Vender</button></span></div>').join('') : '<p class="msg">Você ainda não tem moedas ou criptomoedas.</p>';
+  $('invHora').textContent = COT.ts ? 'Cotações atualizadas às '+new Date(COT.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : 'Aguardando cotações…';
+  tickInvest();
+}
+function tickInvest(){
+  if(!$('invTotal')) return;
+  const I=inv(), agora=Date.now(); let tot=0, apl=0;
+  I.rf.forEach((it,i)=>{
+    const v=valorRF(it,agora); tot+=v; apl+=it.valor;
+    const e=$('rfv'+i); if(e) e.textContent=brl(v);
+    const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(v-it.valor,4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
+  });
+  I.at.forEach((h,i)=>{
+    const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo;
+    const e=$('atv'+i); if(e) e.textContent=brl(v);
+    const g=$('atg'+i); if(g){ g.textContent=(q?'Resultado '+sinal(v-h.custo,2):'Sem cotação agora'); g.className=q?cls(v-h.custo):''; }
+  });
+  $('invTotal').textContent=brl(tot);
+  const rd=$('invRend'); rd.textContent=sinal(tot-apl,4); rd.className=cls(tot-apl);
+}
+setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden) tickInvest(); }, 1000);
+setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden && !document.hidden) buscaCotacoes(); }, 30000);
+const valorDigitado = id => Math.round(parseFloat(String($(id).value).replace(',','.'))*100)/100;
+function aplicarRF(){
+  const m=$('invMsgRF'), v=valorDigitado('invVal');
+  if(!(COT.cdi>0)) return m.textContent='Taxa do CDI indisponível. Conecte-se à internet e tente de novo.';
+  if(!(v>=1)) return m.textContent='Informe um valor de pelo menos R$ 1,00.';
+  if(v>db.saldo) return m.textContent='Saldo insuficiente.';
+  inv().rf.push({id:Date.now(), valor:v, ini:Date.now(), taxa:COT.cdi, pct:100});
+  mov('Aplicação CDB 100% CDI', -v); $('invVal').value=''; m.textContent=''; toast('Aplicação realizada.');
+}
+function resgatarRF(i){
+  const it=inv().rf[i]; if(!it) return;
+  const v=r2(valorRF(it));
+  if(!confirm('Resgatar '+brl(v)+' (aplicado '+brl(it.valor)+')?')) return;
+  inv().rf.splice(i,1); mov('Resgate CDB 100% CDI', v); toast('Resgate de '+brl(v)+' concluído.');
+}
+function comprarAtivo(){
+  const m=$('invMsgAt'), k=$('invAt').value, v=valorDigitado('invAtVal'), q=COT.q[k];
+  if(!q || !cotAtual()){ buscaCotacoes(); return m.textContent='Cotação indisponível ou desatualizada. Aguarde e tente de novo.'; }
+  if(!(v>=1)) return m.textContent='Informe um valor de pelo menos R$ 1,00.';
+  if(v>db.saldo) return m.textContent='Saldo insuficiente.';
+  const qtd=v/q.ask, I=inv(); let h=I.at.find(x=>x.sym===k);
+  if(h){ h.qtd+=qtd; h.custo=r2(h.custo+v); } else I.at.push({sym:k, qtd, custo:v});
+  mov('Compra de '+ATIVOS[k].nome+' ('+k+')', -v); $('invAtVal').value=''; m.textContent=''; toast('Compra realizada a '+brlx(q.ask,4)+'.');
+}
+function venderAtivo(i){
+  const h=inv().at[i], q=h && COT.q[h.sym];
+  if(!h) return;
+  if(!q || !cotAtual()){ buscaCotacoes(); return toast('Cotação indisponível ou desatualizada. Tente de novo em instantes.'); }
+  const v=r2(h.qtd*q.bid);
+  if(!confirm('Vender tudo por '+brl(v)+' (custo '+brl(h.custo)+')?')) return;
+  inv().at.splice(i,1); mov('Venda de '+ATIVOS[h.sym].nome+' ('+h.sym+')', v); toast('Venda concluída.');
+}
 
 // ===== Login com e-mail (Firebase Authentication) =====
 // Cole aqui os dados do app Web do Firebase (Configurações do projeto > Seus apps > Web).
