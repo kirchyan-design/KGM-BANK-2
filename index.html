@@ -704,9 +704,9 @@ const cotAcAtual = () => COT.tsAc && (Date.now()-COT.tsAc) < COT_VALIDADE;
 const tempoMs = v => { if(!v) return 0; if(typeof v==='number') return v<1e12 ? v*1000 : v; const n=Date.parse(v); return isNaN(n)?0:n; };
 const mercadoAberto = a => a && a.t && (Date.now()-a.t) < 30*60*1000;
 const invAc = () => { const I=inv(); return I.ac || (I.ac=[]); };
-const inv = () => db.inv || (db.inv={rf:[],at:[]});
+const inv = () => { const I = db.inv || (db.inv={rf:[],at:[]}); I.rf.forEach(it=>{ if(it.aplic!==undefined && it.aplic>it.valor) it.aplic=it.valor; }); return I; }; // o valor aplicado nunca passa do saldo da aplicação (juros nunca ficam negativos)
 const fatorDia = a => Math.pow(1+a/100, 1/DIAS_ANO)-1;                       // taxa diária equivalente (fração)
-const valorRF = (it, agora) => it.valor*Math.pow(1+it.taxa/100, ((agora||Date.now())-it.ini)/MS_DIA/DIAS_ANO); // juros proporcionais ao tempo
+const valorRF = (it, agora) => it.valor*Math.pow(1+it.taxa/100, Math.max(0,((agora||Date.now())-it.ini))/MS_DIA/DIAS_ANO); // juros proporcionais ao tempo
 const r2 = n => Math.round(n*100)/100;
 const aplicDe = it => it.aplic===undefined ? it.valor : it.aplic; // quanto do dinheiro aplicado ainda está na aplicação (custo)
 const brlx = (n,d) => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:d,maximumFractionDigits:d});
@@ -766,9 +766,9 @@ function tickInvest(){
   if(!$('invTotal')) return;
   const I=inv(), agora=Date.now(); let tot=0, apl=0, hoje=0;
   I.rf.forEach((it,i)=>{
-    const v=valorRF(it,agora); tot+=v; apl+=aplicDe(it); hoje+=v*fatorDia(it.taxa);
+    const v=valorRF(it,agora); tot+=v; apl+=Math.min(aplicDe(it),v); hoje+=v*fatorDia(it.taxa);
     const e=$('rfv'+i); if(e) e.textContent=brl(v);
-    const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(v-aplicDe(it),4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
+    const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-aplicDe(it)),4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
   });
   I.at.forEach((h,i)=>{
     const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo;
@@ -822,7 +822,7 @@ function fazResgateRF(modo){
     it.valor=v-x; it.ini=agora; it.aplic=0; desc='Resgate do valor aplicado CDB 100% CDI';
   } else {
     x=r2(v-ap); if(x<0.01) return toast('Ainda não há juros para resgatar.');
-    it.valor=v-x; it.ini=agora; it.aplic=ap; desc='Resgate dos juros CDB 100% CDI';
+    it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); desc='Resgate dos juros CDB 100% CDI';
   }
   fechaRF(); mov(desc, x); toast('Resgate de '+brl(x)+' concluído.');
 }
