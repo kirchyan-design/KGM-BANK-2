@@ -25,6 +25,7 @@ button.mini{padding:6px 10px;font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
 .row small{display:block;color:var(--mut)}
+.row small.motivo{color:var(--ink);opacity:.85;overflow-wrap:anywhere}
 .row>div{min-width:0;overflow-wrap:anywhere}
 .row b{white-space:nowrap;flex-shrink:0;font-size:15px}
 .in{color:#7FD18B}.out{color:var(--red)}
@@ -187,6 +188,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
       <label id="lblCt">Contatos</label><div id="stripCt" class="strip" hidden></div>
       <label for="dest">Chave do destinatário</label><input id="dest" placeholder="@usuário, e-mail ou chave aleatória">
       <label for="val">Valor (R$)</label><input id="val" type="number" inputmode="decimal">
+      <label for="motivo">Motivo do Pix (opcional)</label><input id="motivo" maxlength="140" placeholder="Ex.: aluguel, almoço, presente…" autocomplete="off">
       <button style="margin-top:12px;width:100%" onclick="enviarPix()">Enviar Pix</button>
       <p class="msg" id="erroPix"></p>
     </div>
@@ -358,7 +360,7 @@ function desenha(){
   const sl=$('saldo'); sl.textContent = brl(db.saldo);
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
-  $('extrato').innerHTML = db.mov.length ? db.mov.map(m=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}<small>${m.data}</small></div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">Nenhuma movimentação ainda.</p>';
+  $('extrato').innerHTML = db.mov.length ? db.mov.map(m=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small></div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">Nenhuma movimentação ainda.</p>';
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
 }
 const SVG_PESSOA='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
@@ -474,7 +476,7 @@ async function addContato(){
   ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent=''; salvar(); desenha(); sincContatos();
   toast(achou===null ? 'Contato salvo. A chave será conferida ao enviar o Pix.' : 'Contato salvo.');
 }
-function mov(desc,v){ db.saldo+=v; db.mov.unshift({desc,v,data:hora()}); salvar(); desenha(); }
+function mov(desc,v,motivo){ db.saldo+=v; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; db.mov.unshift(m); salvar(); desenha(); }
 
 function ajustaTipo(){
   const t=$('tipo').value, i=$('valorChave');
@@ -500,7 +502,7 @@ function copiar(i){ navigator.clipboard?.writeText(db.chaves[i].valor).then(()=>
 
 // ===== Pix entre contas (Firestore) =====
 // chaves/{chave}  -> {uid, email, tipo}   (diretório de chaves: e-mail da conta, e-mails e chaves aleatórias cadastradas)
-// pix/{id}        -> {para_uid, de_uid, de_email, valor, recebido}   (transferência pendente até o destinatário abrir o app)
+// pix/{id}        -> {para_uid, de_uid, de_email, valor, motivo, recebido}   (transferência pendente até o destinatário abrir o app)
 const chaveFs = (tipo,v) => (tipo==='email'||tipo==='rand') && usuario && fs;
 function publicaChave(tipo,v){
   if(!chaveFs(tipo,v)) return;
@@ -582,12 +584,12 @@ async function recebePix(ref){
       if(!d.exists || d.data().recebido) return;
       dados=d.data(); tx.update(ref,{recebido:true});
     });
-    if(dados){ mov('Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), Number(dados.valor)); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+    if(dados){ mov('Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), Number(dados.valor), dados.motivo||''); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); }
   }catch(e){}
 }
 async function enviarPix(){
   const e=$('erroPix'), bt=document.querySelector('#tab-pix button[onclick="enviarPix()"]');
-  const dest=normChave($('dest').value), v=Math.round(parseFloat($('val').value)*100)/100;
+  const dest=normChave($('dest').value), v=Math.round(parseFloat($('val').value)*100)/100, motivo=($('motivo').value||'').trim().slice(0,140);
   if(!dest) return e.textContent='Informe o e-mail ou a chave aleatória do destinatário.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
@@ -600,9 +602,9 @@ async function enviarPix(){
     const alvo=k.data();
     if(alvo.uid===usuario.uid){ e.textContent='Você não pode enviar Pix para a sua própria chave.'; return; }
     const ct=(db.contatos||[]).find(c=>c.chave===dest);
-    if(!confirm('Enviar '+brl(v)+' para '+(ct?ct.nome+' ('+dest+')':dest)+'?')){ e.textContent=''; return; }
-    await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, recebido:false, criado:firebase.firestore.FieldValue.serverTimestamp()});
-    mov('Pix enviado para '+(ct?ct.nome:dest), -v); e.textContent=''; $('dest').value=''; $('val').value=''; toast('Pix enviado.');
+    if(!confirm('Enviar '+brl(v)+' para '+(ct?ct.nome+' ('+dest+')':dest)+(motivo?'\nMotivo: '+motivo:'')+'?')){ e.textContent=''; return; }
+    await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, criado:firebase.firestore.FieldValue.serverTimestamp()});
+    mov('Pix enviado para '+(ct?ct.nome:dest), -v, motivo); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.');
   }catch(err){
     e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : 'Não foi possível enviar agora. Confira a internet e tente de novo.';
   }finally{ if(bt) bt.disabled=false; }

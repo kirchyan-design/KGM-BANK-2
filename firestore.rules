@@ -17,7 +17,9 @@ service cloud.firestore {
         && request.resource.data.de_uid == request.auth.uid
         && request.resource.data.recebido == false
         && request.resource.data.valor is number
-        && request.resource.data.valor > 0;
+        && request.resource.data.valor > 0
+        && (!('motivo' in request.resource.data)
+            || (request.resource.data.motivo is string && request.resource.data.motivo.size() <= 140));
       allow read: if request.auth != null
         && (resource.data.para_uid == request.auth.uid || resource.data.de_uid == request.auth.uid);
       allow update: if request.auth != null
