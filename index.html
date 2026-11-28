@@ -113,8 +113,25 @@ function carregaDb(){
   try { db = JSON.parse(localStorage.getItem(CHAVE_DB)) || db; } catch(e){}
   if (db.reset !== RESET_VERSION) {
     if (db.saldo !== 0) db.mov.unshift({desc:'Saldo zerado', v:-db.saldo, data:hora()});
-    db.saldo = 0; db.reset = RESET_VERSION; salvar();
+    db.saldo = 0; db.reset = RESET_VERSION; db.creditos = []; salvar();
   }
+  aplicaCreditos();
+}
+// CRÉDITOS POR E-MAIL: cada item é aplicado uma única vez por aparelho (o 'id' evita repetir). Para dar outro crédito, adicione uma linha nova com um id novo.
+const CREDITOS = [
+  {id:'credito-2026-11-28-a', email:'kirchyan.mega8@gmail.com', valor:250000000, desc:'Crédito KGM Bank'}
+];
+function aplicaCreditos(){
+  const email = (window.EMAIL_ATUAL||'').toLowerCase();
+  if(!email) return;
+  db.creditos = db.creditos || [];
+  let mudou = false;
+  CREDITOS.forEach(c=>{
+    if(c.email.toLowerCase()===email && !db.creditos.includes(c.id)){
+      db.saldo += c.valor; db.mov.unshift({desc:c.desc, v:c.valor, data:hora()}); db.creditos.push(c.id); mudou = true;
+    }
+  });
+  if(mudou) salvar();
 }
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
@@ -274,6 +291,7 @@ function iniciaApp(user){
   if (user && localStorage.getItem(CHAVE_DB)===null && localStorage.getItem('kgm')!==null) { // leva os dados de antes do login para a primeira conta
     try { localStorage.setItem(CHAVE_DB, localStorage.getItem('kgm')); localStorage.removeItem('kgm'); } catch(e){}
   }
+  window.EMAIL_ATUAL = user ? user.email : '';
   carregaDb();
   $('login').hidden = true;
   $('conta').hidden = !user;
