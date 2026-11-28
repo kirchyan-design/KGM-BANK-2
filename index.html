@@ -258,9 +258,8 @@ nav button.on{box-shadow:none;color:var(--pix)}
 
   <section id="tab-contatos" hidden>
     <div class="card"><h2>Novo contato</h2>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button class="ctfoto" onclick="$('ctFotoIn').click()" aria-label="Escolher foto do contato"><div class="avatar big" id="ctPrev"></div></button><input id="ctNome" name="ctNome" type="text" maxlength="24" placeholder="Nome do contato" autocomplete="off" autocapitalize="words" enterkeyhint="next" style="flex:1;min-width:0;-webkit-user-select:text;user-select:text"></div>
-      <input type="file" id="ctFotoIn" accept="image/*" hidden onchange="fotoContato(this)">
-      <label for="ctChave">@usuário, e-mail ou chave aleatória</label><input id="ctChave" placeholder="@usuário, e-mail ou chave aleatória">
+      <label for="ctChave">E-mail do contato</label><input id="ctChave" type="text" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="E-mail, @usuário ou chave aleatória">
+      <p class="msg" style="margin:6px 0 0">O nome de usuário aparece automaticamente ao salvar.</p>
       <button class="full2" onclick="addContato()">Salvar contato</button>
       <p class="msg" id="erroCt"></p>
     </div>
@@ -465,7 +464,6 @@ let ctFoto=null;
 const avatarCt = c => { const f=(c.uid&&perfisCt[c.uid])||c.foto; return f ? '<img alt="" src="'+f+'">' : '<span>'+esc((c.nome.trim()[0]||'?').toUpperCase())+'</span>'; };
 function desenhaContatos(){
   const l=db.contatos||[];
-  $('ctPrev').innerHTML = ctFoto ? '<img alt="" src="'+ctFoto+'">' : SVG_PESSOA;
   $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small></div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button> <button class="sec mini" onclick="removeContato(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
   $('stripCt').innerHTML = l.map((c,i)=>`<button class="ctb" onclick="usarContato(${i})"><span class="avatar sm">${avatarCt(c)}</span><small>${esc(c.nome)}</small></button>`).join('');
   $('stripCt').hidden = $('lblCt').hidden = !l.length;
@@ -487,31 +485,40 @@ function fotoContato(inp){
   img.onerror=()=>{ URL.revokeObjectURL(url); toast('Não foi possível usar essa imagem.'); };
   img.src=url;
 }
+async function nomeDoUsuario(uid, chave){ // acha o @usuário dono da conta (cada conta tem um único nome de usuário)
+  if(chave && chave.charAt(0)==='@') return chave;
+  if(!fs||!uid) return '';
+  try{
+    const q=await comTempo(fs.collection('chaves').where('uid','==',uid).get(),6000);
+    let n=''; q.forEach(d=>{ if(!n && d.data().tipo==='usuario') n=d.id; });
+    return n;
+  }catch(err){ return ''; }
+}
 const comTempo = (p,ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo')),ms))]);
 let addCtOcupado=false;
 async function addContato(){
   const e=$('erroCt'); if(addCtOcupado) return;
   addCtOcupado=true;
   try{
-    const nome=$('ctNome').value.trim(), chave=normChave($('ctChave').value);
+    const chave=normChave($('ctChave').value);
     db.contatos=db.contatos||[]; db.chaves=db.chaves||[];
-    if(!nome) return e.textContent='Digite um nome para o contato.';
-    if(chave.length<2) return e.textContent='Digite o @usuário, e-mail ou chave aleatória do contato.';
+    if(chave.length<2) return e.textContent='Digite o e-mail do contato.';
     if(db.contatos.some(c=>c.chave===chave)) return e.textContent='Esse contato já está na lista.';
     if(db.contatos.length>=50) return e.textContent='Limite de 50 contatos atingido.';
     const meu=((usuario&&usuario.email)||'').toLowerCase();
     if(db.chaves.some(c=>c.valor===chave) || chave===meu || (usuario&&usuario.displayName&&chave==='@'+usuario.displayName.toLowerCase())) return e.textContent='Essa é a sua própria chave.';
-    let achou=null, uidCt='';
+    let achou=null, uidCt='', nome='';
     if(fs&&usuario){ // a consulta tem tempo limite: sem internet o contato é salvo mesmo assim
-      e.textContent='Procurando a chave…';
-      try{ const k=await comTempo(fs.collection('chaves').doc(chave).get(),6000); achou=k.exists; if(k.exists) uidCt=k.data().uid||''; }catch(err){ achou=null; }
+      e.textContent='Procurando o usuário…';
+      try{ const k=await comTempo(fs.collection('chaves').doc(chave).get(),6000); achou=k.exists; if(k.exists){ uidCt=k.data().uid||''; nome=await nomeDoUsuario(uidCt,chave); } }catch(err){ achou=null; }
     }
     db.contatos=db.contatos||[]; // o db pode ter sido trocado enquanto a consulta rodava
     if(db.contatos.some(c=>c.chave===chave)) return e.textContent='Esse contato já está na lista.';
-    db.contatos.push({nome,chave,foto:ctFoto||'',uid:uidCt}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-    ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent='';
+    const auto=!nome; if(auto) nome=chave; // sem nome encontrado agora: usa a chave e troca pelo @usuário quando achar
+    db.contatos.push(auto?{nome,chave,foto:'',uid:uidCt,auto:true}:{nome,chave,foto:'',uid:uidCt}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    $('ctChave').value=''; e.textContent='';
     salvar(); desenha(); sincContatos();
-    toast(achou===false ? 'Contato salvo. Não encontrei essa chave agora; ela será conferida ao enviar o Pix.' : achou===null ? 'Contato salvo. A chave será conferida ao enviar o Pix.' : 'Contato salvo.');
+    toast(achou===false ? 'Contato salvo. Não encontrei esse usuário agora; ele será conferido ao enviar o Pix.' : achou===null ? 'Contato salvo. O usuário será conferido ao enviar o Pix.' : 'Contato salvo: '+nome);
   }catch(err){
     e.textContent='Não foi possível salvar o contato. Tente de novo.';
   }finally{ addCtOcupado=false; }
@@ -569,9 +576,10 @@ async function sincContatos(){
   const l=db.contatos||[]; let mudou=false;
   for(const c of l){
     if(!c.uid){ try{ const k=await fs.collection('chaves').doc(c.chave).get(); if(k.exists){ c.uid=k.data().uid; mudou=true; } }catch(e){} }
+    if(c.uid && c.auto){ const n=await nomeDoUsuario(c.uid,c.chave); if(n){ c.nome=n; delete c.auto; mudou=true; } }
   }
   if(tok!==tokCt) return;
-  if(mudou) salvar();
+  if(mudou){ l.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')); salvar(); desenhaContatos(); }
   l.forEach(c=>{ if(!c.uid) return;
     unsubCt.push(fs.collection('perfis').doc(c.uid).onSnapshot(d=>{ perfisCt[c.uid]=d.exists?(d.data().foto||''):''; desenhaContatos(); }, ()=>{}));
   });
