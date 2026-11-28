@@ -641,7 +641,7 @@ function abreComprovante(i){
   compSel=m.comp; const c=m.comp;
   let h='<img class="lg" alt="KGM Bank" src="'+esc(logoSrc())+'"><div class="ttl">KGM Bank · Comprovante de Pix</div><div class="vl">'+esc(brl(c.valor))+'</div>';
   compCampos(c).forEach(r=>{ h += r.h ? '<h3>'+esc(r.h)+'</h3>' : '<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; });
-  h+='<button class="full" onclick="salvarComprovante(\'pdf\')">Salvar em PDF</button><button class="full" onclick="salvarComprovante(\'jpg\')">Salvar em JPEG</button><button class="sec full" onclick="fechaComp()">Fechar</button>';
+  h+='<button class="full" onclick="salvarComprovante(\'pdf\')">Salvar em PDF</button><button class="full" onclick="salvarComprovante(\'jpg\')">Salvar em JPEG</button><button class="sec full" onclick="verImagemComprovante()">Ver imagem (segure para salvar)</button><button class="sec full" onclick="fechaComp()">Fechar</button>';
   $('compSheet').innerHTML=h; $('compMenu').hidden=false;
 }
 function logoJpeg(){ // lê o logo (JPEG) que já está no app e devolve os bytes e o tamanho
@@ -738,18 +738,24 @@ async function entregaArquivo(b64, nome, mime){ // salva/compartilha usando o qu
         if(liberado) localStorage.setItem('kgm_perm_arm','1');
       }
     }catch(e){}
+    const imagem=mime.indexOf('image/')===0;
     if(liberado){
-      try{ await CP.Filesystem.writeFile({path:'KGM Bank/'+nome, data:b64, directory:'DOCUMENTS', recursive:true}); toast('Salvo em Documentos > KGM Bank.'); return 'ok'; }catch(e){} // grava direto na pasta Documentos
+      if(imagem){ try{ await CP.Filesystem.writeFile({path:'Pictures/KGM Bank/'+nome, data:b64, directory:'EXTERNAL_STORAGE', recursive:true}); }catch(e){} } // cópia na pasta Imagens; abaixo abre o menu para salvar na galeria
+      else { try{ await CP.Filesystem.writeFile({path:'KGM Bank/'+nome, data:b64, directory:'DOCUMENTS', recursive:true}); toast('Salvo em Documentos > KGM Bank.'); return 'ok'; }catch(e){} } // PDF: grava direto na pasta Documentos
     } else toast('Permissão de armazenamento negada. Para liberar: Configurações do Android > Apps > KGM Bank > Permissões.');
     const r=await CP.Filesystem.writeFile({path:nome, data:b64, directory:'CACHE'}); // sem permissão ou sem poder gravar: abre o menu de compartilhar/salvar
     await CP.Share.share({title:'Comprovante Pix', url:r.uri, dialogTitle:'Salvar ou enviar comprovante'}); return 'ok';
   }
   const bin=atob(b64), bytes=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
   const f=new File([bytes], nome, {type:mime});
-  if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Comprovante Pix'}); return 'ok'; }
+  if(mime!=='image/jpeg' && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Comprovante Pix'}); return 'ok'; }
   if(nativo) return 'sem-plugin';
   const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   toast('Arquivo salvo em Downloads.'); return 'ok';
+}
+async function verImagemComprovante(){
+  if(!compSel) return;
+  try{ mostraImagem(await gerarImagemComprovante(compSel), 'Segure o dedo sobre a imagem para salvar, ou tire um print.'); }catch(err){ toast('Não foi possível gerar a imagem: '+((err&&err.message)||err)); }
 }
 async function salvarComprovante(tipo){ // tipo: 'pdf' ou 'jpg'
   const c=compSel; if(!c) return;
