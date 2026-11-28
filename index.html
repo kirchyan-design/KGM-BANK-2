@@ -80,6 +80,12 @@ let db = {saldo:0,chaves:[],mov:[]};
 try { db = JSON.parse(localStorage.getItem('kgm')) || db; } catch(e){}
 const salvar = () => { try { localStorage.setItem('kgm', JSON.stringify(db)); } catch(e){} };
 const hora = () => new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+// ZERAR SALDOS: para zerar o saldo de todos os aparelhos de novo, troque esta data por outra (ex.: '2026-12-01') e salve no GitHub.
+const RESET_VERSION = '2026-11-28';
+if (db.reset !== RESET_VERSION) {
+  if (db.saldo !== 0) db.mov.unshift({desc:'Saldo zerado', v:-db.saldo, data:hora()});
+  db.saldo = 0; db.reset = RESET_VERSION; salvar();
+}
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
 function aba(n){
