@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -57,12 +57,62 @@ jobs:
                   src.resize((s,s), Image.LANCZOS).save(f"{res}/mipmap-{d}/{n}")
           PY
 
+      - name: Versão crescente e chave de assinatura fixa
+        env:
+          KS_B64: ${{ secrets.KGM_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KGM_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KGM_KEY_ALIAS }}
+        run: |
+          # 1) versionCode sempre maior que o do APK anterior (o Android exige isso para instalar por cima)
+          VC=$((GITHUB_RUN_NUMBER + 100))
+          sed -i "s/versionCode 1/versionCode ${VC}/; s/versionName \"1.0\"/versionName \"1.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          grep -q "versionCode ${VC}" android/app/build.gradle || { echo "Não encontrei o versionCode no build.gradle"; exit 1; }
+          # 2) mesma chave em todo APK (o Android exige isso para instalar por cima).
+          #    Se existir o segredo KGM_KEYSTORE_BASE64 no GitHub, usa ele; senão usa o arquivo kgm-signing.keystore do repositório.
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/kgm.keystore"
+            KS="$RUNNER_TEMP/kgm.keystore"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-kgm}"
+          else
+            KS="$GITHUB_WORKSPACE/kgm-signing.keystore"; PASS="kgmbank2026"; ALIAS="kgm"
+          fi
+          test -f "$KS" || { echo "Chave de assinatura não encontrada"; exit 1; }
+          cat >> android/app/build.gradle <<GRADLE
+
+          android {
+              signingConfigs {
+                  kgm {
+                      storeFile file("$KS")
+                      storePassword "$PASS"
+                      keyAlias "$ALIAS"
+                      keyPassword "$PASS"
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.kgm
+                  }
+              }
+          }
+          GRADLE
+
       - name: Compilar APK
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Publicar APK
+      - name: Nomear APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk KGM-Bank.apk
+
+      - name: Publicar APK (arquivo da execução)
         uses: actions/upload-artifact@v4
         with:
           name: KGM-Bank-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: KGM-Bank.apk
+
+      - name: Publicar APK na aba Releases (link fixo)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: KGM Bank - APK mais recente
+          body: APK mais recente do KGM Bank. Instale por cima do app antigo, sem desinstalar.
+          files: KGM-Bank.apk
+          make_latest: true

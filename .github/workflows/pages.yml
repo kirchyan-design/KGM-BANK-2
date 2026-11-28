@@ -21,6 +21,10 @@ jobs:
           mkdir _site
           cp index.html sw.js manifest.json _site/
           cp *.png _site/ 2>/dev/null || true
+          BUILD="$(date -u +%Y%m%d.%H%M)-${GITHUB_SHA::7}"
+          sed -i "s/__BUILD__/${BUILD}/g" _site/index.html
+          echo "{\"build\":\"${BUILD}\"}" > _site/version.json
+          grep -c "${BUILD}" _site/index.html
 
       - uses: actions/configure-pages@v5
 
