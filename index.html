@@ -226,6 +226,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
       <div class="inv-form"><input id="invVal" type="number" inputmode="decimal" step="any" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
       <p class="msg" id="invMsgRF"></p>
       <div id="invRF"></div>
+      <div class="row" style="border-top:1px solid var(--line);margin-top:8px"><div>Resgate automático dos juros<small id="invAutoTxt"></small></div><button class="sec mini" id="invAutoBt" onclick="alternaAutoJuros()"></button></div>
       <p class="inv-nota">Os juros correm todos os dias, em proporção ao tempo que o dinheiro fica aplicado: taxa diária = (1 + CDI a.a.)^(1/365) − 1, acumulada de forma composta e proporcional (rende até dentro do dia). A taxa do CDI é a divulgada pelo Banco Central e fica fixada na data da aplicação. Resgate a qualquer momento.</p>
     </div>
     <div class="card"><h2>Ações (B3)</h2>
@@ -748,6 +749,7 @@ function desenhaInvest(){
   const I=inv(), cdi=COT.cdi;
   $('invCdi').innerHTML = cdi ? 'CDI hoje: <b>'+pct(cdi)+' ao ano</b> · rende ≈ '+pct(fatorDia(cdi)*100,4)+' ao dia <span style="opacity:.7">(Banco Central, '+esc(COT.cdiData)+')</span>' : 'Taxa do CDI indisponível agora. Conecte-se à internet para aplicar.';
   $('invRF').innerHTML = I.rf.length ? I.rf.map((it,i)=>'<div class="row"><div>'+(aplicDe(it)>0 ? 'Aplicado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'<small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa)+' ao ano</small><small id="rfd'+i+'"></small></div><span style="text-align:right"><b id="rfv'+i+'"></b><br><button class="sec mini" onclick="resgatarRF('+i+')">Resgatar</button></span></div>').join('') : '<p class="msg">Você ainda não tem aplicações em renda fixa.</p>';
+  { const on=!!I.auto; $('invAutoBt').textContent=on?'Desligar':'Ligar'; $('invAutoTxt').textContent=on?'Ligado · a cada 24h os juros caem na sua conta e o valor aplicado continua rendendo':'Desligado · os juros ficam rendendo até você resgatar'; }
   const ks=Object.keys(ATIVOS);
   $('invCot').innerHTML = ks.map(k=>{ const q=COT.q[k]; return '<div class="row"><div>'+ATIVOS[k].nome+'<small>'+k+'/BRL</small></div><span style="text-align:right">'+(q?'<b>'+brlx(q.bid, k==='BTC'?0:4)+'</b><br><small class="'+cls(q.pct)+'">'+(q.pct>0?'+':'')+pct(q.pct)+' hoje</small>':'<small>indisponível</small>')+'</span></div>'; }).join('');
   const sel=$('invAt'), at=sel.value; if(!sel.options.length) sel.innerHTML = ks.map(k=>'<option value="'+k+'">'+ATIVOS[k].nome+'</option>').join(''); if(at) sel.value=at;
@@ -797,6 +799,28 @@ function aplicarRF(){
   inv().rf.push({id:Date.now(), valor:v, aplic:v, ini:Date.now(), taxa:COT.cdi, pct:100});
   mov('Aplicação CDB 100% CDI', -v); $('invVal').value=''; m.textContent=''; toast('Aplicação realizada.');
 }
+// Resgate automático dos juros a cada 24h: os juros viram saldo na conta e o valor aplicado continua rendendo.
+// Se o app ficar fechado, o resgate acontece ao abrir (juros acumulados desde o último resgate).
+function autoResgateJuros(){
+  if(typeof usuario==='undefined' || !usuario) return;
+  const I=inv(); if(!I.auto) return;
+  const agora=Date.now(); let total=0, n=0;
+  I.rf.forEach(it=>{
+    const base=Math.max(it.ultAuto||0, it.id||0, I.autoDesde||0);
+    if(agora-base < MS_DIA) return;
+    const v=valorRF(it,agora), ap=aplicDe(it), x=r2(v-ap);
+    if(x<0.01) return;
+    it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); it.ultAuto=agora;
+    total+=x; n++;
+  });
+  if(total>=0.01){ mov('Resgate automático de juros CDB 100% CDI', total); toast('Resgate automático: '+brl(total)+' em juros caíram na sua conta.'); }
+}
+function alternaAutoJuros(){
+  const I=inv(); I.auto=!I.auto; if(I.auto) I.autoDesde=Date.now();
+  salvar(); desenhaInvest();
+  toast(I.auto ? 'Resgate automático ligado: a cada 24h os juros caem na conta.' : 'Resgate automático desligado.');
+}
+setInterval(autoResgateJuros, 60000);
 let rfSel=-1;
 function fechaRF(){ $('rfMenu').hidden=true; rfSel=-1; }
 function resgatarRF(i){
@@ -956,7 +980,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas();
+  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros();
 }
 function mostraConta(){ atualizaPerfil(); }
 async function defineNome(){
