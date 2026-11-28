@@ -185,7 +185,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
     <section class="hero" id="hero"><span class="lbl">Saldo disponível</span><div class="saldo" id="saldo"></div><div class="acoes" id="acoes"><button class="ac" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>Enviar Pix</button><button class="ac" onclick="aba('config');$('chaves').scrollIntoView({behavior:'smooth'})"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2"/></svg>Minhas chaves</button></div></section>
 
   <section id="tab-inicio">
-    <div class="card"><h2>Extrato</h2><div id="extrato"></div></div>
+    <div class="card"><h2>Extrato</h2><input id="buscaMov" type="search" placeholder="Buscar por @usuário, nome ou chave" autocomplete="off" oninput="desenhaExtrato()" style="margin-bottom:6px"><div id="extrato"></div></div>
   </section>
 
   <section id="tab-pix" hidden>
@@ -362,6 +362,15 @@ function aba(n){
   $('acoes').hidden = n!=='inicio';
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
 }
+const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function achaMov(m,q){ // procura por nome de usuário, nome do contato, chave, e-mail, motivo e descrição
+  const c=m.comp||{}, campos=[m.desc, m.motivo, c.de_nome, c.de_email, c.para_nome, c.para_email, c.para_chave];
+  return campos.some(v=>semAcento(v).indexOf(q)>=0) || (q.charAt(0)==='@' && campos.some(v=>semAcento(v).indexOf(q.slice(1))>=0));
+}
+function desenhaExtrato(){
+  const q=semAcento(($('buscaMov')||{}).value||''), lista=db.mov.map((m,k)=>[m,k]).filter(([m])=>!q||achaMov(m,q));
+  $('extrato').innerHTML = lista.length ? lista.map(([m,i])=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i})">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">'+(q ? 'Nenhuma transação encontrada para essa busca.' : 'Nenhuma movimentação ainda.')+'</p>';
+}
 function desenha(){
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
@@ -369,7 +378,7 @@ function desenha(){
   const sl=$('saldo'); sl.textContent = brl(db.saldo);
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
-  $('extrato').innerHTML = db.mov.length ? db.mov.map((m,i)=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i})">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">Nenhuma movimentação ainda.</p>';
+  desenhaExtrato();
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
 }
 const SVG_PESSOA='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
