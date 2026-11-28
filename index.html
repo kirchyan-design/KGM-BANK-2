@@ -732,7 +732,7 @@ function luhnDigito(d){ let soma=0; for(let i=d.length-1,alt=true;i>=0;i--,alt=!
 function numAleatorio(n){ const a=new Uint32Array(n); (window.crypto||{getRandomValues:x=>x.forEach((_,i)=>x[i]=Math.random()*4e9)}).getRandomValues(a); return Array.from(a,x=>x%10).join(''); }
 function novoCartao(){
   const base='5'+numAleatorio(14), num=base+luhnDigito(base), d=new Date(); d.setFullYear(d.getFullYear()+5);
-  return {num, val:String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(-2), cvv:numAleatorio(3), bloq:false, lim:(db.cartao&&db.cartao.lim)||1000};
+  return {num, val:String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(-2), cvv:numAleatorio(3), bloq:false, lim:(db.cartao&&db.cartao.lim)||0}; // lim 0 = sem limite diário: só vale o saldo
 }
 const numFmt = n => n.replace(/(\d{4})(?=\d)/g,'$1 ');
 function nomeTitular(){ return ((usuario&&(usuario.displayName||(usuario.email||'').split('@')[0]))||'CLIENTE KGM').toUpperCase().slice(0,26); }
@@ -742,21 +742,21 @@ function trocaCartao(){ if(!confirm('Gerar um novo cartão? O número, a validad
 function verCartao(){ cartaoVer=!cartaoVer; desenhaCartao(); }
 function copiaCartao(){ if(!db.cartao) return; navigator.clipboard?.writeText(db.cartao.num).then(()=>toast('Número copiado.'),()=>toast('Não foi possível copiar.')); }
 function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCartao(); toast(db.cartao.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
-function salvaLimite(){ const v=Math.round(parseFloat($('cLim').value)*100)/100; if(!(v>0)){ toast('Informe um limite maior que zero.'); return; } db.cartao.lim=v; salvar(); desenhaCartao(); toast('Limite diário salvo.'); }
+function salvaLimite(){ const v=Math.round(parseFloat($('cLim').value)*100)/100; db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function desenhaCartao(){
   const box=$('cartaoBox'); if(!box) return;
   const c=db.cartao;
   $('cartaoPagar').hidden=!c; 
   if(!c){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Crie seu cartão virtual de débito e pague online ou em serviços de IA direto do seu saldo.</div><button class="full" style="width:100%" onclick="criaCartao()">Criar cartão virtual</button>'; $('cartaoHist').hidden=true; return; }
-  const gasto=gastoCartaoHoje(), resta=Math.max(0,c.lim-gasto);
+  const gasto=gastoCartaoHoje(), resta=c.lim>0?Math.max(0,Math.min(db.saldo,c.lim-gasto)):Math.max(0,db.saldo);
   box.innerHTML='<div class="cv'+(c.bloq?' bloq':'')+'">'+(c.bloq?'<span class="sel">BLOQUEADO</span>':'')+
     '<div class="t1"><span>KGM BANK</span><small>DÉBITO · VIRTUAL</small></div><div><div class="chip"></div>'+
     '<div class="num">'+(cartaoVer?numFmt(c.num):'•••• •••• •••• '+c.num.slice(-4))+'</div></div>'+
     '<div class="t3"><div><span>Titular</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(cartaoVer?c.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(cartaoVer?c.cvv:'•••')+'</b></div></div></div>'+
     '<div class="cbtns"><button class="sec" onclick="verCartao()">'+(cartaoVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCartao()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCartao()">'+(c.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCartao()">Gerar novo cartão</button></div>'+
-    '<label for="cLim">Limite diário (R$)</label><div style="display:flex;gap:8px"><input id="cLim" type="number" inputmode="decimal" value="'+c.lim+'"><button onclick="salvaLimite()">Salvar</button></div>'+
-    '<p class="msg">Usado hoje: '+esc(brl(gasto))+' · Disponível hoje: '+esc(brl(resta))+'</p>';
+    '<label for="cLim">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLim" type="number" inputmode="decimal" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?c.lim:'')+'"><button onclick="salvaLimite()">Salvar</button></div>'+
+    '<p class="msg">Cartão de débito: só gasta o que tem no saldo.<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
   const h=db.mov.filter(m=>m.cartao).slice(0,8);
   $('cartaoHist').hidden=!h.length;
   $('cartaoLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
@@ -769,7 +769,7 @@ function pagarCartao(){
   if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
-  if(gastoCartaoHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
+  if(c.lim>0 && gastoCartaoHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
   if(!confirm('Pagar '+brl(v)+' em '+nome+' no débito?')) return;
   db.saldo-=v; db.mov.unshift({desc:'Compra no débito · '+nome, v:-v, data:hora(), cartao:true, ts:Date.now()});
   salvar(); desenha(); $('cpDesc').value=''; $('cpVal').value=''; toast('Pagamento no débito aprovado.');
