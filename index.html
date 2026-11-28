@@ -285,6 +285,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
   <button class="sec full" onclick="fechaMenu()">Cancelar</button>
 </div></div>
 <div id="rfMenu" class="ov" hidden onclick="if(event.target===this)fechaRF()"><div class="sheet" id="rfSheet"></div></div>
+<div id="imgMenu" class="ov" hidden onclick="if(event.target===this)fechaImg()"><div class="sheet" id="imgSheet" style="max-height:92vh;overflow:auto"></div></div>
 <div id="compMenu" class="ov" hidden onclick="if(event.target===this)fechaComp()"><div class="sheet comp" id="compSheet"></div></div>
 <div id="fotoEd" class="ov" hidden><div class="sheet" style="text-align:center">
   <h2>Ajustar foto</h2><p class="msg">Arraste para posicionar e use o controle para aproximar.</p>
@@ -640,7 +641,7 @@ function abreComprovante(i){
   compSel=m.comp; const c=m.comp;
   let h='<img class="lg" alt="KGM Bank" src="'+esc(logoSrc())+'"><div class="ttl">KGM Bank · Comprovante de Pix</div><div class="vl">'+esc(brl(c.valor))+'</div>';
   compCampos(c).forEach(r=>{ h += r.h ? '<h3>'+esc(r.h)+'</h3>' : '<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; });
-  h+='<button class="full" onclick="salvarComprovante()">Salvar / compartilhar PDF</button><button class="sec full" onclick="fechaComp()">Fechar</button>';
+  h+='<button class="full" onclick="salvarComprovante(\'pdf\')">Salvar em PDF</button><button class="full" onclick="salvarComprovante(\'jpg\')">Salvar em JPEG</button><button class="sec full" onclick="fechaComp()">Fechar</button>';
   $('compSheet').innerHTML=h; $('compMenu').hidden=false;
 }
 function logoJpeg(){ // lê o logo (JPEG) que já está no app e devolve os bytes e o tamanho
@@ -686,21 +687,74 @@ function gerarPdfComprovante(c){
   out+='xref\n0 '+ob.length+'\n0000000000 65535 f \n'+off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+ob.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
   return out; // texto em que cada caractere é 1 byte
 }
-async function salvarComprovante(){
+const carregaImg = src => new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; });
+function pintaComprovante(x, W, H, c, logo, dry){ // desenha o comprovante em um canvas (dry = só mede a altura)
+  const M=60, F='Helvetica, Arial, sans-serif', env=c.tipo==='enviado';
+  const quebra=(t,font,maxW)=>{ x.font=font; const out=[]; let l=''; String(t).split(' ').forEach(w=>{
+      while(x.measureText(w).width>maxW && w.length>1){ let k=w.length-1; while(k>1 && x.measureText(w.slice(0,k)).width>maxW) k--; if(l){ out.push(l); l=''; } out.push(w.slice(0,k)); w=w.slice(k); }
+      const t2=l?l+' '+w:w; if(x.measureText(t2).width>maxW && l){ out.push(l); l=w; } else l=t2; });
+    out.push(l); return out; };
+  const txt=(t,px,cor,xx,yy,bold)=>{ if(dry) return; x.font=(bold?'bold ':'')+px+'px '+F; x.fillStyle=cor; x.textBaseline='alphabetic'; x.fillText(t,xx,yy); };
+  if(!dry){
+    x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+    x.fillStyle='#000'; x.fillRect(0,0,W,250); x.fillStyle='#D4AF37'; x.fillRect(0,250,W,8);
+    if(logo){ x.save(); x.beginPath(); x.arc(M+75,125,75,0,Math.PI*2); x.clip(); x.drawImage(logo,M,50,150,150); x.restore(); }
+  }
+  txt('KGM Bank',64,'#F5E9C8',M+190,125,true); txt('Comprovante de Pix',36,'#A8997A',M+190,180,false);
+  txt(env?'Pix enviado':'Pix recebido',34,'#666',M,340,false); txt(brl(c.valor).replace(/\u00a0/g,' '),96,'#1a1a1a',M,440,true);
+  let y=520;
+  compCampos(c).forEach(r=>{
+    if(r.h){ y+=20; txt(r.h.toUpperCase(),32,'#9A7819',M,y,true); y+=40; return; }
+    const ls=quebra(r[1],'bold 36px '+F,W-M-430);
+    txt(r[0],30,'#666',M,y,false);
+    ls.forEach((t,k)=>txt(t,36,'#1a1a1a',430,y+48*k,true));
+    y+=48*ls.length+8; if(!dry){ x.fillStyle='#ddd'; x.fillRect(M,y,W-2*M,2); } y+=40;
+  });
+  y+=30; txt('Documento gerado pelo aplicativo KGM Bank em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),26,'#888',M,y,false);
+  return y+60;
+}
+async function gerarImagemComprovante(c){ // devolve um JPEG (data URL) do comprovante
+  const W=1080, logo=await carregaImg(logoSrc());
+  const t=document.createElement('canvas'); t.width=W; t.height=10;
+  const H=Math.max(1400, Math.ceil(pintaComprovante(t.getContext('2d'),W,10,c,logo,true)));
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  pintaComprovante(cv.getContext('2d'),W,H,c,logo,false);
+  return cv.toDataURL('image/jpeg',0.92);
+}
+function fechaImg(){ $('imgMenu').hidden=true; }
+function mostraImagem(url, aviso){ // última alternativa: mostra a imagem para o usuário salvar por print
+  $('imgSheet').innerHTML='<p class="msg" style="margin:0 0 10px">'+esc(aviso)+'</p><img alt="Comprovante" style="width:100%;border-radius:10px" src="'+url+'"><button class="sec full" onclick="fechaImg()">Fechar</button>';
+  $('imgMenu').hidden=false;
+}
+async function entregaArquivo(b64, nome, mime){ // salva/compartilha usando o que o aparelho oferece
+  const CAP=window.Capacitor, CP=CAP && CAP.Plugins, nativo=!!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+  if(CP && CP.Filesystem && CP.Share){ // app instalado (APK): grava o arquivo e abre o menu de salvar/compartilhar
+    try{ const pm=await CP.Filesystem.checkPermissions(); if(pm && pm.publicStorage!=='granted') await CP.Filesystem.requestPermissions(); }catch(e){} // pede a permissão de armazenamento (o Android só pergunta quando precisa)
+    try{ await CP.Filesystem.writeFile({path:'KGM Bank/'+nome, data:b64, directory:'DOCUMENTS', recursive:true}); toast('Salvo em Documentos > KGM Bank.'); return 'ok'; }catch(e){} // grava direto na pasta Documentos
+    const r=await CP.Filesystem.writeFile({path:nome, data:b64, directory:'CACHE'}); // se não puder gravar, abre o menu de compartilhar/salvar
+    await CP.Share.share({title:'Comprovante Pix', url:r.uri, dialogTitle:'Salvar ou enviar comprovante'}); return 'ok';
+  }
+  const bin=atob(b64), bytes=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
+  const f=new File([bytes], nome, {type:mime});
+  if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Comprovante Pix'}); return 'ok'; }
+  if(nativo) return 'sem-plugin';
+  const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  toast('Arquivo salvo em Downloads.'); return 'ok';
+}
+async function salvarComprovante(tipo){ // tipo: 'pdf' ou 'jpg'
   const c=compSel; if(!c) return;
-  const pdf=gerarPdfComprovante(c), nome='comprovante-pix-'+String(c.id).replace(/[^\w-]/g,'')+'.pdf';
+  const base='comprovante-pix-'+String(c.id).replace(/[^\w-]/g,'');
   try{
-    const CP=window.Capacitor && window.Capacitor.Plugins;
-    if(CP && CP.Filesystem && CP.Share){ // app instalado (APK): grava o PDF e abre o menu de compartilhar/salvar
-      const r=await CP.Filesystem.writeFile({path:nome, data:btoa(pdf), directory:'CACHE'});
-      await CP.Share.share({title:'Comprovante Pix', url:r.uri, dialogTitle:'Salvar ou enviar comprovante'}); return;
+    toast(tipo==='pdf' ? 'Gerando PDF…' : 'Gerando imagem…');
+    let b64, nome, mime, img=null;
+    if(tipo==='pdf'){ b64=btoa(gerarPdfComprovante(c)); nome=base+'.pdf'; mime='application/pdf'; }
+    else { img=await gerarImagemComprovante(c); b64=img.split(',')[1]; nome=base+'.jpg'; mime='image/jpeg'; }
+    const r=await entregaArquivo(b64, nome, mime);
+    if(r==='sem-plugin'){
+      if(!img) img=await gerarImagemComprovante(c);
+      mostraImagem(img, 'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente (Actions > Gerar APK). Por enquanto, tire um print desta tela.');
     }
-    const bytes=new Uint8Array(pdf.length); for(let k=0;k<pdf.length;k++) bytes[k]=pdf.charCodeAt(k);
-    const f=new File([bytes], nome, {type:'application/pdf'});
-    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Comprovante Pix'}); return; }
-    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-    toast('PDF gerado.');
-  }catch(err){ if(!err || err.name!=='AbortError') toast('Não foi possível gerar o PDF agora.'); }
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível salvar: '+((err&&err.message)||err)); }
 }
 
 // ===== Atualização automática =====
@@ -759,7 +813,7 @@ try{ if(sessionStorage.getItem('kgm_ptr')){ sessionStorage.removeItem('kgm_ptr')
   const esconde = () => { ind.classList.add('anim'); ind.style.opacity = 0; ind.style.transform = 'translateY(-120%)'; };
   document.addEventListener('touchstart', e=>{
     dy = 0;
-    y0 = (e.touches.length===1 && !recarregando && noTopo() && !(e.target.closest && e.target.closest('#fotoEd,#fotoMenu,#rfMenu,#compMenu,#drawer'))) ? e.touches[0].clientY : null;
+    y0 = (e.touches.length===1 && !recarregando && noTopo() && !(e.target.closest && e.target.closest('#fotoEd,#fotoMenu,#rfMenu,#compMenu,#imgMenu,#drawer'))) ? e.touches[0].clientY : null;
   }, {passive:true});
   document.addEventListener('touchmove', e=>{
     if(y0===null) return;
