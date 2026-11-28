@@ -774,17 +774,17 @@ function tickInvest(){
     const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo;
     if(q) hoje += v - v/(1+q.pct/100);
     const e=$('atv'+i); if(e) e.textContent=brl(v);
-    const g=$('atg'+i); if(g){ g.textContent=(q?'Resultado '+sinal(v-h.custo,2):'Sem cotação agora'); g.className=q?cls(v-h.custo):''; }
+    const g=$('atg'+i); if(g){ g.textContent=(q?'Resultado '+sinal(Math.max(0,v-h.custo),2):'Sem cotação agora'); g.className=q?'pos':''; }
   });
   invAc().forEach((h,i)=>{
     const a=COT.ac[h.sym], v=a ? h.qtd*a.preco : h.custo; tot+=v; apl+=h.custo;
     const dia = a ? h.qtd*(a.preco-a.prev) : 0; hoje += dia;
     const e=$('acv'+i); if(e) e.textContent=brl(v);
-    const g=$('acg'+i); if(g){ g.textContent = a ? 'Resultado '+sinal(v-h.custo,2)+' · hoje '+sinal(dia,2) : 'Sem cotação agora'; g.className = a ? cls(v-h.custo) : ''; }
+    const g=$('acg'+i); if(g){ g.textContent = a ? 'Resultado '+sinal(Math.max(0,v-h.custo),2)+' · hoje '+sinal(Math.max(0,dia),2) : 'Sem cotação agora'; g.className = a ? 'pos' : ''; }
   });
   $('invTotal').textContent=brl(tot);
-  const rd=$('invRend'); rd.textContent=sinal(tot-apl,4); rd.className=cls(tot-apl);
-  const hj=$('invHoje'); hj.textContent=sinal(hoje,2); hj.className=cls(hoje);
+  const rd=$('invRend'); rd.textContent=sinal(Math.max(0,tot-apl),4); rd.className='pos';
+  const hj=$('invHoje'); hj.textContent=sinal(Math.max(0,hoje),2); hj.className='pos';
 }
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden) tickInvest(); }, 1000);
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden && !document.hidden) buscaCotacoes(); }, 30000);
