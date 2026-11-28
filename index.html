@@ -302,7 +302,14 @@ const TIPOS = {cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
 let db = {saldo:0,chaves:[],mov:[]};
 let CHAVE_DB = 'kgm'; // com login, vira 'kgm_<id da conta>': cada e-mail tem seus próprios dados
 let sincPronto=false, aplicandoNuvem=false; // estado da sincronização entre aparelhos (veja "Sincronização" mais abaixo)
-const salvar = () => { try { localStorage.setItem(CHAVE_DB, JSON.stringify(db)); } catch(e){} if(sincPronto && !aplicandoNuvem) agendaSync(); };
+const salvar = () => {
+  const grava = () => localStorage.setItem(CHAVE_DB, JSON.stringify(db));
+  try { grava(); }
+  catch(e){ // sem espaço no aparelho: descarta as cópias originais da foto (só servem para reajustar o recorte) e tenta de novo
+    try { delete db.fotoBase; delete db.fotoAj; grava(); } catch(e2){}
+  }
+  if(sincPronto && !aplicandoNuvem) agendaSync();
+};
 const hora = () => new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 // ZERAR SALDOS: para zerar o saldo de todos os aparelhos de novo, troque esta data por outra (ex.: '2026-12-01') e salve no GitHub.
 const RESET_VERSION = '2026-11-28';
@@ -480,21 +487,34 @@ function fotoContato(inp){
   img.onerror=()=>{ URL.revokeObjectURL(url); toast('Não foi possível usar essa imagem.'); };
   img.src=url;
 }
+const comTempo = (p,ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo')),ms))]);
+let addCtOcupado=false;
 async function addContato(){
-  const e=$('erroCt'), nome=$('ctNome').value.trim(), chave=normChave($('ctChave').value);
-  db.contatos=db.contatos||[];
-  if(!nome) return e.textContent='Digite um nome para o contato.';
-  if(chave.length<2) return e.textContent='Digite o @usuário, e-mail ou chave aleatória do contato.';
-  if(db.contatos.some(c=>c.chave===chave)) return e.textContent='Esse contato já está na lista.';
-  if(db.contatos.length>=50) return e.textContent='Limite de 50 contatos atingido.';
-  const meu=((usuario&&usuario.email)||'').toLowerCase();
-  if(db.chaves.some(c=>c.valor===chave) || chave===meu || (usuario&&usuario.displayName&&chave==='@'+usuario.displayName.toLowerCase())) return e.textContent='Essa é a sua própria chave.';
-  let achou=null, uidCt='';
-  if(fs&&usuario){ e.textContent='Procurando a chave…'; try{ const k=await fs.collection('chaves').doc(chave).get(); achou=k.exists; if(k.exists) uidCt=k.data().uid||''; }catch(err){ achou=null; } }
-  if(achou===false && !confirm('Não encontrei essa chave no KGM Bank agora. Salvar o contato mesmo assim?')){ e.textContent=''; return; }
-  db.contatos.push({nome,chave,foto:ctFoto||'',uid:uidCt}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent=''; salvar(); desenha(); sincContatos();
-  toast(achou===null ? 'Contato salvo. A chave será conferida ao enviar o Pix.' : 'Contato salvo.');
+  const e=$('erroCt'); if(addCtOcupado) return;
+  addCtOcupado=true;
+  try{
+    const nome=$('ctNome').value.trim(), chave=normChave($('ctChave').value);
+    db.contatos=db.contatos||[]; db.chaves=db.chaves||[];
+    if(!nome) return e.textContent='Digite um nome para o contato.';
+    if(chave.length<2) return e.textContent='Digite o @usuário, e-mail ou chave aleatória do contato.';
+    if(db.contatos.some(c=>c.chave===chave)) return e.textContent='Esse contato já está na lista.';
+    if(db.contatos.length>=50) return e.textContent='Limite de 50 contatos atingido.';
+    const meu=((usuario&&usuario.email)||'').toLowerCase();
+    if(db.chaves.some(c=>c.valor===chave) || chave===meu || (usuario&&usuario.displayName&&chave==='@'+usuario.displayName.toLowerCase())) return e.textContent='Essa é a sua própria chave.';
+    let achou=null, uidCt='';
+    if(fs&&usuario){ // a consulta tem tempo limite: sem internet o contato é salvo mesmo assim
+      e.textContent='Procurando a chave…';
+      try{ const k=await comTempo(fs.collection('chaves').doc(chave).get(),6000); achou=k.exists; if(k.exists) uidCt=k.data().uid||''; }catch(err){ achou=null; }
+    }
+    db.contatos=db.contatos||[]; // o db pode ter sido trocado enquanto a consulta rodava
+    if(db.contatos.some(c=>c.chave===chave)) return e.textContent='Esse contato já está na lista.';
+    db.contatos.push({nome,chave,foto:ctFoto||'',uid:uidCt}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent='';
+    salvar(); desenha(); sincContatos();
+    toast(achou===false ? 'Contato salvo. Não encontrei essa chave agora; ela será conferida ao enviar o Pix.' : achou===null ? 'Contato salvo. A chave será conferida ao enviar o Pix.' : 'Contato salvo.');
+  }catch(err){
+    e.textContent='Não foi possível salvar o contato. Tente de novo.';
+  }finally{ addCtOcupado=false; }
 }
 function mov(desc,v,motivo,comp){ db.saldo+=v; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); }
 
