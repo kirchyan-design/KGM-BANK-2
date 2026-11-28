@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#171717">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
 <title>KGM Bank</title>
 <style>
-:root{--ink:#F5E9C8;--pix:#D4AF37;--bg:#000;--card:#111;--mut:#A8997A;--line:#2E2614;--red:#E5675A}
+:root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
 main{max-width:480px;margin:auto;padding:16px}
@@ -19,7 +19,7 @@ main{max-width:480px;margin:auto;padding:16px}
 .card h2{font-size:16px;margin:0 0 10px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--pix);color:#1A1200}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--pix);color:var(--ink)}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button.mini{padding:6px 10px;font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
@@ -28,56 +28,56 @@ button.mini{padding:6px 10px;font-size:13px}
 .row small.motivo{color:var(--ink);opacity:.85;overflow-wrap:anywhere}
 .row>div{min-width:0;overflow-wrap:anywhere}
 .row b{white-space:nowrap;flex-shrink:0;font-size:15px}
-.in{color:#7FD18B}.out{color:var(--red)}
+.in{color:#C5C9A5}.out{color:var(--red)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:16px}
-nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--pix)}
+nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--olive)}
 .toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:448px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:10px;display:none;z-index:9}
 .msg{font-size:13px;color:var(--mut);margin-top:8px}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) 16px 24px}
 #login .box{max-width:400px;margin:auto;padding-top:24px}
 #login .marca img{width:110px;height:110px}
 #login .full{width:100%;margin-top:12px}
-#login a{color:var(--pix);font-size:14px}
+#login a{color:var(--olive2);font-size:14px}
 html,body{overscroll-behavior-y:contain}
 #ptr{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:center;padding-top:env(safe-area-inset-top);pointer-events:none;transform:translateY(-120%);opacity:0}
 #ptr.anim{transition:transform .2s,opacity .2s}
-#ptr span{margin-top:10px;background:var(--card);border:1px solid var(--pix);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600}
+#ptr span{margin-top:10px;background:var(--card);border:1px solid var(--olive);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600}
 .versao{text-align:center;margin:18px 0 0}
-.versao a{color:var(--pix)}
+.versao a{color:var(--olive2)}
 
 /* ===== Visual banco digital ===== */
-:root{--card:#141209;--line:#241e0d;--gold2:#F2D675}
-body{background:#000}
+:root{--card:#22221E;--line:#3E402F;--gold2:#C9CCAE}
+body{background:#171717}
 main{padding:12px 16px 16px}
 .top{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
-.top img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 2px var(--pix)}
+.top img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 2px var(--olive)}
 .top h1{font-size:18px;font-weight:700;margin:0;color:var(--ink);line-height:1.2}
 .top span{font-size:13px;color:var(--mut)}
-.hero{background:var(--pix);color:#1A1200;border-radius:22px;padding:18px 18px 16px;margin-bottom:14px}
+.hero{background:var(--pix);color:var(--ink);border-radius:22px;padding:18px 18px 16px;margin-bottom:14px}
 .hero .lbl{font-size:13px;font-weight:600;opacity:.75}
-.hero .saldo{text-align:left;font-size:38px;letter-spacing:-1px;margin:4px 0 14px;color:#1A1200}
+.hero .saldo{text-align:left;font-size:38px;letter-spacing:-1px;margin:4px 0 14px;color:var(--ink)}
 .acoes{display:flex;gap:10px}
-.ac{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#1A1200;color:var(--gold2);border-radius:14px;padding:12px 8px;font-size:14px}
+.ac{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#171717;color:var(--gold2);border-radius:14px;padding:12px 8px;font-size:14px}
 .ac svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card{border:0;border-radius:20px;padding:16px;background:var(--card)}
 .card h2{font-size:17px;margin:0 0 6px}
-input,select{background:#000;border:1px solid var(--line);border-radius:14px;padding:14px}
-input:focus,select:focus{outline:2px solid var(--pix);outline-offset:0}
+input,select{background:#171717;border:1px solid var(--line);border-radius:14px;padding:14px}
+input:focus,select:focus{outline:2px solid var(--olive);outline-offset:0}
 button:not(.sec):not(.ac):not(.mini){border-radius:999px}
 .row{border-top:1px solid var(--line);padding:12px 0;gap:12px}
 .row>div{flex:1}
-.ic{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#1F1A0A}
-.ic.in{background:#12261A}.ic.out{background:#2A1512}
-nav{background:#0A0905;border-top:1px solid var(--line)}
+.ic{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#171717}
+.ic.in{background:#3D3F2E}.ic.out{background:#713746}
+nav{background:#171717;border-top:1px solid var(--line)}
 nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 12px;font-size:12px}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-nav button.on{box-shadow:none;color:var(--pix)}
+nav button.on{box-shadow:none;color:var(--olive2)}
 
 /* ===== Logo no centro + foto de perfil ===== */
 .top{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:0;margin:4px 0 8px}
-.top>img{width:68px;height:68px;justify-self:center;box-shadow:0 0 0 2px var(--pix)}
-.avatar{width:48px;height:48px;padding:0;border-radius:50%;background:#1F1A0A;border:2px solid var(--pix);overflow:hidden;display:grid;place-items:center;color:var(--gold2)}
+.top>img{width:68px;height:68px;justify-self:center;box-shadow:0 0 0 2px var(--olive)}
+.avatar{width:48px;height:48px;padding:0;border-radius:50%;background:#171717;border:2px solid var(--olive);overflow:hidden;display:grid;place-items:center;color:var(--gold2)}
 .avatar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .avatar img{width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none}
 .ola{text-align:center;margin:0 0 16px}
@@ -94,19 +94,19 @@ nav button.on{box-shadow:none;color:var(--pix)}
 .sheet .full{width:100%;margin-top:10px}
 .sheet h2{margin:0}
 #compSheet{max-height:92vh;overflow:auto}
-.comp .lg{display:block;margin:0 auto 6px;width:72px;height:72px;border-radius:50%;box-shadow:0 0 0 2px var(--pix)}
+.comp .lg{display:block;margin:0 auto 6px;width:72px;height:72px;border-radius:50%;box-shadow:0 0 0 2px var(--olive)}
 .comp .ttl{text-align:center;color:var(--mut);font-size:13px}
-.comp .vl{text-align:center;font-size:30px;font-weight:700;color:var(--pix);margin:4px 0 8px;overflow-wrap:anywhere}
-.comp h3{margin:14px 0 0;font-size:13px;color:var(--pix);text-transform:uppercase;letter-spacing:.04em}
+.comp .vl{text-align:center;font-size:30px;font-weight:700;color:var(--olive2);margin:4px 0 8px;overflow-wrap:anywhere}
+.comp h3{margin:14px 0 0;font-size:13px;color:var(--olive2);text-transform:uppercase;letter-spacing:.04em}
 .comp .row{padding:8px 0}.comp .row span{color:var(--mut);font-size:13px}.comp .row b{text-align:right;overflow-wrap:anywhere;max-width:62%;font-size:14px}
-#edVp{width:260px;height:260px;margin:12px auto;border-radius:50%;overflow:hidden;position:relative;border:3px solid var(--pix);touch-action:none;background:#000;cursor:grab}
+#edVp{width:260px;height:260px;margin:12px auto;border-radius:50%;overflow:hidden;position:relative;border:3px solid var(--olive);touch-action:none;background:#171717;cursor:grab}
 #edImg{position:absolute;max-width:none;pointer-events:none;user-select:none;-webkit-user-select:none}
 #edZoom{width:80%;padding:0;border:0;background:none}
 
 /* ===== Menu lateral, configurações e contatos ===== */
 [hidden]{display:none!important}
 .avw{position:relative;width:84px;height:84px}
-.badge{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--pix);color:#1A1200;display:grid;place-items:center;pointer-events:none;border:2px solid #000}
+.badge{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--pix);color:var(--ink);display:grid;place-items:center;pointer-events:none;border:2px solid #171717}
 .badge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .avatar{font-size:20px;font-weight:700}
 .avatar.big{width:72px;height:72px;flex:none}
@@ -119,22 +119,22 @@ nav button.on{box-shadow:none;color:var(--pix)}
 .dh b{font-size:18px;margin-top:8px}.dh span{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .di{display:block;width:100%;text-align:left;background:none;color:var(--ink);border-radius:0;padding:16px 20px;font-weight:500}
 .di.sair{margin-top:auto;color:var(--red)}
-.pos{color:#5FD38D}.neg{color:var(--red)}
+.pos{color:#C5C9A5}.neg{color:var(--red)}
 .inv-sum{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .inv-sum div{flex:1;min-width:130px}.inv-sum small{display:block;color:var(--mut);font-size:12px}.inv-sum b{font-size:17px;overflow-wrap:anywhere}
 .inv-nota{font-size:12px;color:var(--mut);line-height:1.45;margin-top:8px}
 .inv-form{display:flex;gap:8px;margin-top:10px}.inv-form input{flex:1;min-width:0}
 #contasBox{padding:0 12px 6px;border-bottom:1px solid var(--line);margin-bottom:6px}
 #contasBox .cl{font-size:12px;color:var(--mut);padding:2px 8px 6px;text-transform:uppercase;letter-spacing:.04em}
-#contasBox .di{padding:12px 8px;color:var(--pix)}
+#contasBox .di{padding:12px 8px;color:var(--olive2)}
 .conta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--ink);border:1px solid transparent;border-radius:12px;padding:8px;margin-bottom:4px}
-.conta.on{border-color:var(--pix);background:#1A1608}
+.conta.on{border-color:var(--olive);background:#713746}
 .conta .avatar{width:44px;height:44px}.conta .avatar svg{width:22px;height:22px}
 .conta .ct{flex:1;min-width:0;display:flex;flex-direction:column}
 .conta .ct b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conta .ct small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.conta .ck{font-style:normal;color:var(--pix);font-weight:700}
-.conta .tr{font-style:normal;font-size:12px;color:var(--pix)}
+.conta .ck{font-style:normal;color:var(--olive2);font-weight:700}
+.conta .tr{font-style:normal;font-size:12px;color:var(--olive2)}
 .perfil{display:flex;align-items:center;gap:14px;margin:8px 0 4px}
 .perfil b{display:block;font-size:17px}.perfil small{color:var(--mut);overflow-wrap:anywhere}
 .full2{width:100%;margin-top:10px}
@@ -165,7 +165,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
   <div class="box">
     <header class="marca"><img src="logo.png" alt="KGM Bank" width="110" height="110"><h1 id="lTitulo">Entre na sua conta</h1></header>
     <div class="card">
-      <label for="lEmail">E-mail</label>
+      <label for="lEmail" id="lEmailLbl">E-mail</label>
       <input id="lEmail" type="email" inputmode="email" autocomplete="email" placeholder="seuemail@exemplo.com">
       <label for="lSenha">Senha</label>
       <input id="lSenha" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
@@ -736,14 +736,14 @@ function pintaComprovante(x, W, H, c, logo, dry){ // desenha o comprovante em um
   const txt=(t,px,cor,xx,yy,bold)=>{ if(dry) return; x.font=(bold?'bold ':'')+px+'px '+F; x.fillStyle=cor; x.textBaseline='alphabetic'; x.fillText(t,xx,yy); };
   if(!dry){
     x.fillStyle='#fff'; x.fillRect(0,0,W,H);
-    x.fillStyle='#000'; x.fillRect(0,0,W,250); x.fillStyle='#D4AF37'; x.fillRect(0,250,W,8);
+    x.fillStyle='#171717'; x.fillRect(0,0,W,250); x.fillStyle='#713746'; x.fillRect(0,250,W,8);
     if(logo){ x.save(); x.beginPath(); x.arc(M+75,125,75,0,Math.PI*2); x.clip(); x.drawImage(logo,M,50,150,150); x.restore(); }
   }
-  txt('KGM Bank',64,'#F5E9C8',M+190,125,true); txt('Comprovante de Pix',36,'#A8997A',M+190,180,false);
+  txt('KGM Bank',64,'#EEF0E3',M+190,125,true); txt('Comprovante de Pix',36,'#A9AD8E',M+190,180,false);
   txt(env?'Pix enviado':'Pix recebido',34,'#666',M,340,false); txt(brl(c.valor).replace(/\u00a0/g,' '),96,'#1a1a1a',M,440,true);
   let y=520;
   compCampos(c).forEach(r=>{
-    if(r.h){ y+=20; txt(r.h.toUpperCase(),32,'#9A7819',M,y,true); y+=40; return; }
+    if(r.h){ y+=20; txt(r.h.toUpperCase(),32,'#713746',M,y,true); y+=40; return; }
     const ls=quebra(r[1],'bold 36px '+F,W-M-430);
     txt(r[0],30,'#666',M,y,false);
     ls.forEach((t,k)=>txt(t,36,'#1a1a1a',430,y+48*k,true));
@@ -1254,15 +1254,38 @@ async function defineNome(){
   }catch(e){ toast('Não foi possível salvar agora. Tente de novo.'); }
 }
 function mostraLogin(msg){
+  ajustaLoginWeb();
   $('lSenha').value=''; $('lMsg').textContent = msg||'';
   $('lTitulo').textContent = adicionando ? 'Adicionar outra conta' : 'Entre na sua conta';
   $('lCancelar').hidden = !adicionando;
   $('login').hidden = false;
 }
+const ehApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+async function emailDoUsuario(v){ // nome de usuário -> e-mail da conta (null = não deu para consultar; '' = não existe)
+  const id='@'+v.replace(/^@/,'').toLowerCase();
+  try{
+    const d=await comTempo(fs.collection('chaves').doc(id).get(),8000);
+    return d.exists ? (d.data().email||'') : '';
+  }catch(err){ return null; }
+}
+function ajustaLoginWeb(){ // na página da internet o campo aceita e-mail ou nome de usuário; no app continua só e-mail
+  const i=$('lEmail'), l=$('lEmailLbl'); if(!i||!l) return;
+  if(ehApp()){ l.textContent='E-mail'; i.type='email'; i.placeholder='seuemail@exemplo.com'; i.autocomplete='email'; return; }
+  l.textContent='E-mail ou nome de usuário'; i.type='text'; i.inputMode='email'; i.autocomplete='username'; i.autocapitalize='none'; i.placeholder='seuemail@exemplo.com ou @usuario';
+}
 async function entrar(criar){
-  const e=$('lEmail').value.trim(), s=$('lSenha').value, m=$('lMsg'), nome=$('lNome').value.trim();
-  if(!emailOk(e)) return m.textContent='Digite um e-mail válido.';
+  let e=$('lEmail').value.trim(); const s=$('lSenha').value, m=$('lMsg'), nome=$('lNome').value.trim();
+  const porUsuario = !criar && !ehApp() && !emailOk(e); // só na página da internet: entrar com o nome de usuário
+  if(!porUsuario && !emailOk(e)) return m.textContent='Digite um e-mail válido.';
+  if(porUsuario && !nomeOk(e.replace(/^@/,''))) return m.textContent='Digite um e-mail ou nome de usuário válido.';
   if(s.length<6) return m.textContent='A senha precisa ter pelo menos 6 caracteres.';
+  if(porUsuario){
+    m.textContent='Procurando o usuário…';
+    const r=await emailDoUsuario(e);
+    if(r===null) return m.textContent='Não consegui localizar o nome de usuário agora. Entre com o e-mail.';
+    if(!r) return m.textContent='Nome de usuário não encontrado.';
+    e=r;
+  }
   if(criar && !nomeOk(nome)) return m.textContent='Escolha um nome de usuário de 3 a 20 caracteres (letras, números, ponto, _ ou -).';
   m.textContent='Aguarde…';
   try{
@@ -1273,8 +1296,9 @@ async function entrar(criar){
   catch(err){ m.textContent=erroFb(err); }
 }
 async function esqueciSenha(){
-  const e=$('lEmail').value.trim(), m=$('lMsg');
-  if(!emailOk(e)) return m.textContent='Digite seu e-mail acima e toque de novo em "Esqueci minha senha".';
+  let e=$('lEmail').value.trim(); const m=$('lMsg');
+  if(!emailOk(e) && !ehApp() && nomeOk(e.replace(/^@/,''))){ const r=await emailDoUsuario(e); if(r) e=r; }
+  if(!emailOk(e)) return m.textContent=ehApp() ? 'Digite seu e-mail acima e toque de novo em "Esqueci minha senha".' : 'Digite seu e-mail ou nome de usuário acima e toque de novo em "Esqueci minha senha".';
   try{ await auth.sendPasswordResetEmail(e); m.textContent='Enviamos um e-mail para redefinir a senha. Confira também o spam.'; }
   catch(err){ m.textContent=erroFb(err); }
 }
