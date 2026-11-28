@@ -62,11 +62,6 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--pix)}
   <div class="saldo" id="saldo"></div>
 
   <section id="tab-inicio">
-    <div class="card">
-      <h2>Adicionar saldo de teste</h2>
-      <div style="display:flex;gap:8px"><input id="dep" type="number" inputmode="decimal" placeholder="Valor em R$"><button onclick="depositar()">Adicionar</button></div>
-      <p class="msg">App de demonstração: o dinheiro é fictício e fica só neste aparelho.</p>
-    </div>
     <div class="card"><h2>Extrato</h2><div id="extrato"></div></div>
   </section>
 
@@ -127,11 +122,6 @@ function desenha(){
 }
 function mov(desc,v){ db.saldo+=v; db.mov.unshift({desc,v,data:hora()}); salvar(); desenha(); }
 
-function depositar(){
-  const v = parseFloat($('dep').value);
-  if(!(v>0)) return toast('Digite um valor maior que zero.');
-  mov('Saldo de teste adicionado', v); $('dep').value='';
-}
 function ajustaTipo(){
   const t=$('tipo').value, i=$('valorChave');
   i.disabled = t==='rand'; i.value=''; i.placeholder = t==='rand' ? 'Será gerada automaticamente' : t==='email' ? 'seuemail@exemplo.com' : t==='cpf' ? '000.000.000-00' : '(81) 90000-0000';
