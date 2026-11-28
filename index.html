@@ -112,6 +112,17 @@ nav button.on{box-shadow:none;color:var(--pix)}
 .dh b{font-size:18px;margin-top:8px}.dh span{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .di{display:block;width:100%;text-align:left;background:none;color:var(--ink);border-radius:0;padding:16px 20px;font-weight:500}
 .di.sair{margin-top:auto;color:var(--red)}
+#contasBox{padding:0 12px 6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#contasBox .cl{font-size:12px;color:var(--mut);padding:2px 8px 6px;text-transform:uppercase;letter-spacing:.04em}
+#contasBox .di{padding:12px 8px;color:var(--pix)}
+.conta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--ink);border:1px solid transparent;border-radius:12px;padding:8px;margin-bottom:4px}
+.conta.on{border-color:var(--pix);background:#1A1608}
+.conta .avatar{width:44px;height:44px}.conta .avatar svg{width:22px;height:22px}
+.conta .ct{flex:1;min-width:0;display:flex;flex-direction:column}
+.conta .ct b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conta .ct small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conta .ck{font-style:normal;color:var(--pix);font-weight:700}
+.conta .tr{font-style:normal;font-size:12px;color:var(--pix)}
 .perfil{display:flex;align-items:center;gap:14px;margin:8px 0 4px}
 .perfil b{display:block;font-size:17px}.perfil small{color:var(--mut);overflow-wrap:anywhere}
 .full2{width:100%;margin-top:10px}
@@ -140,7 +151,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
 <body>
 <div id="login" hidden>
   <div class="box">
-    <header class="marca"><img src="logo.png" alt="KGM Bank" width="110" height="110"><h1>Entre na sua conta</h1></header>
+    <header class="marca"><img src="logo.png" alt="KGM Bank" width="110" height="110"><h1 id="lTitulo">Entre na sua conta</h1></header>
     <div class="card">
       <label for="lEmail">E-mail</label>
       <input id="lEmail" type="email" inputmode="email" autocomplete="email" placeholder="seuemail@exemplo.com">
@@ -152,6 +163,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
       <button class="sec full" onclick="entrar(true)">Criar conta</button>
       <p class="msg" id="lMsg"></p>
       <p style="text-align:center;margin:10px 0 0"><a href="#" onclick="esqueciSenha();return false">Esqueci minha senha</a></p>
+      <p id="lCancelar" hidden style="text-align:center;margin:10px 0 0"><a href="#" onclick="cancelaAdicionar();return false">Cancelar e voltar para a minha conta</a></p>
     </div>
   </div>
 </div>
@@ -209,6 +221,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
 <div id="drawerBg" class="dbg" hidden onclick="fechaMenuLat()"></div>
 <aside id="drawer" class="drawer">
   <div class="dh"><div class="avatar big" id="avatarD"></div><b id="dNome"></b><span id="dEmail"></span></div>
+  <div id="contasBox" hidden></div>
   <button class="di" onclick="irPara('inicio')">Início</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
@@ -331,7 +344,7 @@ function trocaFoto(inp){
   img.src=url;
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function abreMenuLat(){ $('drawerBg').hidden=false; $('drawer').classList.add('on'); }
+function abreMenuLat(){ desenhaContas(); $('drawerBg').hidden=false; $('drawer').classList.add('on'); }
 function fechaMenuLat(){ $('drawerBg').hidden=true; $('drawer').classList.remove('on'); }
 function irPara(n){ fechaMenuLat(); aba(n); window.scrollTo(0,0); }
 function atualizaPerfil(){
@@ -620,6 +633,61 @@ const FIREBASE_CONFIG = {
 };
 const configurado = !String(FIREBASE_CONFIG.apiKey).startsWith('COLE');
 let auth = null, fs = null, usuario = null, cancelaPix = null;
+
+// ===== Duas contas no mesmo app (só para o e-mail abaixo) =====
+// Cada conta fica numa "sessão" própria do Firebase (app padrão + app 'conta2'), então as duas ficam conectadas ao mesmo tempo
+// e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
+const DONO_MULTI = 'kirchyan.mega8@gmail.com';
+let auths = [null,null], fss = [null,null], usuarios = [undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
+try{ ativo = localStorage.getItem('kgm_slot')==='1' ? 1 : 0; }catch(e){}
+const ehDono = u => !!u && (u.email||'').toLowerCase()===DONO_MULTI;
+const podeMulti = () => usuarios.some(ehDono);
+function ativaSlot(i){ ativo=i; auth=auths[i]; fs=fss[i]; try{ localStorage.setItem('kgm_slot', String(i)); }catch(e){} }
+const nomeDe = u => u.displayName ? '@'+u.displayName : (u.email||'Conta');
+function fotoDe(u){ try{ const d=JSON.parse(localStorage.getItem('kgm_'+u.uid)); return (d && d.foto) || ''; }catch(e){ return ''; } }
+function desenhaContas(){
+  const box=$('contasBox'); if(!box) return;
+  if(!podeMulti()){ box.hidden=true; box.innerHTML=''; return; }
+  const itens=[0,1].map(i=>{ const u=usuarios[i]; if(!u) return ''; const f=fotoDe(u);
+    return '<button class="conta'+(i===ativo?' on':'')+'" onclick="trocaConta('+i+')"><span class="avatar sm">'+(f?'<img alt="" src="'+esc(f)+'">':SVG_PESSOA)+'</span><span class="ct"><b>'+esc(nomeDe(u))+'</b><small>'+esc(u.email||'')+'</small></span>'+(i===ativo?'<i class="ck">✓</i>':'<i class="tr">Trocar</i>')+'</button>';
+  }).join('');
+  const add = (usuarios[0] && usuarios[1]) ? '' : '<button class="di" onclick="adicionarConta()">+ Adicionar outra conta</button>';
+  box.innerHTML='<div class="cl">Contas neste aparelho</div>'+itens+add; box.hidden=false;
+}
+function trocaConta(i){
+  fechaMenuLat();
+  if(i===ativo || !usuarios[i] || !podeMulti()) return;
+  ativaSlot(i); iniciaApp(usuarios[i]); toast('Conta alterada: '+nomeDe(usuarios[i]));
+}
+function adicionarConta(){
+  fechaMenuLat();
+  if(!podeMulti()) return toast('Este recurso não está disponível para esta conta.');
+  const o=1-ativo;
+  if(usuarios[o]) return trocaConta(o);
+  if(!auths[o]) return toast('Não foi possível adicionar outra conta neste aparelho.');
+  slotAnterior=ativo; adicionando=true; ativaSlot(o);
+  $('lEmail').value=''; $('lNome').value=''; mostraLogin();
+}
+function cancelaAdicionar(){
+  adicionando=false; ativaSlot(slotAnterior);
+  if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
+}
+function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); usuario=null;
+  const o=1-ativo;
+  if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
+  else mostraLogin();
+}
+function aoMudarAuth(i,u){
+  usuarios[i]=u||null;
+  if(i===ativo){
+    if(u){
+      if(adicionando && usuarios[slotAnterior] && usuarios[slotAnterior].uid===u.uid){ auths[i].signOut(); mostraLogin('Essa conta já está neste aparelho.'); return; }
+      iniciaApp(u);
+    } else if(!adicionando) semAtiva();
+  } else if(u && !usuarios[ativo] && !adicionando){ ativaSlot(i); iniciaApp(u); }
+  desenhaContas();
+}
 const ERROS = {
   'auth/invalid-email':'E-mail inválido.',
   'auth/missing-password':'Digite a senha.',
@@ -643,12 +711,12 @@ function iniciaApp(user){
     try { localStorage.setItem(CHAVE_DB, localStorage.getItem('kgm')); localStorage.removeItem('kgm'); } catch(e){}
   }
   window.EMAIL_ATUAL = user ? user.email : '';
-  usuario = user;
+  usuario = user; adicionando = false;
   carregaDb();
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos();
+  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas();
 }
 function mostraConta(){ atualizaPerfil(); }
 async function defineNome(){
@@ -663,6 +731,8 @@ async function defineNome(){
 }
 function mostraLogin(msg){
   $('lSenha').value=''; $('lMsg').textContent = msg||'';
+  $('lTitulo').textContent = adicionando ? 'Adicionar outra conta' : 'Entre na sua conta';
+  $('lCancelar').hidden = !adicionando;
   $('login').hidden = false;
 }
 async function entrar(criar){
@@ -674,7 +744,7 @@ async function entrar(criar){
   try{
     if(criar){ const c=await auth.createUserWithEmailAndPassword(e,s); try{ await escolheNomeUnico(nome,c.user); }catch(x){} mostraConta(); desenha(); }
     else await auth.signInWithEmailAndPassword(e,s);
-    m.textContent='';
+    if(m.textContent==='Aguarde…') m.textContent='';
   }
   catch(err){ m.textContent=erroFb(err); }
 }
@@ -684,7 +754,10 @@ async function esqueciSenha(){
   try{ await auth.sendPasswordResetEmail(e); m.textContent='Enviamos um e-mail para redefinir a senha. Confira também o spam.'; }
   catch(err){ m.textContent=erroFb(err); }
 }
-function sair(){ if(confirm('Sair da conta?')) auth.signOut(); }
+function sair(){
+  const outra = podeMulti() && usuarios[1-ativo];
+  if(confirm(outra ? 'Sair desta conta? Você continua na outra conta.' : 'Sair da conta?')) auth.signOut();
+}
 
 if(!configurado){
   iniciaApp(null); // Firebase ainda não configurado: o app abre sem login
@@ -693,10 +766,17 @@ if(!configurado){
   window.addEventListener('online',()=>location.reload());
 } else {
   firebase.initializeApp(FIREBASE_CONFIG);
-  auth = firebase.auth();
-  try{ fs = firebase.firestore(); }catch(e){ fs = null; }
-  auth.languageCode = 'pt-BR';
-  auth.onAuthStateChanged(u => { if(u) iniciaApp(u); else { if(cancelaPix){cancelaPix();cancelaPix=null;} cancelaContatos(); usuario=null; mostraLogin(); } });
+  auths[0] = firebase.auth();
+  try{ fss[0] = firebase.firestore(); }catch(e){}
+  try{ // segunda sessão (só usada pelo e-mail dono do recurso)
+    const seg = firebase.initializeApp(FIREBASE_CONFIG,'conta2');
+    auths[1] = seg.auth();
+    try{ fss[1] = seg.firestore(); }catch(e){}
+  }catch(e){}
+  auths.forEach(a=>{ if(a) a.languageCode = 'pt-BR'; });
+  if(!auths[ativo]) ativo = 0;
+  ativaSlot(ativo);
+  auths.forEach((a,i)=>{ if(a) a.onAuthStateChanged(u => aoMudarAuth(i,u)); });
 }
 </script>
 </body>
