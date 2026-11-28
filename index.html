@@ -275,7 +275,7 @@ function desenha(){
 const SVG_PESSOA='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 function abreFoto(){ if(db.fotoBase) $('fotoMenu').hidden=false; else $('fotoIn').click(); }
 function fechaMenu(){ $('fotoMenu').hidden=true; }
-function removeFoto(){ delete db.foto; delete db.fotoBase; delete db.fotoAj; salvar(); desenha(); fechaMenu(); toast('Foto removida.'); }
+function removeFoto(){ delete db.foto; delete db.fotoBase; delete db.fotoAj; salvar(); desenha(); publicaPerfil(); fechaMenu(); toast('Foto removida.'); }
 const EV=260; // tamanho do círculo do editor (px)
 let ed={s0:1,w:1,h:1,z:1,x:0,y:0,src:''};
 function edRender(){
@@ -298,7 +298,7 @@ function salvaEditor(){
   const c=document.createElement('canvas'); c.width=c.height=256;
   c.getContext('2d').drawImage($('edImg'),(0-left)/sc,(0-top)/sc,EV/sc,EV/sc,0,0,256,256);
   db.fotoBase=ed.src; db.foto=c.toDataURL('image/jpeg',0.88); db.fotoAj={z:ed.z,x:ed.x/EV,y:ed.y/EV};
-  salvar(); desenha(); $('fotoEd').hidden=true; toast('Foto atualizada.');
+  salvar(); desenha(); publicaPerfil(); $('fotoEd').hidden=true; toast('Foto atualizada.');
 }
 (function(){
   const vp=$('edVp'); let px=null, py=null;
@@ -344,7 +344,7 @@ function trocarChave(i){
 }
 // ===== Lista de contatos =====
 let ctFoto=null;
-const avatarCt = c => c.foto ? '<img alt="" src="'+c.foto+'">' : '<span>'+esc((c.nome.trim()[0]||'?').toUpperCase())+'</span>';
+const avatarCt = c => { const f=(c.uid&&perfisCt[c.uid])||c.foto; return f ? '<img alt="" src="'+f+'">' : '<span>'+esc((c.nome.trim()[0]||'?').toUpperCase())+'</span>'; };
 function desenhaContatos(){
   const l=db.contatos||[];
   $('ctPrev').innerHTML = ctFoto ? '<img alt="" src="'+ctFoto+'">' : SVG_PESSOA;
@@ -356,7 +356,7 @@ function usarContato(i){
   const c=(db.contatos||[])[i]; if(!c) return;
   fechaMenuLat(); aba('pix'); $('dest').value=c.chave; window.scrollTo(0,0); $('val').focus();
 }
-function removeContato(i){ const c=db.contatos[i]; if(c && confirm('Excluir o contato '+c.nome+'?')){ db.contatos.splice(i,1); salvar(); desenha(); } }
+function removeContato(i){ const c=db.contatos[i]; if(c && confirm('Excluir o contato '+c.nome+'?')){ db.contatos.splice(i,1); salvar(); desenha(); sincContatos(); } }
 function fotoContato(inp){
   const f=inp.files && inp.files[0]; inp.value=''; if(!f) return;
   const img=new Image(), url=URL.createObjectURL(f);
@@ -378,11 +378,11 @@ async function addContato(){
   if(db.contatos.length>=50) return e.textContent='Limite de 50 contatos atingido.';
   const meu=((usuario&&usuario.email)||'').toLowerCase();
   if(db.chaves.some(c=>c.valor===chave) || chave===meu || (usuario&&usuario.displayName&&chave==='@'+usuario.displayName.toLowerCase())) return e.textContent='Essa é a sua própria chave.';
-  let achou=null;
-  if(fs&&usuario){ e.textContent='Procurando a chave…'; try{ achou=(await fs.collection('chaves').doc(chave).get()).exists; }catch(err){ achou=null; } }
+  let achou=null, uidCt='';
+  if(fs&&usuario){ e.textContent='Procurando a chave…'; try{ const k=await fs.collection('chaves').doc(chave).get(); achou=k.exists; if(k.exists) uidCt=k.data().uid||''; }catch(err){ achou=null; } }
   if(achou===false && !confirm('Não encontrei essa chave no KGM Bank agora. Salvar o contato mesmo assim?')){ e.textContent=''; return; }
-  db.contatos.push({nome,chave,foto:ctFoto||''}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent=''; salvar(); desenha();
+  db.contatos.push({nome,chave,foto:ctFoto||'',uid:uidCt}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent=''; salvar(); desenha(); sincContatos();
   toast(achou===null ? 'Contato salvo. A chave será conferida ao enviar o Pix.' : 'Contato salvo.');
 }
 function mov(desc,v){ db.saldo+=v; db.mov.unshift({desc,v,data:hora()}); salvar(); desenha(); }
@@ -421,6 +421,30 @@ function despublicaChave(c){
   if(!c || !chaveFs(c.tipo,c.valor) || c.valor===(usuario.email||'').toLowerCase()) return;
   fs.collection('chaves').doc(c.valor).delete().catch(()=>{});
 }
+// ===== Foto de perfil sincronizada (perfis/{uid}) =====
+let unsubCt=[], perfisCt={}, tokCt=0;
+function publicaPerfil(){
+  if(!fs||!usuario) return;
+  const ref=fs.collection('perfis').doc(usuario.uid), up=f=>ref.set({foto:f, atualizado:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+  if(!db.foto) return up('');
+  const im=new Image();
+  im.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=128; c.getContext('2d').drawImage(im,0,0,128,128); up(c.toDataURL('image/jpeg',0.8)); };
+  im.src=db.foto;
+}
+function cancelaContatos(){ unsubCt.forEach(f=>f()); unsubCt=[]; }
+async function sincContatos(){
+  const tok=++tokCt; cancelaContatos();
+  if(!fs||!usuario) return;
+  const l=db.contatos||[]; let mudou=false;
+  for(const c of l){
+    if(!c.uid){ try{ const k=await fs.collection('chaves').doc(c.chave).get(); if(k.exists){ c.uid=k.data().uid; mudou=true; } }catch(e){} }
+  }
+  if(tok!==tokCt) return;
+  if(mudou) salvar();
+  l.forEach(c=>{ if(!c.uid) return;
+    unsubCt.push(fs.collection('perfis').doc(c.uid).onSnapshot(d=>{ perfisCt[c.uid]=d.exists?(d.data().foto||''):''; desenhaContatos(); }, ()=>{}));
+  });
+}
 const normChave = v => { v=String(v).trim().toLowerCase().replace(/\s+/g,''); if(v && !v.includes('@') && !/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(v)) v='@'+v; return v; };
 async function reivindicaNome(n, antigo, user){ // o @usuário é uma chave única no diretório
   const id='@'+n.toLowerCase(), ref=fs.collection('chaves').doc(id);
@@ -433,6 +457,7 @@ async function reivindicaNome(n, antigo, user){ // o @usuário é uma chave úni
 function publicaChavesDaConta(){
   if(!fs||!usuario) return;
   if(usuario.displayName) reivindicaNome(usuario.displayName,null,usuario).catch(()=>{});
+  if(db.foto) publicaPerfil();
   const em=(usuario.email||'').toLowerCase();
   if(em) fs.collection('chaves').doc(em).set({uid:usuario.uid, email:em, tipo:'email'}).catch(()=>{}); // o e-mail da conta já funciona como chave
   db.chaves.forEach(c=>publicaChave(c.tipo,c.valor)); // republica as chaves que já existiam neste aparelho
@@ -597,7 +622,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix();
+  publicaChavesDaConta(); escutaPix(); sincContatos();
 }
 function mostraConta(){ atualizaPerfil(); }
 async function defineNome(){
@@ -645,7 +670,7 @@ if(!configurado){
   auth = firebase.auth();
   try{ fs = firebase.firestore(); }catch(e){ fs = null; }
   auth.languageCode = 'pt-BR';
-  auth.onAuthStateChanged(u => { if(u) iniciaApp(u); else { if(cancelaPix){cancelaPix();cancelaPix=null;} usuario=null; mostraLogin(); } });
+  auth.onAuthStateChanged(u => { if(u) iniciaApp(u); else { if(cancelaPix){cancelaPix();cancelaPix=null;} cancelaContatos(); usuario=null; mostraLogin(); } });
 }
 </script>
 </body>

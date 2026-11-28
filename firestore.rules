@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Diretório de chaves Pix: qualquer conta logada consulta; só o dono cria/apaga a própria chave.
+    // Diretório de chaves Pix e @usuários: qualquer conta logada consulta; só o dono cria/apaga a própria chave.
     match /chaves/{chave} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
@@ -25,6 +25,15 @@ service cloud.firestore {
         && resource.data.recebido == false
         && request.resource.data.recebido == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recebido']);
+    }
+
+    // Foto de perfil: qualquer conta logada lê; só o dono grava a própria foto.
+    match /perfis/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() < 200000;
     }
   }
 }
