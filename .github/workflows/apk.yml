@@ -43,18 +43,39 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Aplicar ícone do KGM Bank
+      - name: Aplicar ícone do KGM Bank (fundo transparente)
         run: |
           pip install pillow
           python3 - <<'PY'
           from PIL import Image
-          import os, shutil
+          import os
           res = "android/app/src/main/res"
-          shutil.rmtree(f"{res}/mipmap-anydpi-v26", ignore_errors=True)
-          src = Image.open("icon-512.png").convert("RGB")
-          for d, s in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
-              for n in ("ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"):
-                  src.resize((s,s), Image.LANCZOS).save(f"{res}/mipmap-{d}/{n}")
+          src = Image.open("icon-512.png").convert("RGBA")
+          logo = src.crop(src.getchannel("A").getbbox())
+          side = max(logo.size)
+          sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+          sq.paste(logo, ((side - logo.width) // 2, (side - logo.height) // 2), logo)
+          legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          frente = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+          for d, s in legacy.items():
+              # Android antigo (sem ícone adaptativo): logo inteiro, fundo transparente
+              for n in ("ic_launcher.png", "ic_launcher_round.png"):
+                  sq.resize((s, s), Image.LANCZOS).save(f"{res}/mipmap-{d}/{n}")
+              # Android 8+: camada da frente (o logo ocupa a zona segura de 61% do quadro)
+              S = frente[d]
+              inner = round(S * 0.61)
+              c = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+              c.alpha_composite(sq.resize((inner, inner), Image.LANCZOS), ((S - inner) // 2, (S - inner) // 2))
+              c.save(f"{res}/mipmap-{d}/ic_launcher_foreground.png")
+          # Android 8+: camada de trás transparente
+          os.makedirs(f"{res}/mipmap-anydpi-v26", exist_ok=True)
+          xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                 '  <background android:drawable="@android:color/transparent"/>\n'
+                 '  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+                 '</adaptive-icon>\n')
+          for n in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              open(f"{res}/mipmap-anydpi-v26/{n}", "w").write(xml)
           PY
 
       - name: Versão crescente e chave de assinatura fixa
