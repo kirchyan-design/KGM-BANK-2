@@ -7,6 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
+<script>try{ if(localStorage.getItem('kgm_tema')==='vinho'){ document.documentElement.setAttribute('data-tema','vinho'); } }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
@@ -36,7 +37,8 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--olive)}
 .msg{font-size:13px;color:var(--mut);margin-top:8px}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) 16px 24px}
 #login .box{max-width:400px;margin:auto;padding-top:24px}
-#login .marca img{width:110px;height:110px}
+#login .marca img{width:132px;height:132px;object-fit:cover}
+.lnome{font-size:28px;font-weight:800;letter-spacing:.2em;padding-left:.2em;color:var(--gold2);line-height:1.1}
 #login .full{width:100%;margin-top:12px}
 #login a{color:var(--olive2);font-size:14px}
 html,body{overscroll-behavior-y:contain}
@@ -155,6 +157,19 @@ nav button.on{box-shadow:none;color:var(--olive2)}
 .top .avatar svg{width:30px;height:30px}
 .row{flex-wrap:wrap}
 .row b.longo{flex-basis:100%;text-align:right;font-size:14px}
+
+/* ===== Modo noturno (vinho) ===== */
+html[data-tema="vinho"]{--ink:#F8EDF0;--pix:#8B2D47;--olive:#C4667F;--olive2:#E6A7B8;--bg:#1C0B11;--card:#2B1119;--mut:#C9A0AC;--line:#4F2535;--red:#FF9DB0;--gold2:#F2CDD6}
+html[data-tema="vinho"] body{background:var(--bg)}
+html[data-tema="vinho"] .ac,html[data-tema="vinho"] input,html[data-tema="vinho"] select,html[data-tema="vinho"] .ic,html[data-tema="vinho"] nav,html[data-tema="vinho"] .avatar,html[data-tema="vinho"] #edVp{background:var(--bg)}
+html[data-tema="vinho"] .ic.in{background:#33252A}
+html[data-tema="vinho"] .ic.out{background:var(--pix)}
+html[data-tema="vinho"] .badge{border-color:var(--bg)}
+html[data-tema="vinho"] .conta.on{background:var(--pix)}
+html[data-tema="vinho"] .in,html[data-tema="vinho"] .pos{color:#B7DDB0}
+.tema-op{display:flex;gap:10px;margin-top:10px}
+.tema-op button{flex:1}
+.tema-op button.on{background:var(--pix);color:var(--ink);border:1px solid var(--olive)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -163,7 +178,7 @@ nav button.on{box-shadow:none;color:var(--olive2)}
 <body>
 <div id="login" hidden>
   <div class="box">
-    <header class="marca"><img src="logo.png" alt="KGM Bank" width="110" height="110"><h1 id="lTitulo">Entre na sua conta</h1></header>
+    <header class="marca"><img id="lLogo" src="logo.png" alt="KGM Bank" width="132" height="132"><div class="lnome">KGM BANK</div><h1 id="lTitulo">Entre na sua conta</h1></header>
     <div class="card">
       <label for="lEmail" id="lEmailLbl">E-mail</label>
       <input id="lEmail" type="email" inputmode="email" autocomplete="email" placeholder="seuemail@exemplo.com">
@@ -200,6 +215,13 @@ nav button.on{box-shadow:none;color:var(--olive2)}
     </div>
   </section>
   <section id="tab-config" hidden>
+    <div class="card"><h2>Aparência</h2>
+      <div class="msg" style="margin-top:0">Escolha como o app aparece para você.</div>
+      <div class="tema-op">
+        <button class="sec" id="tema-normal" onclick="setTema('normal')">Normal</button>
+        <button class="sec" id="tema-vinho" onclick="setTema('vinho')">Noturno vinho</button>
+      </div>
+    </div>
     <div class="card"><h2>Perfil</h2>
       <div class="perfil"><div class="avatar big" id="avatarC"></div><div><b id="cNome"></b><small id="cEmail"></small></div></div>
       <button class="sec full2" onclick="abreFoto()">Alterar foto</button>
@@ -296,6 +318,14 @@ nav button.on{box-shadow:none;color:var(--olive2)}
 
 <script>
 const $ = id => document.getElementById(id);
+function setTema(t){
+  const v = t==='vinho';
+  if(v) document.documentElement.setAttribute('data-tema','vinho'); else document.documentElement.removeAttribute('data-tema');
+  try{ localStorage.setItem('kgm_tema', v?'vinho':'normal'); }catch(e){}
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', v?'#1C0B11':'#171717');
+  const a=$('tema-normal'), b=$('tema-vinho'); if(a) a.classList.toggle('on',!v); if(b) b.classList.toggle('on',v);
+}
+(function(){ let t='normal'; try{ t=localStorage.getItem('kgm_tema')==='vinho'?'vinho':'normal'; }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const TIPOS = {cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
 let db = {saldo:0,chaves:[],mov:[]};
@@ -673,6 +703,7 @@ function compCampos(c){
   return R;
 }
 const logoSrc = () => { const el=document.querySelector('header.top>img'); return el ? el.src : ''; };
+{ const l=$('lLogo'), src=logoSrc(); if(l && src) l.src=src; } // logo da tela de login = mesmo logo do app (já embutido, aparece mesmo offline)
 function fechaComp(){ $('compMenu').hidden=true; }
 let compSel=null;
 function abreComprovante(i){
