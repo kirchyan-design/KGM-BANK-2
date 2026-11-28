@@ -45,6 +45,7 @@ html,body{overscroll-behavior-y:contain}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div id="login" hidden>
@@ -87,7 +88,7 @@ html,body{overscroll-behavior-y:contain}
     </div>
     <div class="card">
       <h2>Enviar Pix</h2>
-      <label for="dest">Chave do destinatário</label><input id="dest" placeholder="CPF, e-mail, celular ou chave aleatória">
+      <label for="dest">Chave do destinatário</label><input id="dest" placeholder="E-mail cadastrado ou chave aleatória">
       <label for="val">Valor (R$)</label><input id="val" type="number" inputmode="decimal">
       <button style="margin-top:12px;width:100%" onclick="enviarPix()">Enviar Pix</button>
       <p class="msg" id="erroPix"></p>
@@ -164,19 +165,67 @@ function cadastrarChave(){
   if(!v) return $('erroChave').textContent='Chave inválida. Confira o '+TIPOS[tipo].toLowerCase()+' digitado.';
   if(db.chaves.some(c=>c.valor===v)) return $('erroChave').textContent='Essa chave já está cadastrada.';
   if(db.chaves.length>=5) return $('erroChave').textContent='Limite de 5 chaves atingido.';
-  db.chaves.push({tipo,valor:v}); salvar(); desenha(); $('erroChave').textContent=''; $('valorChave').value=''; toast('Chave cadastrada.');
+  db.chaves.push({tipo,valor:v}); salvar(); publicaChave(tipo,v); desenha(); $('erroChave').textContent=''; $('valorChave').value=''; toast('Chave cadastrada.');
 }
-function removerChave(i){ if(confirm('Excluir esta chave Pix?')){ db.chaves.splice(i,1); salvar(); desenha(); } }
+function removerChave(i){ if(confirm('Excluir esta chave Pix?')){ const c=db.chaves[i]; db.chaves.splice(i,1); salvar(); despublicaChave(c); desenha(); } }
 function copiar(i){ navigator.clipboard?.writeText(db.chaves[i].valor).then(()=>toast('Chave copiada.'),()=>toast('Não foi possível copiar.')); }
 
-function enviarPix(){
-  const dest=$('dest').value.trim(), v=parseFloat($('val').value), e=$('erroPix');
-  if(!dest) return e.textContent='Informe a chave do destinatário.';
+// ===== Pix entre contas (Firestore) =====
+// chaves/{chave}  -> {uid, email, tipo}   (diretório de chaves: e-mail da conta, e-mails e chaves aleatórias cadastradas)
+// pix/{id}        -> {para_uid, de_uid, de_email, valor, recebido}   (transferência pendente até o destinatário abrir o app)
+const chaveFs = (tipo,v) => (tipo==='email'||tipo==='rand') && usuario && fs;
+function publicaChave(tipo,v){
+  if(!chaveFs(tipo,v)) return;
+  fs.collection('chaves').doc(v).set({uid:usuario.uid, email:(usuario.email||'').toLowerCase(), tipo}).catch(()=>{});
+}
+function despublicaChave(c){
+  if(!c || !chaveFs(c.tipo,c.valor) || c.valor===(usuario.email||'').toLowerCase()) return;
+  fs.collection('chaves').doc(c.valor).delete().catch(()=>{});
+}
+function publicaChavesDaConta(){
+  if(!fs||!usuario) return;
+  const em=(usuario.email||'').toLowerCase();
+  if(em) fs.collection('chaves').doc(em).set({uid:usuario.uid, email:em, tipo:'email'}).catch(()=>{}); // o e-mail da conta já funciona como chave
+  db.chaves.forEach(c=>publicaChave(c.tipo,c.valor)); // republica as chaves que já existiam neste aparelho
+}
+function escutaPix(){
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; }
+  if(!fs||!usuario) return;
+  cancelaPix = fs.collection('pix').where('para_uid','==',usuario.uid).where('recebido','==',false).onSnapshot(snap=>{
+    snap.docChanges().forEach(ch=>{ if(ch.type==='added') recebePix(ch.doc.ref); });
+  }, ()=>{});
+}
+async function recebePix(ref){
+  try{
+    let dados=null;
+    await fs.runTransaction(async tx=>{ // garante que cada Pix é creditado uma única vez
+      const d=await tx.get(ref);
+      if(!d.exists || d.data().recebido) return;
+      dados=d.data(); tx.update(ref,{recebido:true});
+    });
+    if(dados){ mov('Pix recebido de '+(dados.de_email||'outra conta'), Number(dados.valor)); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+  }catch(e){}
+}
+async function enviarPix(){
+  const e=$('erroPix'), bt=document.querySelector('#tab-pix button[onclick="enviarPix()"]');
+  const dest=$('dest').value.trim().toLowerCase(), v=Math.round(parseFloat($('val').value)*100)/100;
+  if(!dest) return e.textContent='Informe o e-mail ou a chave aleatória do destinatário.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
-  if(db.chaves.some(c=>c.valor===dest||c.valor===soNum(dest))) return e.textContent='Você não pode enviar Pix para a sua própria chave.';
-  if(!confirm('Enviar '+brl(v)+' para '+dest+'?')) return;
-  mov('Pix enviado para '+dest, -v); e.textContent=''; $('dest').value=''; $('val').value=''; toast('Pix enviado.');
+  if(!fs||!usuario) return e.textContent='Entre na sua conta para enviar Pix.';
+  if(db.chaves.some(c=>c.valor===dest) || dest===(usuario.email||'').toLowerCase()) return e.textContent='Você não pode enviar Pix para a sua própria chave.';
+  e.textContent='Procurando a chave…'; if(bt) bt.disabled=true;
+  try{
+    const k=await fs.collection('chaves').doc(dest).get();
+    if(!k.exists){ e.textContent='Chave não encontrada. O destinatário precisa ter conta no KGM Bank (e-mail da conta ou chave aleatória cadastrada).'; return; }
+    const alvo=k.data();
+    if(alvo.uid===usuario.uid){ e.textContent='Você não pode enviar Pix para a sua própria chave.'; return; }
+    if(!confirm('Enviar '+brl(v)+' para '+dest+'?')){ e.textContent=''; return; }
+    await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), valor:v, recebido:false, criado:firebase.firestore.FieldValue.serverTimestamp()});
+    mov('Pix enviado para '+dest, -v); e.textContent=''; $('dest').value=''; $('val').value=''; toast('Pix enviado.');
+  }catch(err){
+    e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : 'Não foi possível enviar agora. Confira a internet e tente de novo.';
+  }finally{ if(bt) bt.disabled=false; }
 }
 
 // ===== Atualização automática =====
@@ -269,7 +318,7 @@ const FIREBASE_CONFIG = {
   appId: '1:766333454555:web:1ddb219c569e0d4484a4fe'
 };
 const configurado = !String(FIREBASE_CONFIG.apiKey).startsWith('COLE');
-let auth = null;
+let auth = null, fs = null, usuario = null, cancelaPix = null;
 const ERROS = {
   'auth/invalid-email':'E-mail inválido.',
   'auth/missing-password':'Digite a senha.',
@@ -292,11 +341,13 @@ function iniciaApp(user){
     try { localStorage.setItem(CHAVE_DB, localStorage.getItem('kgm')); localStorage.removeItem('kgm'); } catch(e){}
   }
   window.EMAIL_ATUAL = user ? user.email : '';
+  usuario = user;
   carregaDb();
   $('login').hidden = true;
   $('conta').hidden = !user;
   if (user) $('contaEmail').textContent = user.email;
   aba('inicio'); ajustaTipo(); desenha();
+  publicaChavesDaConta(); escutaPix();
 }
 function mostraLogin(msg){
   $('lSenha').value=''; $('lMsg').textContent = msg||'';
@@ -326,8 +377,9 @@ if(!configurado){
 } else {
   firebase.initializeApp(FIREBASE_CONFIG);
   auth = firebase.auth();
+  try{ fs = firebase.firestore(); }catch(e){ fs = null; }
   auth.languageCode = 'pt-BR';
-  auth.onAuthStateChanged(u => u ? iniciaApp(u) : mostraLogin());
+  auth.onAuthStateChanged(u => { if(u) iniciaApp(u); else { if(cancelaPix){cancelaPix();cancelaPix=null;} usuario=null; mostraLogin(); } });
 }
 </script>
 </body>

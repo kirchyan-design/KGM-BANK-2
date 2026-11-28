@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Diretório de chaves Pix: qualquer conta logada consulta; só o dono cria/apaga a própria chave.
+    match /chaves/{chave} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Transferências: quem envia cria; só o destinatário lê e marca como recebido.
+    match /pix/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.de_uid == request.auth.uid
+        && request.resource.data.recebido == false
+        && request.resource.data.valor is number
+        && request.resource.data.valor > 0;
+      allow read: if request.auth != null
+        && (resource.data.para_uid == request.auth.uid || resource.data.de_uid == request.auth.uid);
+      allow update: if request.auth != null
+        && resource.data.para_uid == request.auth.uid
+        && resource.data.recebido == false
+        && request.resource.data.recebido == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recebido']);
+    }
+  }
+}
