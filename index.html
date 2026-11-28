@@ -93,6 +93,12 @@ nav button.on{box-shadow:none;color:var(--pix)}
 .sheet{width:100%;max-width:480px;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet .full{width:100%;margin-top:10px}
 .sheet h2{margin:0}
+#compSheet{max-height:92vh;overflow:auto}
+.comp .lg{display:block;margin:0 auto 6px;width:72px;height:72px;border-radius:50%;box-shadow:0 0 0 2px var(--pix)}
+.comp .ttl{text-align:center;color:var(--mut);font-size:13px}
+.comp .vl{text-align:center;font-size:30px;font-weight:700;color:var(--pix);margin:4px 0 8px;overflow-wrap:anywhere}
+.comp h3{margin:14px 0 0;font-size:13px;color:var(--pix);text-transform:uppercase;letter-spacing:.04em}
+.comp .row{padding:8px 0}.comp .row span{color:var(--mut);font-size:13px}.comp .row b{text-align:right;overflow-wrap:anywhere;max-width:62%;font-size:14px}
 #edVp{width:260px;height:260px;margin:12px auto;border-radius:50%;overflow:hidden;position:relative;border:3px solid var(--pix);touch-action:none;background:#000;cursor:grab}
 #edImg{position:absolute;max-width:none;pointer-events:none;user-select:none;-webkit-user-select:none}
 #edZoom{width:80%;padding:0;border:0;background:none}
@@ -279,6 +285,7 @@ nav button.on{box-shadow:none;color:var(--pix)}
   <button class="sec full" onclick="fechaMenu()">Cancelar</button>
 </div></div>
 <div id="rfMenu" class="ov" hidden onclick="if(event.target===this)fechaRF()"><div class="sheet" id="rfSheet"></div></div>
+<div id="compMenu" class="ov" hidden onclick="if(event.target===this)fechaComp()"><div class="sheet comp" id="compSheet"></div></div>
 <div id="fotoEd" class="ov" hidden><div class="sheet" style="text-align:center">
   <h2>Ajustar foto</h2><p class="msg">Arraste para posicionar e use o controle para aproximar.</p>
   <div id="edVp"><img id="edImg" alt="" draggable="false"></div>
@@ -361,7 +368,7 @@ function desenha(){
   const sl=$('saldo'); sl.textContent = brl(db.saldo);
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
-  $('extrato').innerHTML = db.mov.length ? db.mov.map(m=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small></div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">Nenhuma movimentação ainda.</p>';
+  $('extrato').innerHTML = db.mov.length ? db.mov.map((m,i)=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i})">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">Nenhuma movimentação ainda.</p>';
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
 }
 const SVG_PESSOA='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
@@ -477,7 +484,7 @@ async function addContato(){
   ctFoto=null; $('ctNome').value=''; $('ctChave').value=''; e.textContent=''; salvar(); desenha(); sincContatos();
   toast(achou===null ? 'Contato salvo. A chave será conferida ao enviar o Pix.' : 'Contato salvo.');
 }
-function mov(desc,v,motivo){ db.saldo+=v; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; db.mov.unshift(m); salvar(); desenha(); }
+function mov(desc,v,motivo,comp){ db.saldo+=v; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); }
 
 function ajustaTipo(){
   const t=$('tipo').value, i=$('valorChave');
@@ -585,7 +592,8 @@ async function recebePix(ref){
       if(!d.exists || d.data().recebido) return;
       dados=d.data(); tx.update(ref,{recebido:true});
     });
-    if(dados){ mov('Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), Number(dados.valor), dados.motivo||''); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+    if(dados){ const comp={id:ref.id, tipo:'recebido', valor:Number(dados.valor), motivo:dados.motivo||'', ts:(dados.criado&&dados.criado.toMillis)?dados.criado.toMillis():Date.now(), de_nome:dados.de_nome?'@'+dados.de_nome:'', de_email:dados.de_email||'', para_nome:(usuario&&usuario.displayName)?'@'+usuario.displayName:'', para_email:(usuario&&usuario.email)||'', para_chave:dados.para_chave||''};
+      mov('Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), Number(dados.valor), dados.motivo||'', comp); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); }
   }catch(e){}
 }
 async function enviarPix(){
@@ -604,11 +612,95 @@ async function enviarPix(){
     if(alvo.uid===usuario.uid){ e.textContent='Você não pode enviar Pix para a sua própria chave.'; return; }
     const ct=(db.contatos||[]).find(c=>c.chave===dest);
     if(!confirm('Enviar '+brl(v)+' para '+(ct?ct.nome+' ('+dest+')':dest)+(motivo?'\nMotivo: '+motivo:'')+'?')){ e.textContent=''; return; }
-    await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, criado:firebase.firestore.FieldValue.serverTimestamp()});
-    mov('Pix enviado para '+(ct?ct.nome:dest), -v, motivo); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.');
+    const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, criado:firebase.firestore.FieldValue.serverTimestamp()});
+    const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:ct?ct.nome:'', para_chave:dest};
+    mov('Pix enviado para '+(ct?ct.nome:dest), -v, motivo, comp); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.'); abreComprovante(0);
   }catch(err){
     e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : 'Não foi possível enviar agora. Confira a internet e tente de novo.';
   }finally{ if(bt) bt.disabled=false; }
+}
+
+// ===== Comprovante do Pix (tela + PDF, sem bibliotecas externas) =====
+function compCampos(c){
+  const env=c.tipo==='enviado', nd='Não informado';
+  const R=[['Tipo', env?'Pix enviado':'Pix recebido'], ['Valor', brl(c.valor)], ['Data e hora', new Date(c.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'medium'})], ['Motivo', c.motivo||nd], ['Situação', env?'Enviado':'Recebido'],
+    {h:'Quem enviou'}, ['Nome', c.de_nome||nd]];
+  if(c.de_email) R.push(['E-mail', c.de_email]);
+  R.push({h:'Quem recebeu'}, ['Nome', c.para_nome||nd]);
+  if(c.para_email) R.push(['E-mail', c.para_email]);
+  if(c.para_chave) R.push(['Chave Pix', c.para_chave]);
+  R.push({h:'Transação'}, ['ID da transação', c.id]);
+  return R;
+}
+const logoSrc = () => { const el=document.querySelector('header.top>img'); return el ? el.src : ''; };
+function fechaComp(){ $('compMenu').hidden=true; }
+let compSel=null;
+function abreComprovante(i){
+  const m=db.mov[i]; if(!m||!m.comp) return;
+  compSel=m.comp; const c=m.comp;
+  let h='<img class="lg" alt="KGM Bank" src="'+esc(logoSrc())+'"><div class="ttl">KGM Bank · Comprovante de Pix</div><div class="vl">'+esc(brl(c.valor))+'</div>';
+  compCampos(c).forEach(r=>{ h += r.h ? '<h3>'+esc(r.h)+'</h3>' : '<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; });
+  h+='<button class="full" onclick="salvarComprovante()">Salvar / compartilhar PDF</button><button class="sec full" onclick="fechaComp()">Fechar</button>';
+  $('compSheet').innerHTML=h; $('compMenu').hidden=false;
+}
+function logoJpeg(){ // lê o logo (JPEG) que já está no app e devolve os bytes e o tamanho
+  const m=/^data:image\/jpeg;base64,(.+)$/.exec(logoSrc()); if(!m) return null;
+  const bin=atob(m[1]); let i=2;
+  while(i<bin.length-9){
+    if(bin.charCodeAt(i)!==0xFF){ i++; continue; }
+    const mk=bin.charCodeAt(i+1);
+    if(mk>=0xC0 && mk<=0xC2){ return {bin, h:bin.charCodeAt(i+5)*256+bin.charCodeAt(i+6), w:bin.charCodeAt(i+7)*256+bin.charCodeAt(i+8), n:bin.charCodeAt(i+9)}; }
+    i+=2+bin.charCodeAt(i+2)*256+bin.charCodeAt(i+3);
+  }
+  return null;
+}
+function gerarPdfComprovante(c){
+  const L=t=>String(t).replace(/[\u2212\u2013\u2014]/g,'-').replace(/[\u00a0\u202f]/g,' ').replace(/[^\x00-\xff]/g,'?');
+  const P=t=>L(t).replace(/([\\()])/g,'\\$1');
+  const quebra=(t,n)=>{ const out=[]; let l=''; L(t).split(' ').forEach(w=>{ while(w.length>n){ if(l){ out.push(l); l=''; } out.push(w.slice(0,n)); w=w.slice(n); } if((l+' '+w).trim().length>n){ out.push(l); l=w; } else l=(l+' '+w).trim(); }); if(l||!out.length) out.push(l); return out; };
+  const img=logoJpeg(), env=c.tipo==='enviado';
+  let o='0 0 0 rg 0 742 595 100 re f\n0.83 0.69 0.22 rg 0 738 595 4 re f\n';
+  if(img) o+='q 70 0 0 70 40 757 cm /Im1 Do Q\n';
+  o+='BT /F2 24 Tf 0.96 0.91 0.78 rg 125 790 Td ('+P('KGM Bank')+') Tj ET\nBT /F1 12 Tf 0.66 0.60 0.48 rg 125 768 Td ('+P('Comprovante de Pix')+') Tj ET\n';
+  o+='BT /F1 11 Tf 0.4 0.4 0.4 rg 40 700 Td ('+P(env?'Pix enviado':'Pix recebido')+') Tj ET\nBT /F2 30 Tf 0.1 0.1 0.1 rg 40 664 Td ('+P(brl(c.valor))+') Tj ET\n';
+  let y=626;
+  compCampos(c).forEach(r=>{
+    if(r.h){ y-=8; o+='BT /F2 11 Tf 0.6 0.47 0.1 rg 40 '+y+' Td ('+P(r.h.toUpperCase())+') Tj ET\n'; y-=16; return; }
+    const ls=quebra(r[1],48);
+    o+='BT /F1 10 Tf 0.4 0.4 0.4 rg 40 '+y+' Td ('+P(r[0])+') Tj ET\n';
+    ls.forEach((t,k)=>{ o+='BT /F2 11 Tf 0.1 0.1 0.1 rg 190 '+(y-16*k)+' Td ('+P(t)+') Tj ET\n'; });
+    y-=16*ls.length+4; o+='0.86 G 0.5 w 40 '+(y+10)+' m 555 '+(y+10)+' l S\n'; y-=10;
+  });
+  o+='BT /F1 9 Tf 0.5 0.5 0.5 rg 40 50 Td ('+P('Documento gerado pelo aplicativo KGM Bank em '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+') Tj ET\n';
+  const ob=[null,
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >>'+(img?' /XObject << /Im1 7 0 R >>':'')+' >> /Contents 4 0 R >>',
+    '<< /Length '+o.length+' >>\nstream\n'+o+'endstream',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  if(img) ob.push('<< /Type /XObject /Subtype /Image /Width '+img.w+' /Height '+img.h+' /ColorSpace /'+(img.n===1?'DeviceGray':'DeviceRGB')+' /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.bin.length+' >>\nstream\n'+img.bin+'\nendstream');
+  let out='%PDF-1.4\n', off=[];
+  for(let k=1;k<ob.length;k++){ off[k]=out.length; out+=k+' 0 obj\n'+ob[k]+'\nendobj\n'; }
+  const x=out.length;
+  out+='xref\n0 '+ob.length+'\n0000000000 65535 f \n'+off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+ob.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
+  return out; // texto em que cada caractere é 1 byte
+}
+async function salvarComprovante(){
+  const c=compSel; if(!c) return;
+  const pdf=gerarPdfComprovante(c), nome='comprovante-pix-'+String(c.id).replace(/[^\w-]/g,'')+'.pdf';
+  try{
+    const CP=window.Capacitor && window.Capacitor.Plugins;
+    if(CP && CP.Filesystem && CP.Share){ // app instalado (APK): grava o PDF e abre o menu de compartilhar/salvar
+      const r=await CP.Filesystem.writeFile({path:nome, data:btoa(pdf), directory:'CACHE'});
+      await CP.Share.share({title:'Comprovante Pix', url:r.uri, dialogTitle:'Salvar ou enviar comprovante'}); return;
+    }
+    const bytes=new Uint8Array(pdf.length); for(let k=0;k<pdf.length;k++) bytes[k]=pdf.charCodeAt(k);
+    const f=new File([bytes], nome, {type:'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Comprovante Pix'}); return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    toast('PDF gerado.');
+  }catch(err){ if(!err || err.name!=='AbortError') toast('Não foi possível gerar o PDF agora.'); }
 }
 
 // ===== Atualização automática =====
@@ -667,7 +759,7 @@ try{ if(sessionStorage.getItem('kgm_ptr')){ sessionStorage.removeItem('kgm_ptr')
   const esconde = () => { ind.classList.add('anim'); ind.style.opacity = 0; ind.style.transform = 'translateY(-120%)'; };
   document.addEventListener('touchstart', e=>{
     dy = 0;
-    y0 = (e.touches.length===1 && !recarregando && noTopo() && !(e.target.closest && e.target.closest('#fotoEd,#fotoMenu,#rfMenu,#drawer'))) ? e.touches[0].clientY : null;
+    y0 = (e.touches.length===1 && !recarregando && noTopo() && !(e.target.closest && e.target.closest('#fotoEd,#fotoMenu,#rfMenu,#compMenu,#drawer'))) ? e.touches[0].clientY : null;
   }, {passive:true});
   document.addEventListener('touchmove', e=>{
     if(y0===null) return;
