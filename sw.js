@@ -1,12 +1,19 @@
-// Rede primeiro: sempre busca a versão nova do GitHub; o cache só serve offline.
-const CACHE = 'kgm-cache';
+// Rede primeiro: sempre busca a versão nova do GitHub (ignorando cache do navegador e da internet); o cache só serve offline.
+const CACHE = 'kgm-cache-v2';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  const req = e.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+  const u = new URL(req.url);
+  u.searchParams.set('_sw', Date.now()); // endereço único a cada pedido: nunca vem do cache antigo
   e.respondWith(
-    fetch(e.request, { cache: 'no-store' })
-      .then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); return r; })
-      .catch(() => caches.match(e.request))
+    fetch(u.toString(), { cache: 'no-store' })
+      .then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; })
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
