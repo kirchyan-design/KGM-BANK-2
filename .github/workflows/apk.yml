@@ -116,6 +116,14 @@ jobs:
           }
           GRADLE
 
+      - name: Permissões de armazenamento (salvar comprovantes)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />#' "$M"
+          sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' "$M"
+          grep -q "WRITE_EXTERNAL_STORAGE" "$M" || { echo "Não consegui incluir a permissão de armazenamento"; exit 1; }
+          grep -q "requestLegacyExternalStorage" "$M" || { echo "Não consegui ajustar o manifesto"; exit 1; }
+
       - name: Compilar APK
         working-directory: android
         run: ./gradlew assembleDebug
