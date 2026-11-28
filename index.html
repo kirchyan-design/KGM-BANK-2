@@ -301,7 +301,7 @@ const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const TIPOS = {cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
 let db = {saldo:0,chaves:[],mov:[]};
 let CHAVE_DB = 'kgm'; // com login, vira 'kgm_<id da conta>': cada e-mail tem seus próprios dados
-const salvar = () => { try { localStorage.setItem(CHAVE_DB, JSON.stringify(db)); } catch(e){} };
+const salvar = () => { try { db.sincTs = Date.now(); localStorage.setItem(CHAVE_DB, JSON.stringify(db)); } catch(e){} sincEnvia(); };
 const hora = () => new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 // ZERAR SALDOS: para zerar o saldo de todos os aparelhos de novo, troque esta data por outra (ex.: '2026-12-01') e salve no GitHub.
 const RESET_VERSION = '2026-11-28';
@@ -1070,6 +1070,42 @@ const FIREBASE_CONFIG = {
 const configurado = !String(FIREBASE_CONFIG.apiKey).startsWith('COLE');
 let auth = null, fs = null, usuario = null, cancelaPix = null;
 
+// ===== Sincronização da conta entre aparelhos (contas/{uid}) =====
+// Só as contas desta lista guardam os dados (saldo, chaves, contatos, extrato, investimentos, foto) na nuvem.
+// Todo aparelho com a conta conectada recebe as mudanças na hora; vale o dado mais recente (sincTs).
+const SINC_EMAILS = ['kirchyan.mega5@gmail.com'];
+let cancelaSinc = null, tmSinc = null, aplicandoRemoto = false;
+const sincAtiva = () => !!(usuario && fs && SINC_EMAILS.includes((usuario.email||'').toLowerCase()));
+function sincEnvia(){
+  if(aplicandoRemoto || !sincAtiva()) return;
+  clearTimeout(tmSinc);
+  const u=usuario, f=fs;
+  tmSinc=setTimeout(()=>{
+    try{
+      const copia=JSON.parse(JSON.stringify(db)); if(copia.mov && copia.mov.length>300) copia.mov=copia.mov.slice(0,300);
+      f.collection('contas').doc(u.uid).set({dados:JSON.stringify(copia), sincTs:db.sincTs||Date.now(), email:(u.email||'').toLowerCase()}).catch(()=>{});
+    }catch(e){}
+  },600);
+}
+function escutaConta(){
+  if(cancelaSinc){ cancelaSinc(); cancelaSinc=null; }
+  if(!sincAtiva()) return;
+  const u=usuario, ref=fs.collection('contas').doc(u.uid);
+  cancelaSinc=ref.onSnapshot(snap=>{
+    if(!usuario || usuario.uid!==u.uid) return;
+    if(snap.metadata.hasPendingWrites) return; // é a nossa própria gravação
+    if(!snap.exists){ sincEnvia(); return; } // primeiro aparelho: sobe os dados daqui
+    let r=null; try{ r=JSON.parse(snap.data().dados); }catch(e){}
+    if(!r) return;
+    const tr=Number(snap.data().sincTs)||0, tl=Number(db.sincTs)||0;
+    if(tr>tl){ // a nuvem é mais nova: aplica neste aparelho
+      aplicandoRemoto=true;
+      try{ db=r; db.mov=db.mov||[]; db.chaves=db.chaves||[]; localStorage.setItem(CHAVE_DB, JSON.stringify(db)); desenha(); mostraConta(); sincContatos(); if(!$('tab-invest').hidden) desenhaInvest(); }catch(e){}
+      aplicandoRemoto=false;
+    } else if(tl>tr){ sincEnvia(); } // este aparelho é mais novo: atualiza a nuvem
+  }, ()=>{});
+}
+
 // ===== Duas contas no mesmo app (só para os e-mails da lista abaixo) =====
 // Cada conta fica numa "sessão" própria do Firebase (app padrão + app 'conta2'), então as duas ficam conectadas ao mesmo tempo
 // e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
@@ -1109,7 +1145,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); usuario=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaSinc){ cancelaSinc(); cancelaSinc=null; } cancelaContatos(); usuario=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -1152,7 +1188,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros();
+  publicaChavesDaConta(); escutaPix(); escutaConta(); sincContatos(); desenhaContas(); autoResgateJuros();
 }
 function mostraConta(){ atualizaPerfil(); }
 async function defineNome(){

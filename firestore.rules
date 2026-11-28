@@ -37,5 +37,10 @@ service cloud.firestore {
         && request.resource.data.foto is string
         && request.resource.data.foto.size() < 200000;
     }
+
+    // Dados da conta sincronizados entre aparelhos: só o dono lê e grava.
+    match /contas/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }
