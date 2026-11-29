@@ -212,6 +212,8 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
 .emp-res .row span{color:var(--mut);font-size:13px;flex:none;padding-top:1px}
 .emp-res .row b{flex:1;min-width:0;text-align:right;font-size:14px;white-space:normal;overflow-wrap:anywhere}
 .emp-obs{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.emp-bloq{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--pix);font-size:14px;line-height:1.45}
+.emp-bloq b{display:block;margin-bottom:2px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -364,11 +366,14 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
       <div class="emp-saldo-lbl">Saldo da empresa</div>
       <div class="emp-saldo" id="empSaldo"></div>
       <p class="msg" style="margin-top:0">Separado do seu saldo pessoal (<span id="empSaldoPes"></span>). Clientes KGM pagam na chave Pix da empresa e o valor cai aqui.</p>
+      <div class="emp-bloq" id="empBloqueio" hidden><b>Saldo bloqueado</b>Toda empresa começa com saldo R$ 0,00 e bloqueado. Fale com a KGM para desbloquear o saldo. Enquanto isso, não dá para transferir entre as contas.</div>
+      <div id="empTransf">
       <h3>Transferir entre contas</h3>
       <label for="empTransfVal">Valor (R$)</label><input id="empTransfVal" type="number" inputmode="decimal" step="any" placeholder="0,00">
       <button class="full2" onclick="empMover('pessoal')">Enviar para minha conta pessoal</button>
       <button class="sec full2" onclick="empMover('empresa')">Trazer da minha conta pessoal</button>
       <p class="msg" id="erroEmpT"></p>
+      </div>
     </div>
     <div class="card emp-res" id="empResumo" hidden></div>
     <div class="card"><h2>Dados da empresa</h2>
@@ -1473,6 +1478,15 @@ const emailOk = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 // Tudo segue junto com o resto da conta (aparelho e, nas contas da lista SINCRONIZA, a nuvem).
 const TIPOS_EMP = {email:'E-mail',rand:'Chave aleatória'};
 const EMP_IDS = {nome:'empNome',razao:'empRazao',cnpj:'empCnpj',email:'empEmail',tel:'empTel',obs:'empObs'};
+// SALDO DA EMPRESA: toda empresa começa com saldo 0 e bloqueado. Para desbloquear, a KGM adiciona uma linha aqui (por e-mail da conta ou por nome de usuário) e publica no GitHub.
+const EMPRESAS_LIBERADAS = [
+  // {email:'dono@exemplo.com'},
+  // {nome:'usuario'}
+];
+function empLiberada(){
+  const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase();
+  return EMPRESAS_LIBERADAS.some(x=>(x.email&&x.email.toLowerCase()===email)||(x.nome&&x.nome.toLowerCase()===nome));
+}
 const empConta = () => { if(!db.emp) db.emp={saldo:0,mov:[],chaves:[]}; if(!db.emp.mov) db.emp.mov=[]; if(!db.emp.chaves) db.emp.chaves=[]; if(typeof db.emp.saldo!=='number') db.emp.saldo=0; return db.emp; };
 const alfaNum = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 function fmtCnpj(v){ // aceita letras: o novo CNPJ (a partir de 07/2026) pode ser alfanumérico
@@ -1513,6 +1527,7 @@ function desenhaEmpPainel(){ // tudo menos o formulário de cadastro (pode ser c
   const d=db.empresa||{}, c=empConta(), tem=!!d.nome;
   ['empContaBox','empChavesCard','empMovCard'].forEach(id=>$(id).hidden=!tem);
   $('empLimpa').hidden=!tem;
+  const lib=empLiberada(); $('empBloqueio').hidden=lib; $('empTransf').hidden=!lib;
   $('empSaldo').textContent=brl(c.saldo); $('empSaldoPes').textContent=brl(db.saldo);
   $('empChavesLista').innerHTML = c.chaves.length
     ? c.chaves.map((k,i)=>`<div class="row"><div>${esc(TIPOS_EMP[k.tipo]||k.tipo)}<small>${esc(k.valor)}</small></div><span><button class="sec mini" onclick="empCopiaChave(${i})">Copiar</button> <button class="sec mini" onclick="empRemoveChave(${i})">Excluir</button></span></div>`).join('')
@@ -1588,6 +1603,7 @@ function empRemoveChave(i){
 }
 function empMover(dir){
   const e=$('erroEmpT'); e.textContent='';
+  if(!empLiberada()) return e.textContent='Saldo bloqueado. Fale com a KGM para desbloquear.';
   const v=Math.round(parseFloat($('empTransfVal').value)*100)/100, c=empConta(), h=hora();
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(dir==='pessoal'){
