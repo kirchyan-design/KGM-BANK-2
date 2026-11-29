@@ -381,6 +381,10 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
       <p class="msg" id="erroCt"></p>
     </div>
     <div class="card"><h2>Meus contatos</h2><div id="listaCt"></div></div>
+    <div class="card" id="cardEmpKgm" hidden><h2>Empresas cadastradas</h2>
+      <div class="msg" style="margin-top:0">Lista automática, só para o @KGM: toda empresa que se cadastra entra aqui sozinha.</div>
+      <input id="buscaEmpKgm" placeholder="Buscar por @, CNPJ ou e-mail" autocomplete="off" autocapitalize="none" oninput="desenhaEmpKgm()">
+      <div id="listaEmpKgm"></div></div>
   </section>
 
   <section id="tab-empresa" hidden>
@@ -756,14 +760,47 @@ function publicaPerfil(){
   im.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=128; c.getContext('2d').drawImage(im,0,0,128,128); up(c.toDataURL('image/jpeg',0.8)); };
   im.src=db.foto;
 }
-function cancelaContatos(){ unsubCt.forEach(f=>f()); unsubCt=[]; if(unsubKgm){ unsubKgm(); unsubKgm=null; } }
+function cancelaContatos(){ unsubCt.forEach(f=>f()); unsubCt=[]; }
+function cancelaKgm(){ if(unsubKgm){ unsubKgm(); unsubKgm=null; } cancelaEmpKgm(); } // ao sair da conta (sincContatos refaz só as fotos, sem derrubar o @KGM)
 // ---- Conta @KGM: todo usuário cadastrado entra sozinho na lista de contatos dela ----
 // Usa o diretório de @ (coleção 'chaves', tipo 'usuario'): quem já tem conta entra na primeira abertura e quem se cadastra depois
 // entra na hora, enquanto a conta @KGM estiver aberta (ou na próxima vez que abrir). Contatos que o @KGM excluir não voltam.
 const KGM_USUARIO = 'kgm';
-let unsubKgm = null;
+let unsubKgm = null, unsubEmpKgm = null, unsubEmpPerf = [], empKgm = [];
+function cancelaEmpKgm(){ if(unsubEmpKgm){ unsubEmpKgm(); unsubEmpKgm=null; } unsubEmpPerf.forEach(f=>f()); unsubEmpPerf=[]; empKgm=[]; }
+// Lista de empresas (só @KGM): vem do diretório de chaves (conta 'empresa'), agrupada por empresa. Não é gravada na conta:
+// está sempre em dia, então empresas novas aparecem sozinhas e as que já existiam aparecem logo na primeira abertura.
+function iniciaEmpKgm(){
+  cancelaEmpKgm(); const card=$('cardEmpKgm'); if(card) card.hidden=!ehKgm();
+  if(!fs||!usuario||!ehKgm()) return;
+  const meuUid=usuario.uid;
+  unsubEmpKgm=fs.collection('chaves').where('conta','==','empresa').onSnapshot(snap=>{
+    if(!usuario||usuario.uid!==meuUid||!ehKgm()) return;
+    const por={};
+    snap.forEach(d=>{
+      const x=d.data(), id=d.id; if(!x.uid) return;
+      const e=por[x.uid]||(por[x.uid]={uid:x.uid,arroba:'',cnpj:'',email:''});
+      if(x.tipo==='empresa'&&id.charAt(0)==='@') e.arroba=id;
+      else if(x.tipo==='cnpj'&&id.startsWith('cnpj:')) e.cnpj=fmtCnpj(id.slice(5));
+      else if(x.tipo==='email'&&!e.email) e.email=id;
+    });
+    empKgm=Object.values(por).filter(e=>e.arroba&&e.uid!==meuUid).sort((a,b)=>a.arroba.localeCompare(b.arroba,'pt-BR'));
+    unsubEmpPerf.forEach(f=>f()); unsubEmpPerf=[];
+    empKgm.slice(0,100).forEach(e=>{ unsubEmpPerf.push(fs.collection('perfis').doc(e.uid).onSnapshot(d=>{ perfisCt[e.uid]=d.exists?(d.data().foto||''):''; desenhaEmpKgm(); },()=>{})); });
+    desenhaEmpKgm();
+  },()=>{});
+}
+function desenhaEmpKgm(){
+  const card=$('cardEmpKgm'); if(!card) return; card.hidden=!ehKgm(); if(card.hidden) return;
+  const q=($('buscaEmpKgm').value||'').trim().toLowerCase(), qd=alfaNum(q).toLowerCase();
+  const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
+  $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span><button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
+}
+function usarEmpKgm(i){ const e=empKgm[i]; if(!e) return; fechaMenuLat(); aba('pix'); $('dest').value=e.arroba; window.scrollTo(0,0); $('val').focus(); }
 const ehKgm = () => !!(usuario && (usuario.displayName||'').trim().toLowerCase()===KGM_USUARIO);
 function iniciaContatosKgm(){
+  iniciaEmpKgm();
+  const dd=$('dest'); if(dd) dd.placeholder = ehKgm() ? '@usuário, e-mail, CNPJ ou chave aleatória' : '@usuário, e-mail ou chave aleatória';
   if(unsubKgm){ unsubKgm(); unsubKgm=null; }
   if(!fs||!usuario||!ehKgm()) return;
   const meuUid=usuario.uid;
@@ -819,6 +856,7 @@ function publicaChavesDaConta(){
   if(!fs||!usuario) return;
   if(db.empresa&&db.empresa.nome){ const u=usuario; // empresas antigas: garante o @ único da empresa
     reivindicaNomeEmp(db.empresa.nome,null).then(ok=>{ if(!ok) toast('O @'+db.empresa.nome+' da empresa já é de outra conta. Escolha outro @ na aba Empresa.'); }).catch(()=>{}); }
+  if(db.empresa&&db.empresa.nome) publicaDadosEmp(null).catch(()=>{}); // empresas antigas: publica CNPJ e e-mail de contato
   if(usuario.displayName){ const u=usuario; // contas antigas com nome repetido: quem chegou primeiro fica com o nome
     reivindicaNome(u.displayName,null,u).then(ok=>{ if(!ok) u.updateProfile({displayName:''}).then(()=>{ mostraConta(); desenha(); toast('Seu nome de usuário já era de outra conta. Escolha outro em Configurações.'); }); }).catch(()=>{});
   }
@@ -882,7 +920,7 @@ function confirmaPixDestino(i){ // mostra quem vai receber; devolve true se o cl
   }
   h+=L('E-mail da conta', i.email||'Não informado');
   if(i.forma) h+=L('Forma de pagamento', i.forma);
-  if(i.chave && i.chave!==i.arroba && i.chave!==i.email) h+=L('Chave usada', i.chave);
+  if(i.chave && i.chave!==i.arroba && i.chave!==i.email) h+=L('Chave usada', chaveBonita(i.chave));
   if(i.contato) h+=L('Salvo nos seus contatos como', i.contato);
   h+=L('Valor', brl(i.valor), 'val');
   if(i.motivo) h+=L('Motivo', i.motivo);
@@ -897,8 +935,9 @@ function confirmaPixDestino(i){ // mostra quem vai receber; devolve true se o cl
 }
 async function enviarPix(){
   const e=$('erroPix'), bt=document.querySelector('#tab-pix button[onclick="enviarPix()"]');
-  const dest=normChave($('dest').value), v=Math.round(parseFloat($('val').value)*100)/100, motivo=($('motivo').value||'').trim().slice(0,140);
-  if(!dest) return e.textContent='Informe o e-mail ou a chave aleatória do destinatário.';
+  const porCnpj=chaveCnpjDe($('dest').value), dest=porCnpj||normChave($('dest').value), v=Math.round(parseFloat($('val').value)*100)/100, motivo=($('motivo').value||'').trim().slice(0,140);
+  if(!dest) return e.textContent='Informe o @, o e-mail ou a chave aleatória do destinatário.';
+  if(porCnpj && !ehKgm()) return e.textContent='Pix por CNPJ está disponível só para o usuário @KGM. Use o @, o e-mail ou a chave da empresa.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
   if(!fs||!usuario) return e.textContent='Entre na sua conta para enviar Pix.';
@@ -906,7 +945,8 @@ async function enviarPix(){
   e.textContent='Procurando a chave…'; if(bt) bt.disabled=true;
   try{
     const k=await fs.collection('chaves').doc(dest).get();
-    if(!k.exists){ e.textContent='Chave não encontrada. O destinatário precisa ter conta no KGM Bank (e-mail da conta ou chave aleatória cadastrada).'; return; }
+    if(!k.exists){ e.textContent=porCnpj?'CNPJ não encontrado. A empresa precisa ter o CNPJ cadastrado na aba Empresa do KGM Bank.':'Chave não encontrada. O destinatário precisa ter conta no KGM Bank (e-mail da conta ou chave aleatória cadastrada).'; return; }
+    if(porCnpj && k.data().conta!=='empresa'){ e.textContent='Esse CNPJ não é de uma empresa do KGM Bank.'; return; }
     const alvo=k.data();
     if(alvo.uid===usuario.uid){ e.textContent='Você não pode enviar Pix para a sua própria chave.'; return; }
     const ct=(db.contatos||[]).find(c=>c.chave===dest);
@@ -916,8 +956,8 @@ async function enviarPix(){
     e.textContent='';
     if(!(await confirmaPixDestino({empresa:ehEmp, arroba, email:alvo.email||'', foto:pf.foto, chave:dest, contato:ct?ct.nome:'', valor:v, motivo}))) return;
     const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), criado:firebase.firestore.FieldValue.serverTimestamp()});
-    const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:ct?ct.nome:'', para_chave:dest};
-    mov('Pix enviado para '+(ct?ct.nome:dest), -v, motivo, comp); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.'); abreComprovante(0);
+    const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:ct?ct.nome:'', para_chave:chaveBonita(dest)};
+    mov('Pix enviado para '+(ct?ct.nome:chaveBonita(dest)), -v, motivo, comp); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.'); abreComprovante(0);
   }catch(err){
     e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : 'Não foi possível enviar agora. Confira a internet e tente de novo.';
   }finally{ if(bt) bt.disabled=false; }
@@ -1602,7 +1642,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaSync(false); usuario=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaKgm(); cancelaSync(false); usuario=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -1667,6 +1707,37 @@ function aplicaCreditoEmpresa(){
     }
   });
   if(mudou) salvar();
+}
+// ---- CNPJ e e-mail da empresa viram chaves no diretório (coleção 'chaves'), para o @KGM pagar a empresa por CNPJ ou e-mail ----
+const cnpjChave = v => 'cnpj:'+alfaNum(v);
+const chaveBonita = c => String(c||'').startsWith('cnpj:') ? 'CNPJ '+fmtCnpj(c.slice(5)) : c;
+function chaveCnpjDe(txt){ // reconhece um CNPJ digitado (só números ou com . / -); devolve a chave do diretório ou ''
+  const t=String(txt||'').trim(); if(!/^[0-9A-Za-z.\/\-\s]+$/.test(t)) return '';
+  const n=alfaNum(t); if(!/^\d{14}$/.test(n) && !/[.\/\-]/.test(t)) return '';
+  return cnpjValido(t) ? 'cnpj:'+n : '';
+}
+async function reivindicaChaveEmp(id, tipo, antigoId){ // chave da empresa no diretório: só vale se estiver livre ou já for desta empresa
+  const ref=fs.collection('chaves').doc(id), d=await ref.get();
+  if(d.exists && (d.data().uid!==usuario.uid || d.data().conta!=='empresa')) return false;
+  try{ await ref.set({uid:usuario.uid, email:(usuario.email||'').toLowerCase(), tipo, conta:'empresa'}); }
+  catch(err){ if(err && err.code==='permission-denied') return false; throw err; }
+  if(antigoId && antigoId!==id) soltaChaveEmp(antigoId);
+  return true;
+}
+function soltaChaveEmp(id){ // apaga só se for desta empresa e não for uma chave Pix cadastrada na aba Empresa
+  if(!fs||!usuario||!id||empConta().chaves.some(k=>k.valor===id)) return;
+  const ref=fs.collection('chaves').doc(id);
+  ref.get().then(d=>{ if(d.exists && d.data().uid===usuario.uid && d.data().conta==='empresa') return ref.delete(); }).catch(()=>{});
+}
+function publicaDadosEmp(antigo){ // CNPJ e e-mail de contato da empresa; devolve avisos do que não pôde ser publicado
+  const d=db.empresa||{}, em=(usuario.email||'').toLowerCase(), r=[];
+  const p=[];
+  if(d.cnpj && cnpjValido(d.cnpj)) p.push(reivindicaChaveEmp(cnpjChave(d.cnpj),'cnpj',antigo&&antigo.cnpj?cnpjChave(antigo.cnpj):'').then(ok=>{ if(!ok) r.push('cnpj'); }));
+  else if(antigo&&antigo.cnpj) soltaChaveEmp(cnpjChave(antigo.cnpj));
+  const e=(d.email||'').toLowerCase(), ea=((antigo&&antigo.email)||'').toLowerCase();
+  if(e && e!==em && !db.chaves.some(c=>c.valor===e)) p.push(reivindicaChaveEmp(e,'email',ea&&ea!==e?ea:'').then(ok=>{ if(!ok) r.push('email'); }));
+  else if(ea && ea!==e && ea!==em) soltaChaveEmp(ea);
+  return Promise.all(p).then(()=>r);
 }
 const empNomeExib = () => (db.empresa&&db.empresa.nome) ? '@'+db.empresa.nome.replace(/^@+/,'') : '';
 async function reivindicaNomeEmp(n, antigo){ // o @ da empresa é único no diretório (mesmo espaço dos @ de usuário)
@@ -1765,12 +1836,16 @@ async function salvaEmpresa(){
   if(d.tel){ const n=soNum(d.tel); if(n.length<10||n.length>11) return falha('Celular inválido. Use DDD + número.','empTel'); }
   if(d.cnpj) d.cnpj=fmtCnpj(d.cnpj);
   if(d.tel) d.tel=fmtTel(d.tel);
-  const nova=!(db.empresa&&db.empresa.nome), antigo=nova?null:db.empresa.nome;
+  const nova=!(db.empresa&&db.empresa.nome), antigo=nova?null:db.empresa.nome, antigaEmp=nova?null:Object.assign({},db.empresa);
   e.textContent='Verificando o @…';
   try{ if(!(await reivindicaNomeEmp(d.nome,antigo))) return falha('O @'+d.nome+' já está em uso. Escolha outro @ para a empresa.','empNome'); }
   catch(err){ return falha('Não foi possível verificar o @ agora. Confira a internet e tente de novo.','empNome'); }
   e.textContent='';
-  db.empresa=d; empConta(); salvar(); desenhaEmpresa(true); toast(nova?'Empresa cadastrada. Clientes já podem pagar em '+empNomeExib()+'.':'Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
+  const antigoDados=db.empresa; db.empresa=d;
+  let aviso=[]; try{ aviso=await publicaDadosEmp(antigaEmp||antigoDados); }catch(err){}
+  if(aviso.includes('cnpj')){ db.empresa=antigoDados; if(antigoDados) {} else delete db.empresa; return falha('Esse CNPJ já está cadastrado em outra conta do KGM Bank.','empCnpj'); }
+  if(aviso.includes('email')) setTimeout(()=>toast('Esse e-mail de contato já é chave de outra conta, então não vale para pagar a empresa por e-mail.'),3700);
+  empConta(); salvar(); desenhaEmpresa(true); toast(nova?'Empresa cadastrada. Clientes já podem pagar em '+empNomeExib()+'.':'Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
 }
 function limpaEmpresa(){
   const c=empConta();
@@ -1778,6 +1853,7 @@ function limpaEmpresa(){
   if(!confirm('Apagar os dados da empresa, as chaves Pix e as movimentações?')) return;
   c.chaves.forEach(k=>{ if(fs&&usuario) fs.collection('chaves').doc(k.valor).delete().catch(()=>{}); });
   if(fs&&usuario&&db.empresa&&db.empresa.nome) fs.collection('chaves').doc('@'+db.empresa.nome.toLowerCase()).delete().catch(()=>{}); // libera o @
+  if(fs&&usuario&&db.empresa){ if(db.empresa.cnpj) soltaChaveEmp(cnpjChave(db.empresa.cnpj)); if(db.empresa.email) soltaChaveEmp(db.empresa.email.toLowerCase()); }
   delete db.empresa; delete db.emp; salvar(); desenhaEmpresa(true); toast('Dados da empresa apagados.');
 }
 async function cadastrarChaveEmp(){
