@@ -212,6 +212,7 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
 .emp-res .row span{color:var(--mut);font-size:13px;flex:none;padding-top:1px}
 .emp-res .row b{flex:1;min-width:0;text-align:right;font-size:14px;white-space:normal;overflow-wrap:anywhere}
 .emp-obs{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.baixa-app[hidden]{display:none!important}
 .emp-bloq{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--pix);font-size:14px;line-height:1.45}
 .emp-bloq b{display:block;margin-bottom:2px}
 </style>
@@ -234,6 +235,7 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
       <button class="sec full" onclick="entrar(true)">Criar conta</button>
       <p class="msg" id="lMsg"></p>
       <p style="text-align:center;margin:10px 0 0"><a href="#" onclick="esqueciSenha();return false">Esqueci minha senha</a></p>
+      <div class="baixa-app" hidden><button class="sec full" onclick="baixarApp()">Baixar o app KGM Bank</button><p class="msg" style="margin:6px 0 0;text-align:center">Android: baixa o APK. iPhone e computador: instala pelo navegador.</p></div>
       <p id="lCancelar" hidden style="text-align:center;margin:10px 0 0"><a href="#" onclick="cancelaAdicionar();return false">Cancelar e voltar para a minha conta</a></p>
     </div>
   </div>
@@ -416,6 +418,7 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
+  <button class="di baixa-app" hidden onclick="fechaMenuLat();baixarApp()">Baixar o app</button>
   <button class="di sair" onclick="fechaMenuLat();sair()">Sair</button>
 </aside>
 <div id="fotoMenu" class="ov" hidden onclick="if(event.target===this)fechaMenu()"><div class="sheet">
@@ -1786,6 +1789,29 @@ function mostraLogin(msg){
   $('login').hidden = false;
 }
 const ehApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// ---- Download do app (só aparece na página web) ----
+// O APK é gerado pelo workflow "Gerar APK" e fica num link fixo nas Releases do GitHub (tag apk-latest).
+// O endereço do repositório é deduzido do endereço da página (usuario.github.io/repositorio/).
+let eventoInstalar=null;
+window.addEventListener('beforeinstallprompt',ev=>{ ev.preventDefault(); eventoInstalar=ev; });
+function urlApk(){
+  const m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split('/').filter(Boolean)[0];
+  return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/releases/download/apk-latest/KGM-Bank.apk' : '';
+}
+function mostraBaixarApp(){
+  const jaInstalado = ehApp() || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  document.querySelectorAll('.baixa-app').forEach(el=>{ el.hidden=!!jaInstalado; });
+}
+async function baixarApp(){
+  const ua=navigator.userAgent||'', android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua), apk=urlApk();
+  if(android && apk){ toast('Baixando o APK. Ao terminar, abra o arquivo para instalar.'); location.href=apk; return; }
+  if(eventoInstalar){ eventoInstalar.prompt(); try{ await eventoInstalar.userChoice; }catch(e){} eventoInstalar=null; return; }
+  if(ios){ alert('Para instalar no iPhone/iPad:\n1. Abra esta página no Safari.\n2. Toque em Compartilhar.\n3. Toque em "Adicionar à Tela de Início".'); return; }
+  if(apk && confirm('Para instalar pelo navegador, use o menu dele e escolha "Instalar app" (ou "Adicionar à tela inicial").\n\nQuer baixar o APK do Android mesmo assim?')){ location.href=apk; return; }
+  alert('Use o menu do navegador e escolha "Instalar app" ou "Adicionar à tela inicial".');
+}
+mostraBaixarApp();
+window.addEventListener('appinstalled',()=>{ toast('App instalado.'); mostraBaixarApp(); });
 async function emailDoUsuario(v){ // nome de usuário -> e-mail da conta (null = não deu para consultar; '' = não existe)
   const id='@'+v.replace(/^@/,'').toLowerCase();
   try{
