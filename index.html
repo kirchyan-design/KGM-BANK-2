@@ -1988,7 +1988,11 @@ const SINCRONIZA = ['kirchyan.mega5@gmail.com'];
 const SYNC_ORIGEM = 'kirchyan.mega8@gmail.com';
 let unsubSync=null, tSync=null, fsSync=null, uidSync=null, avisouGrande=false;
 const ID_APARELHO = (()=>{ try{ let v=localStorage.getItem('kgm_ap'); if(!v){ v=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('kgm_ap',v); } return v; }catch(e){ return 'ap'+Math.random().toString(36).slice(2); } })();
-function sincAtiva(){ return !!(usuario && fs && SINCRONIZA.includes((usuario.email||'').toLowerCase())); }
+function sincAtiva(){ return !!(usuario && fs); } // toda conta logada sincroniza entre site e app
+// Na primeira vez que um aparelho se liga a uma conta que já tem dados na nuvem, vence quem tem mais movimento (extrato, contatos, chaves, investimentos...),
+// para um aparelho novo e vazio nunca apagar o que a conta já tem. O que for substituído fica numa cópia de segurança no próprio aparelho.
+function pontosDb(d){ if(!d) return 0; const n=a=>Array.isArray(a)?a.length:0; return n(d.mov)*3+n(d.contatos)+n(d.chaves)+n(d.compras)+(d.inv?n(d.inv.rf)+n(d.inv.at)+n(d.inv.ac):0)+(d.credito?2:0)+(d.empresa?5:0)+(d.foto?1:0); }
+function guardaCopia(sufixo,texto){ try{ localStorage.setItem('kgm_bkp'+sufixo+'_'+(uidSync||''), texto); }catch(e){} }
 function origemAqui(){ return usuarios.some(u=>u && (u.email||'').toLowerCase()===SYNC_ORIGEM); }
 function copiaNuvem(){ // db sem a foto original (pesada); se ainda ficar grande, os contatos vão sem foto
   const d=JSON.parse(JSON.stringify(db)); delete d.fotoBase; delete d.fotoAj;
@@ -2025,9 +2029,15 @@ function iniciaSync(){
   const f=fs, uid=usuario.uid; fsSync=f; uidSync=uid; avisouGrande=false;
   unsubSync=f.collection('dados').doc(uid).onSnapshot(snap=>{
     if(!usuario || usuario.uid!==uid || snap.metadata.fromCache) return;
-    if(!snap.exists){ if(origemAqui()){ sincPronto=true; enviaNuvem(); } return; } // primeira vez: sobe os dados deste aparelho
+    if(!snap.exists){ sincPronto=true; if(pontosDb(db)>0 || (db.syncV||0)>0) enviaNuvem(); return; } // primeira vez da conta na nuvem: sobe os dados deste aparelho
     const r=snap.data(), meu=db.syncV||0;
     if(r.aparelho===ID_APARELHO){ db.syncV=Math.max(meu, r.v||0); sincPronto=true; return; } // escrita nossa
+    if(meu===0){ // primeira ligação deste aparelho com dados que já existem na nuvem: vence o que tiver mais movimento
+      let n=null; try{ n=JSON.parse(r.json); }catch(e){}
+      if(n && pontosDb(db)>pontosDb(n)){ guardaCopia('nuvem',r.json); sincPronto=true; enviaNuvem(); }
+      else { if(pontosDb(db)>0) guardaCopia('local',JSON.stringify(db)); aplicaNuvem(r); sincPronto=true; }
+      return;
+    }
     if((r.v||0)>meu) aplicaNuvem(r);   // outro aparelho tem dados mais novos: atualiza este
     else if((r.v||0)<meu) enviaNuvem(); // a nuvem ficou para trás: envia os daqui
     sincPronto=true;
@@ -2060,8 +2070,8 @@ async function mudarEmail(){
   if(!emailOk(novo)) return e.textContent='Digite um e-mail válido.';
   if(novo===atual) return e.textContent='Esse já é o e-mail da sua conta.';
   if(!senha) return e.textContent='Digite sua senha atual.';
-  const listas=[SINCRONIZA.includes(atual), DONO_MULTI.includes(atual), atual===SYNC_ORIGEM].some(Boolean);
-  if(!confirm('Trocar o e-mail de '+atual+' para '+novo+'?\nVamos enviar um link de confirmação para o novo e-mail. Seus dados e seu @ não mudam.'+(listas?'\n\nAtenção: o e-mail atual está em listas do app (sincronização/duas contas). Depois de trocar, inclua o novo e-mail nessas listas no index.html.':''))) return;
+  const listas=[DONO_MULTI.includes(atual), atual===SYNC_ORIGEM].some(Boolean);
+  if(!confirm('Trocar o e-mail de '+atual+' para '+novo+'?\nVamos enviar um link de confirmação para o novo e-mail. Seus dados e seu @ não mudam.'+(listas?'\n\nAtenção: o e-mail atual está nas listas de duas contas do app. Depois de trocar, inclua o novo e-mail nessas listas no index.html.':''))) return;
   bt.disabled=true; e.textContent='Verificando…';
   try{
     await usuario.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(atual,senha));
