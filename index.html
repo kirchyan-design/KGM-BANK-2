@@ -264,7 +264,8 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
     <div id="painelCred" hidden>
       <div class="card"><h2>Cartão de crédito</h2><div id="credBox"></div></div>
       <div class="card" id="credCompra" hidden><h2>Comprar no crédito</h2>
-        <label for="credDesc">Estabelecimento ou serviço</label><input id="credDesc" maxlength="60" placeholder="Ex.: loja, assinatura, GPU…" autocomplete="off">
+        <label for="credDesc">Estabelecimento, serviço ou @empresa</label><input id="credDesc" maxlength="60" placeholder="Ex.: @padariaestrela, assinatura, GPU…" autocomplete="off" autocapitalize="none">
+        <p class="msg" style="margin:4px 0 0">Digite o @ de uma empresa KGM para pagar direto a ela: a empresa recebe o valor e o comprovante.</p>
         <label for="credVal">Valor total (R$)</label><input id="credVal" type="number" inputmode="decimal" oninput="previewParcela()">
         <label for="credN">Parcelas</label><select id="credN" onchange="previewParcela()"></select>
         <label for="credFreq">Vencimento das parcelas</label><select id="credFreq"><option value="semanal">Semanal (a cada 7 dias)</option><option value="diario">Diário (a cada 1 dia)</option></select>
@@ -365,7 +366,7 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
     <div class="card emp-conta" id="empContaBox" hidden>
       <div class="emp-saldo-lbl">Saldo da empresa</div>
       <div class="emp-saldo" id="empSaldo"></div>
-      <p class="msg" style="margin-top:0">Separado do seu saldo pessoal (<span id="empSaldoPes"></span>). Clientes KGM pagam na chave Pix da empresa e o valor cai aqui.</p>
+      <p class="msg" style="margin-top:0">Separado do seu saldo pessoal (<span id="empSaldoPes"></span>). Clientes KGM pagam pelo @ da empresa (Pix ou cartão de crédito) ou pelas chaves Pix, e o valor cai aqui.</p>
       <div class="emp-bloq" id="empBloqueio" hidden><b>Saldo bloqueado</b>Toda empresa começa com saldo R$ 0,00 e bloqueado. Fale com a KGM para desbloquear o saldo. Enquanto isso, não dá para transferir entre as contas.</div>
       <div id="empTransf">
       <h3>Transferir entre contas</h3>
@@ -377,8 +378,9 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
     </div>
     <div class="card emp-res" id="empResumo" hidden></div>
     <div class="card"><h2>Dados da empresa</h2>
-      <p class="emp-intro">Salve os dados para ativar a conta da empresa, o saldo e as chaves Pix.</p>
-      <label for="empNome">Nome da empresa</label><input id="empNome" maxlength="60" autocomplete="organization" placeholder="Ex.: Padaria Estrela">
+      <p class="emp-intro">Escolha o @ da empresa e salve para ativar a conta, o saldo e o recebimento por Pix e cartão de crédito.</p>
+      <label for="empNome">@ da empresa (único)</label><input id="empNome" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@padariaestrela" oninput="this.value='@'+this.value.replace(/[^A-Za-z0-9._-]/g,'')">
+      <p class="msg" style="margin:4px 0 0">É o nome pelo qual clientes KGM pagam a empresa (Pix e cartão de crédito). 3 a 20 caracteres: letras, números, ponto, _ ou -. Não pode repetir o @ de outra conta.</p>
       <label for="empRazao">Razão social (opcional)</label><input id="empRazao" maxlength="80" autocomplete="off" placeholder="Ex.: Estrela Alimentos LTDA">
       <label for="empCnpj">CNPJ (opcional)</label><input id="empCnpj" maxlength="18" autocomplete="off" autocapitalize="characters" placeholder="00.000.000/0000-00" oninput="this.value=fmtCnpj(this.value)">
       <div class="g2">
@@ -752,7 +754,7 @@ async function escolheNomeUnico(nome, user){ // pede outro nome até achar um li
 async function reivindicaNome(n, antigo, user){ // o @usuário é uma chave única no diretório
   const id='@'+n.toLowerCase(), ref=fs.collection('chaves').doc(id);
   const d=await ref.get();
-  if(d.exists && d.data().uid!==user.uid) return false;
+  if(d.exists && (d.data().uid!==user.uid || d.data().conta==='empresa')) return false; // o @ de empresa não pode virar @ pessoal
   try{ await ref.set({uid:user.uid, email:(user.email||'').toLowerCase(), tipo:'usuario'}); }
   catch(err){ if(err && err.code==='permission-denied') return false; throw err; } // o servidor também recusa nome de outra conta
   if(antigo && '@'+antigo.toLowerCase()!==id) fs.collection('chaves').doc('@'+antigo.toLowerCase()).delete().catch(()=>{});
@@ -760,6 +762,8 @@ async function reivindicaNome(n, antigo, user){ // o @usuário é uma chave úni
 }
 function publicaChavesDaConta(){
   if(!fs||!usuario) return;
+  if(db.empresa&&db.empresa.nome){ const u=usuario; // empresas antigas: garante o @ único da empresa
+    reivindicaNomeEmp(db.empresa.nome,null).then(ok=>{ if(!ok) toast('O @'+db.empresa.nome+' da empresa já é de outra conta. Escolha outro @ na aba Empresa.'); }).catch(()=>{}); }
   if(usuario.displayName){ const u=usuario; // contas antigas com nome repetido: quem chegou primeiro fica com o nome
     reivindicaNome(u.displayName,null,u).then(ok=>{ if(!ok) u.updateProfile({displayName:''}).then(()=>{ mostraConta(); desenha(); toast('Seu nome de usuário já era de outra conta. Escolha outro em Configurações.'); }); }).catch(()=>{});
   }
@@ -785,9 +789,11 @@ async function recebePix(ref){
       dados=d.data(); tx.update(ref,{recebido:true});
     });
     if(dados){ const comp={id:ref.id, tipo:'recebido', valor:Number(dados.valor), motivo:dados.motivo||'', ts:(dados.criado&&dados.criado.toMillis)?dados.criado.toMillis():Date.now(), de_nome:dados.de_nome?'@'+dados.de_nome:'', de_email:dados.de_email||'', para_nome:(usuario&&usuario.displayName)?'@'+usuario.displayName:'', para_email:(usuario&&usuario.email)||'', para_chave:dados.para_chave||''};
-      const quem='Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta'));
+      const deQuem=(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), cred=dados.forma==='credito';
+      if(cred){ comp.tipo='credito_recebido'; comp.n=Number(dados.n)||1; comp.freq=dados.freq==='diario'?'diario':'semanal'; }
+      const quem=cred ? 'Cartão de crédito recebido de '+deQuem+' ('+comp.n+'x)' : 'Pix recebido de '+deQuem;
       const paraEmp = dados.para_conta==='empresa' || empConta().chaves.some(k=>k.valor===dados.para_chave);
-      if(paraEmp){ comp.para_nome=(db.empresa&&db.empresa.nome)||'Conta da empresa'; movEmp(quem, Number(dados.valor), dados.motivo||'', comp); toast('Sua empresa recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+      if(paraEmp){ comp.para_nome=empNomeExib()||'Conta da empresa'; movEmp(quem, Number(dados.valor), dados.motivo||'', comp); toast('Sua empresa recebeu '+brl(Number(dados.valor))+' por Pix.'); }
       else { mov(quem, Number(dados.valor), dados.motivo||'', comp); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); } }
   }catch(e){}
 }
@@ -919,21 +925,50 @@ function previewParcela(){
   const v=parseFloat($('credVal').value), n=parseInt($('credN').value)||1;
   $('credPrev').textContent = v>0 ? n+'x de '+brl(arred2(v/n))+' sem juros' : '';
 }
-function comprarCredito(){
+async function comprarCredito(){
   const e=$('erroCred'), d=db.credito, nome=($('credDesc').value||'').trim().slice(0,60), v=arred2(parseFloat($('credVal').value)), n=parseInt($('credN').value)||1, freq=$('credFreq').value==='diario'?'diario':'semanal';
   e.textContent='';
   if(!d) return e.textContent='Crie o cartão de crédito primeiro.';
   if(d.bloq) return e.textContent='Cartão bloqueado. Desbloqueie para comprar.';
-  if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
+  if(!nome) return e.textContent='Informe o estabelecimento, o serviço ou o @ da empresa.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(n<1||n>12) return e.textContent='Escolha de 1 a 12 parcelas.';
   const disp=arred2(LIMITE_CREDITO-usadoCredito());
   if(v>disp) return e.textContent='Acima do limite disponível ('+brl(disp)+').';
-  if(!confirm('Comprar '+brl(v)+' em '+nome+' em '+n+'x de '+brl(arred2(v/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+')?')) return;
+  const bt=document.querySelector('#credCompra button[onclick="comprarCredito()"]');
+  let alvo=null, destEmp='';
+  if(nome.charAt(0)==='@'){ // pagamento direto a uma empresa pelo @
+    destEmp=normChave(nome);
+    if(!nomeOk(destEmp.slice(1))) return e.textContent='@ da empresa inválido. Confira o nome.';
+    if(!fs||!usuario) return e.textContent='Entre na sua conta para pagar uma empresa.';
+    if(bt) bt.disabled=true; e.textContent='Procurando a empresa…';
+    try{
+      const k=await fs.collection('chaves').doc(destEmp).get();
+      if(!k.exists){ e.textContent='Empresa '+destEmp+' não encontrada no KGM Bank.'; return; }
+      alvo=k.data();
+    }catch(err){ e.textContent=(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.':'Não foi possível procurar a empresa agora. Confira a internet e tente de novo.'; return; }
+    finally{ if(bt) bt.disabled=false; }
+    if(alvo.conta!=='empresa'){ e.textContent=destEmp+' não é uma empresa. Para pagar pessoas, use o Pix.'; return; }
+    if(alvo.uid===usuario.uid){ e.textContent='Você não pode pagar a sua própria empresa.'; return; }
+    e.textContent='';
+  }
+  if(!confirm('Comprar '+brl(v)+' em '+nome+' em '+n+'x de '+brl(arred2(v/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+')?'+(alvo?'\nA empresa recebe o valor total agora.':''))) return;
   const per=freq==='diario'?DIA_MS:7*DIA_MS, base=Math.floor(v/n*100)/100, agora=Date.now(), parcelas=[];
   for(let k=1;k<=n;k++) parcelas.push({k, valor:k===n?arred2(v-base*(n-1)):base, venc:agora+k*per, paga:false});
-  db.compras=db.compras||[]; db.compras.unshift({id:agora.toString(36), desc:nome, total:v, n, freq, ts:agora, parcelas});
-  salvar(); desenha(); $('credDesc').value=''; $('credVal').value=''; previewParcela(); toast('Compra no crédito aprovada.');
+  const compra={id:agora.toString(36), desc:nome, total:v, n, freq, ts:agora, parcelas};
+  if(alvo){
+    const motivo='Cartão de crédito · '+n+'x';
+    if(bt) bt.disabled=true;
+    try{
+      const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:destEmp, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, forma:'credito', n, freq, recebido:false, para_conta:'empresa', criado:firebase.firestore.FieldValue.serverTimestamp()});
+      compra.id=refPix.id;
+      compra.comp={id:refPix.id, tipo:'credito', valor:v, n, freq, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:destEmp, para_chave:destEmp};
+    }catch(err){ e.textContent=(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.':'Não foi possível pagar agora. Confira a internet e tente de novo.'; return; }
+    finally{ if(bt) bt.disabled=false; }
+  }
+  db.compras=db.compras||[]; db.compras.unshift(compra);
+  salvar(); desenha(); $('credDesc').value=''; $('credVal').value=''; previewParcela(); toast(alvo?'Pagamento enviado para '+destEmp+'.':'Compra no crédito aprovada.');
+  if(alvo) abreCompCompra(0);
 }
 function desenhaCredito(){
   const box=$('credBox'); if(!box) return;
@@ -955,19 +990,24 @@ function desenhaCredito(){
     const pagas=c.parcelas.filter(p=>p.paga).length, prox=c.parcelas.find(p=>!p.paga), venc=prox&&prox.venc<=Date.now();
     return '<div class="row"><div>'+esc(c.desc)+'<small>'+esc(brl(c.total))+' em '+c.n+'x · '+(c.freq==='diario'?'diárias':'semanais')+' · '+pagas+'/'+c.n+' pagas</small>'+
       (prox?'<small>Próxima: '+esc(brl(prox.valor))+' em '+esc(dataHora(prox.venc))+(venc?' · <b style="display:inline;color:var(--red)">vencida</b>':'')+'</small>':'<small>Quitada</small>')+'</div>'+
-      (prox?'<button class="sec mini" onclick="pagarProxima('+i+')">Pagar parcela</button>':'')+'</div>';
+      ((prox||c.comp)?'<span>'+(c.comp?'<button class="sec mini" onclick="abreCompCompra('+i+')">Comprovante</button> ':'')+(prox?'<button class="sec mini" onclick="pagarProxima('+i+')">Pagar parcela</button>':'')+'</span>':'')+'</div>';
   }).join('');
 }
 
 // ===== Comprovante do Pix (tela + PDF, sem bibliotecas externas) =====
+const ehCred = c => c.tipo==='credito'||c.tipo==='credito_recebido';
+const compTitulo = c => ehCred(c) ? 'Comprovante de pagamento' : 'Comprovante de Pix';
+const compTipoTxt = c => ({enviado:'Pix enviado', recebido:'Pix recebido', credito:'Pagamento no cartão de crédito', credito_recebido:'Pagamento recebido no cartão de crédito'})[c.tipo] || 'Pix';
 function compCampos(c){
-  const env=c.tipo==='enviado', nd='Não informado';
-  const R=[['Tipo', env?'Pix enviado':'Pix recebido'], ['Valor', brl(c.valor)], ['Data e hora', new Date(c.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'medium'})], ['Motivo', c.motivo||nd], ['Situação', env?'Enviado':'Recebido'],
-    {h:'Quem enviou'}, ['Nome', c.de_nome||nd]];
+  const env=c.tipo==='enviado'||c.tipo==='credito', nd='Não informado';
+  const R=[['Tipo', compTipoTxt(c)], ['Valor', brl(c.valor)], ['Data e hora', new Date(c.ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'medium'})]];
+  if(ehCred(c)) R.push(['Forma de pagamento','Cartão de crédito · '+(c.n||1)+'x sem juros ('+(c.freq==='diario'?'parcelas diárias':'parcelas semanais')+')']);
+  R.push(['Motivo', c.motivo||nd], ['Situação', c.tipo==='credito'?'Pago':(env?'Enviado':'Recebido')],
+    {h:'Quem enviou'}, ['Nome', c.de_nome||nd]);
   if(c.de_email) R.push(['E-mail', c.de_email]);
   R.push({h:'Quem recebeu'}, ['Nome', c.para_nome||nd]);
   if(c.para_email) R.push(['E-mail', c.para_email]);
-  if(c.para_chave) R.push(['Chave Pix', c.para_chave]);
+  if(c.para_chave) R.push([ehCred(c)?'@ da empresa':'Chave Pix', c.para_chave]);
   R.push({h:'Transação'}, ['ID da transação', c.id]);
   return R;
 }
@@ -975,10 +1015,11 @@ const logoSrc = () => { const el=document.querySelector('header.top>img'); retur
 { const l=$('lLogo'), src=logoSrc(); if(l && src) l.src=src; } // logo da tela de login = mesmo logo do app (já embutido, aparece mesmo offline)
 function fechaComp(){ $('compMenu').hidden=true; }
 let compSel=null;
-function abreComprovante(i,emp){
-  const m=(emp?empConta().mov:db.mov)[i]; if(!m||!m.comp) return;
+function abreCompCompra(i){ const c=(db.compras||[])[i]; if(c&&c.comp) abreComprovante(0,false,c); }
+function abreComprovante(i,emp,direto){
+  const m=direto?{comp:direto}:(emp?empConta().mov:db.mov)[i]; if(!m||!m.comp) return;
   compSel=m.comp; const c=m.comp;
-  let h='<img class="lg" alt="KGM Bank" src="'+esc(logoSrc())+'"><div class="ttl">KGM Bank · Comprovante de Pix</div><div class="vl">'+esc(brl(c.valor))+'</div>';
+  let h='<img class="lg" alt="KGM Bank" src="'+esc(logoSrc())+'"><div class="ttl">KGM Bank · '+esc(compTitulo(c))+'</div><div class="vl">'+esc(brl(c.valor))+'</div>';
   compCampos(c).forEach(r=>{ h += r.h ? '<h3>'+esc(r.h)+'</h3>' : '<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; });
   h+='<button class="full" onclick="salvarComprovante(\'pdf\')">Salvar em PDF</button><button class="full" onclick="salvarComprovante(\'jpg\')">Salvar em JPEG</button><button class="sec full" onclick="verImagemComprovante()">Ver imagem (segure para salvar)</button><button class="sec full" onclick="fechaComp()">Fechar</button>';
   $('compSheet').innerHTML=h; $('compMenu').hidden=false;
@@ -1001,8 +1042,8 @@ function gerarPdfComprovante(c){
   const img=logoJpeg(), env=c.tipo==='enviado';
   let o='0 0 0 rg 0 742 595 100 re f\n0.83 0.69 0.22 rg 0 738 595 4 re f\n';
   if(img) o+='q 70 0 0 70 40 757 cm /Im1 Do Q\n';
-  o+='BT /F2 24 Tf 0.96 0.91 0.78 rg 125 790 Td ('+P('KGM Bank')+') Tj ET\nBT /F1 12 Tf 0.66 0.60 0.48 rg 125 768 Td ('+P('Comprovante de Pix')+') Tj ET\n';
-  o+='BT /F1 11 Tf 0.4 0.4 0.4 rg 40 700 Td ('+P(env?'Pix enviado':'Pix recebido')+') Tj ET\nBT /F2 30 Tf 0.1 0.1 0.1 rg 40 664 Td ('+P(brl(c.valor))+') Tj ET\n';
+  o+='BT /F2 24 Tf 0.96 0.91 0.78 rg 125 790 Td ('+P('KGM Bank')+') Tj ET\nBT /F1 12 Tf 0.66 0.60 0.48 rg 125 768 Td ('+P(compTitulo(c))+') Tj ET\n';
+  o+='BT /F1 11 Tf 0.4 0.4 0.4 rg 40 700 Td ('+P(compTipoTxt(c))+') Tj ET\nBT /F2 30 Tf 0.1 0.1 0.1 rg 40 664 Td ('+P(brl(c.valor))+') Tj ET\n';
   let y=626;
   compCampos(c).forEach(r=>{
     if(r.h){ y-=8; o+='BT /F2 11 Tf 0.6 0.47 0.1 rg 40 '+y+' Td ('+P(r.h.toUpperCase())+') Tj ET\n'; y-=16; return; }
@@ -1039,8 +1080,8 @@ function pintaComprovante(x, W, H, c, logo, dry){ // desenha o comprovante em um
     x.fillStyle='#171717'; x.fillRect(0,0,W,250); x.fillStyle='#713746'; x.fillRect(0,250,W,8);
     if(logo){ x.save(); x.beginPath(); x.arc(M+75,125,75,0,Math.PI*2); x.clip(); x.drawImage(logo,M,50,150,150); x.restore(); }
   }
-  txt('KGM Bank',64,'#EEF0E3',M+190,125,true); txt('Comprovante de Pix',36,'#A9AD8E',M+190,180,false);
-  txt(env?'Pix enviado':'Pix recebido',34,'#666',M,340,false); txt(brl(c.valor).replace(/\u00a0/g,' '),96,'#1a1a1a',M,440,true);
+  txt('KGM Bank',64,'#EEF0E3',M+190,125,true); txt(compTitulo(c),36,'#A9AD8E',M+190,180,false);
+  txt(compTipoTxt(c),34,'#666',M,340,false); txt(brl(c.valor).replace(/\u00a0/g,' '),96,'#1a1a1a',M,440,true);
   let y=520;
   compCampos(c).forEach(r=>{
     if(r.h){ y+=20; txt(r.h.toUpperCase(),32,'#713746',M,y,true); y+=40; return; }
@@ -1098,7 +1139,7 @@ async function verImagemComprovante(){
 }
 async function salvarComprovante(tipo){ // tipo: 'pdf' ou 'jpg'
   const c=compSel; if(!c) return;
-  const base='comprovante-pix-'+String(c.id).replace(/[^\w-]/g,'');
+  const base=(ehCred(c)?'comprovante-pagamento-':'comprovante-pix-')+String(c.id).replace(/[^\w-]/g,'');
   try{
     toast(tipo==='pdf' ? 'Gerando PDF…' : 'Gerando imagem…');
     let b64, nome, mime, img=null;
@@ -1485,9 +1526,9 @@ const EMPRESAS_LIBERADAS = [
   {empresa:'KALYX', credito:1000000000, id:'empresa-kalyx-2026-11-29', desc:'Crédito KGM Bank'}
 ];
 function empMatch(x){
-  const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase(), emp=((db.empresa&&db.empresa.nome)||'').trim().toLowerCase();
+  const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase(), emp=((db.empresa&&db.empresa.nome)||'').trim().replace(/^@+/,'').toLowerCase();
   if(!(x.empresa||x.email||x.nome)) return false;
-  if(x.empresa && x.empresa.trim().toLowerCase()!==emp) return false;
+  if(x.empresa && x.empresa.trim().replace(/^@+/,'').toLowerCase()!==emp) return false;
   if(x.email && x.email.toLowerCase()!==email) return false;
   if(x.nome && x.nome.toLowerCase()!==nome) return false;
   return true;
@@ -1502,6 +1543,15 @@ function aplicaCreditoEmpresa(){
     }
   });
   if(mudou) salvar();
+}
+const empNomeExib = () => (db.empresa&&db.empresa.nome) ? '@'+db.empresa.nome.replace(/^@+/,'') : '';
+async function reivindicaNomeEmp(n, antigo){ // o @ da empresa é único no diretório (mesmo espaço dos @ de usuário)
+  const id='@'+n.toLowerCase(), ref=fs.collection('chaves').doc(id), d=await ref.get();
+  if(d.exists && (d.data().uid!==usuario.uid || d.data().conta!=='empresa')) return false;
+  try{ await ref.set({uid:usuario.uid, email:(usuario.email||'').toLowerCase(), tipo:'empresa', conta:'empresa'}); }
+  catch(err){ if(err && err.code==='permission-denied') return false; throw err; }
+  if(antigo && antigo.toLowerCase()!==n.toLowerCase()) fs.collection('chaves').doc('@'+antigo.toLowerCase()).delete().catch(()=>{});
+  return true;
 }
 const empConta = () => { if(!db.emp) db.emp={saldo:0,mov:[],chaves:[]}; if(!db.emp.mov) db.emp.mov=[]; if(!db.emp.chaves) db.emp.chaves=[]; if(typeof db.emp.saldo!=='number') db.emp.saldo=0; return db.emp; };
 const alfaNum = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
@@ -1534,7 +1584,7 @@ function desenhaEmpresa(forca){
   const d=db.empresa||{};
   const ae=document.activeElement, editando = !tab.hidden && ae && tab.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName);
   if(forca===true || !editando){ // não sobrescreve o que a pessoa está digitando (ex.: chegada de dados da nuvem)
-    for(const k in EMP_IDS) $(EMP_IDS[k]).value = d[k]||'';
+    for(const k in EMP_IDS) $(EMP_IDS[k]).value = (k==='nome' ? (d.nome?'@'+d.nome.replace(/^@+/,''):'') : (d[k]||''));
     empTipoMuda();
   }
   desenhaEmpPainel();
@@ -1559,43 +1609,51 @@ function desenhaEmpResumo(){
   const box=$('empResumo'), d=db.empresa||{}, ch=empConta().chaves;
   if(!d.nome){ box.hidden=true; box.innerHTML=''; return; }
   const contato=empLinhas([['Razão social',d.razao],['E-mail',d.email],['Celular',d.tel]]);
-  const pix=ch.length ? empLinhas(ch.map(k=>[TIPOS_EMP[k.tipo]||k.tipo,k.valor])) : '';
+  const pix=empLinhas([['@ da empresa (Pix e cartão)',empNomeExib()]].concat(ch.map(k=>[TIPOS_EMP[k.tipo]||k.tipo,k.valor])));
   box.innerHTML =
-    `<div class="emp-ficha"><div class="avatar">${esc(d.nome.trim().charAt(0).toUpperCase())}</div><div><b>${esc(d.nome)}</b>${d.cnpj?`<small>CNPJ ${esc(d.cnpj)}</small>`:''}</div></div>`
+    `<div class="emp-ficha"><div class="avatar">${esc(d.nome.trim().charAt(0).toUpperCase())}</div><div><b>${esc(empNomeExib())}</b>${d.razao?`<small>${esc(d.razao)}</small>`:''}${d.cnpj?`<small>CNPJ ${esc(d.cnpj)}</small>`:''}</div></div>`
     + (contato?`<div>${contato}</div>`:'')
-    + (pix?`<h3>Pix (KGM Bank)</h3><div>${pix}</div>`:'<p class="msg">Cadastre uma chave Pix abaixo para receber de clientes KGM.</p>')
+    + `<h3>Receber no KGM Bank</h3><div>${pix}</div>`
     + (d.obs?`<div class="emp-obs">${esc(d.obs)}</div>`:'')
     + (pix?`<div class="cbtns"><button style="flex-basis:100%" onclick="empCopia()">Copiar dados para pagamento</button>${navigator.share?'<button class="sec" style="flex-basis:100%" onclick="empCompartilha()">Compartilhar</button>':''}</div>`:'');
   box.hidden=false;
 }
 function empTexto(){
   const d=db.empresa||{}, ch=empConta().chaves; if(!d.nome) return '';
-  const L=[d.nome]; if(d.cnpj) L.push('CNPJ: '+d.cnpj); if(d.razao) L.push('Razão social: '+d.razao);
-  if(ch.length){ L.push('','Pagar por Pix no KGM Bank'); ch.forEach(k=>L.push('Chave ('+(TIPOS_EMP[k.tipo]||k.tipo)+'): '+k.valor)); L.push('Recebedor: '+d.nome); }
+  const L=[empNomeExib()]; if(d.cnpj) L.push('CNPJ: '+d.cnpj); if(d.razao) L.push('Razão social: '+d.razao);
+  L.push('','Pagar no KGM Bank (Pix ou cartão de crédito)','Nome: '+empNomeExib());
+  if(ch.length){ ch.forEach(k=>L.push('Chave Pix ('+(TIPOS_EMP[k.tipo]||k.tipo)+'): '+k.valor)); }
   if(d.obs) L.push('',d.obs);
   return L.join('\n');
 }
 function empCopia(){ navigator.clipboard?.writeText(empTexto()).then(()=>toast('Dados copiados.'),()=>toast('Não foi possível copiar.')); }
-function empCompartilha(){ const d=db.empresa||{}; if(navigator.share) navigator.share({title:d.nome,text:empTexto()}).catch(()=>{}); }
+function empCompartilha(){ const d=db.empresa||{}; if(navigator.share) navigator.share({title:empNomeExib(),text:empTexto()}).catch(()=>{}); }
 function empCopiaChave(i){ const k=empConta().chaves[i]; if(k) navigator.clipboard?.writeText(k.valor).then(()=>toast('Chave copiada.'),()=>toast('Não foi possível copiar.')); }
-function salvaEmpresa(){
+async function salvaEmpresa(){
   const e=$('erroEmp'); e.textContent='';
   const falha=(msg,id)=>{ e.textContent=msg; $(id).focus(); };
   const d={}; for(const k in EMP_IDS) d[k]=($(EMP_IDS[k]).value||'').trim();
-  if(d.nome.length<2) return falha('Informe o nome da empresa.','empNome');
+  d.nome=d.nome.replace(/^@+/,'');
+  if(!nomeOk(d.nome)) return falha('@ da empresa inválido. Use 3 a 20 caracteres: letras, números, ponto, _ ou -.','empNome');
+  if(!fs||!usuario) return falha('Entre na sua conta para salvar a empresa.','empNome');
   if(d.cnpj && !cnpjValido(d.cnpj)) return falha('CNPJ inválido. Confira os 14 caracteres.','empCnpj');
   if(d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return falha('E-mail inválido.','empEmail');
   if(d.tel){ const n=soNum(d.tel); if(n.length<10||n.length>11) return falha('Celular inválido. Use DDD + número.','empTel'); }
   if(d.cnpj) d.cnpj=fmtCnpj(d.cnpj);
   if(d.tel) d.tel=fmtTel(d.tel);
-  const nova=!(db.empresa&&db.empresa.nome);
-  db.empresa=d; empConta(); salvar(); desenhaEmpresa(true); toast(nova?'Empresa cadastrada. Agora cadastre uma chave Pix.':'Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
+  const nova=!(db.empresa&&db.empresa.nome), antigo=nova?null:db.empresa.nome;
+  e.textContent='Verificando o @…';
+  try{ if(!(await reivindicaNomeEmp(d.nome,antigo))) return falha('O @'+d.nome+' já está em uso. Escolha outro @ para a empresa.','empNome'); }
+  catch(err){ return falha('Não foi possível verificar o @ agora. Confira a internet e tente de novo.','empNome'); }
+  e.textContent='';
+  db.empresa=d; empConta(); salvar(); desenhaEmpresa(true); toast(nova?'Empresa cadastrada. Clientes já podem pagar em '+empNomeExib()+'.':'Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
 }
 function limpaEmpresa(){
   const c=empConta();
   if(c.saldo>0){ alert('A conta da empresa ainda tem '+brl(c.saldo)+'. Transfira o saldo para a sua conta pessoal antes de apagar os dados.'); return; }
   if(!confirm('Apagar os dados da empresa, as chaves Pix e as movimentações?')) return;
   c.chaves.forEach(k=>{ if(fs&&usuario) fs.collection('chaves').doc(k.valor).delete().catch(()=>{}); });
+  if(fs&&usuario&&db.empresa&&db.empresa.nome) fs.collection('chaves').doc('@'+db.empresa.nome.toLowerCase()).delete().catch(()=>{}); // libera o @
   delete db.empresa; delete db.emp; salvar(); desenhaEmpresa(true); toast('Dados da empresa apagados.');
 }
 async function cadastrarChaveEmp(){
