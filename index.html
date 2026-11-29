@@ -1478,14 +1478,30 @@ const emailOk = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 // Tudo segue junto com o resto da conta (aparelho e, nas contas da lista SINCRONIZA, a nuvem).
 const TIPOS_EMP = {email:'E-mail',rand:'Chave aleatória'};
 const EMP_IDS = {nome:'empNome',razao:'empRazao',cnpj:'empCnpj',email:'empEmail',tel:'empTel',obs:'empObs'};
-// SALDO DA EMPRESA: toda empresa começa com saldo 0 e bloqueado. Para desbloquear, a KGM adiciona uma linha aqui (por e-mail da conta ou por nome de usuário) e publica no GitHub.
+// SALDO DA EMPRESA: toda empresa começa com saldo 0 e bloqueado. Para desbloquear, a KGM adiciona uma linha aqui e publica no GitHub.
+// Cada linha pode ter: empresa (nome da empresa), email e/ou nome (usuário da conta); todos os campos informados precisam bater.
+// 'credito' + 'id' (opcional): soma esse valor ao saldo da empresa uma única vez (para dar outro crédito, use um id novo).
 const EMPRESAS_LIBERADAS = [
-  // {email:'dono@exemplo.com'},
-  // {nome:'usuario'}
+  {empresa:'KALYX', credito:1000000000, id:'empresa-kalyx-2026-11-29', desc:'Crédito KGM Bank'}
 ];
-function empLiberada(){
-  const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase();
-  return EMPRESAS_LIBERADAS.some(x=>(x.email&&x.email.toLowerCase()===email)||(x.nome&&x.nome.toLowerCase()===nome));
+function empMatch(x){
+  const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase(), emp=((db.empresa&&db.empresa.nome)||'').trim().toLowerCase();
+  if(!(x.empresa||x.email||x.nome)) return false;
+  if(x.empresa && x.empresa.trim().toLowerCase()!==emp) return false;
+  if(x.email && x.email.toLowerCase()!==email) return false;
+  if(x.nome && x.nome.toLowerCase()!==nome) return false;
+  return true;
+}
+function empLiberada(){ return EMPRESAS_LIBERADAS.some(empMatch); }
+function aplicaCreditoEmpresa(){
+  if(!(db.empresa&&db.empresa.nome)) return;
+  const c=empConta(); c.creditos=c.creditos||[]; let mudou=false;
+  EMPRESAS_LIBERADAS.forEach(x=>{
+    if(x.credito>0 && x.id && empMatch(x) && !c.creditos.includes(x.id)){
+      c.saldo=Math.round((c.saldo+x.credito)*100)/100; c.mov.unshift({desc:x.desc||'Crédito KGM Bank',v:x.credito,data:hora()}); c.creditos.push(x.id); mudou=true;
+    }
+  });
+  if(mudou) salvar();
 }
 const empConta = () => { if(!db.emp) db.emp={saldo:0,mov:[],chaves:[]}; if(!db.emp.mov) db.emp.mov=[]; if(!db.emp.chaves) db.emp.chaves=[]; if(typeof db.emp.saldo!=='number') db.emp.saldo=0; return db.emp; };
 const alfaNum = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
@@ -1524,6 +1540,7 @@ function desenhaEmpresa(forca){
   desenhaEmpPainel();
 }
 function desenhaEmpPainel(){ // tudo menos o formulário de cadastro (pode ser chamado enquanto a pessoa digita)
+  aplicaCreditoEmpresa();
   const d=db.empresa||{}, c=empConta(), tem=!!d.nome;
   ['empContaBox','empChavesCard','empMovCard'].forEach(id=>$(id).hidden=!tem);
   $('empLimpa').hidden=!tem;
