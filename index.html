@@ -344,13 +344,14 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
         <div><small>Rendimento estimado de hoje</small><b id="invHoje">R$ 0,00</b></div>
       </div>
     </div>
-    <div class="card"><h2>Renda fixa · CDB 100% do CDI</h2>
-      <p class="msg" id="invCdi" style="margin-top:4px"></p>
+    <div class="card"><h2>Renda fixa</h2>
+      <div id="invCdi"></div>
+      <div class="inv-form"><select id="invRFProd" style="flex:1" onchange="desenhaInvest()"></select></div>
       <div class="inv-form"><input id="invVal" type="number" inputmode="decimal" step="any" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
       <p class="msg" id="invMsgRF"></p>
       <div id="invRF"></div>
       <div class="row" style="border-top:1px solid var(--line);margin-top:8px"><div>Resgate automático dos juros<small id="invAutoTxt"></small></div><button class="sec mini" id="invAutoBt" onclick="alternaAutoJuros()"></button></div>
-      <p class="inv-nota">Os juros correm todos os dias, em proporção ao tempo que o dinheiro fica aplicado: taxa diária = (1 + CDI a.a.)^(1/365) − 1, acumulada de forma composta e proporcional (rende até dentro do dia). A taxa do CDI é a divulgada pelo Banco Central e fica fixada na data da aplicação. Resgate a qualquer momento.</p>
+      <p class="inv-nota">Os juros correm todos os dias, em proporção ao tempo que o dinheiro fica aplicado: taxa diária = (1 + taxa a.a.)^(1/365) − 1, acumulada de forma composta (rende até dentro do dia). A taxa de cada produto sai dos indicadores do Banco Central (CDI, Selic e IPCA) e fica fixada na data da aplicação. Produtos simulados, sem imposto. Resgate quando quiser (manual) ou ligue o resgate automático diário dos juros.</p>
     </div>
     <div class="card"><h2>Ações (B3)</h2>
       <p class="msg" id="invAcStatus" style="margin-top:4px"></p>
@@ -359,15 +360,17 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
       <button class="full2" onclick="comprarAcao()">Comprar ações</button>
       <p class="msg" id="invMsgAc"></p>
       <div id="invAcHold"></div>
+      <div class="row" style="border-top:1px solid var(--line);margin-top:8px"><div>Resgate automático do lucro<small id="invAutoAcTxt"></small></div><button class="sec mini" id="invAutoAcBt" onclick="alternaAutoLucro('ac')"></button></div>
       <p class="inv-nota">Cotações reais da B3 (brapi.dev). Com o mercado aberto (dias úteis, ~10h às 17h, horário de Brasília) o preço acompanha o pregão; fora do horário vale o último fechamento. Ações não pagam juros: o valor sobe ou desce com o preço, e o “resultado de hoje” mostra a variação do dia. Compra e venda em ações inteiras, pelo preço da cotação, sem corretagem.</p>
       <p class="msg" id="invAcHora"></p>
     </div>
-    <div class="card"><h2>Moedas e criptomoedas</h2>
+    <div class="card"><h2>Moedas, criptomoedas e ouro</h2>
       <div id="invCot"></div>
       <div class="inv-form"><select id="invAt" style="flex:1"></select><input id="invAtVal" type="number" inputmode="decimal" step="any" placeholder="Valor (R$)"></div>
       <button class="full2" onclick="comprarAtivo()">Comprar</button>
       <p class="msg" id="invMsgAt"></p>
       <div id="invHold"></div>
+      <div class="row" style="border-top:1px solid var(--line);margin-top:8px"><div>Resgate automático do lucro<small id="invAutoAtTxt"></small></div><button class="sec mini" id="invAutoAtBt" onclick="alternaAutoLucro('at')"></button></div>
       <p class="inv-nota">Cotações reais em tempo quase real (AwesomeAPI). Você compra pelo preço de venda (ask) e vende pelo preço de compra (bid). O valor da carteira acompanha o mercado e pode subir ou cair.</p>
       <p class="msg" id="invHora"></p>
     </div>
@@ -1383,13 +1386,39 @@ try{ if(sessionStorage.getItem('kgm_ptr')){ sessionStorage.removeItem('kgm_ptr')
 
 // ===== Investimentos: renda fixa (CDI real do Banco Central) e moedas/cripto (cotação real) =====
 // Fontes: Banco Central do Brasil (SGS 4389 = CDI anualizada base 252) e AwesomeAPI (dólar, euro, bitcoin).
-const ATIVOS = {USD:{nome:'Dólar americano',par:'USDBRL',dec:6}, EUR:{nome:'Euro',par:'EURBRL',dec:6}, BTC:{nome:'Bitcoin',par:'BTCBRL',dec:8}};
+const ATIVOS = {
+  USD:{nome:'Dólar americano',par:'USDBRL',dec:6}, EUR:{nome:'Euro',par:'EURBRL',dec:6}, BTC:{nome:'Bitcoin',par:'BTCBRL',dec:8},
+  GBP:{nome:'Libra esterlina',par:'GBPBRL',dec:6,extra:1}, CAD:{nome:'Dólar canadense',par:'CADBRL',dec:6,extra:1}, JPY:{nome:'Iene japonês',par:'JPYBRL',dec:4,extra:1},
+  ETH:{nome:'Ethereum',par:'ETHBRL',dec:8,extra:1}, LTC:{nome:'Litecoin',par:'LTCBRL',dec:8,extra:1}, XRP:{nome:'XRP (Ripple)',par:'XRPBRL',dec:6,extra:1}, DOGE:{nome:'Dogecoin',par:'DOGEBRL',dec:4,extra:1},
+  XAU:{nome:'Ouro (onça troy)',par:'XAUBRL',dec:6,extra:1}
+};
+const casasCot = n => n>=1000 ? 0 : n>=100 ? 2 : n>=1 ? 4 : 6;
+// Renda fixa: cada produto rende uma % de um indicador do Banco Central (CDI SGS 4389, Selic meta SGS 432, IPCA 12 meses SGS 13522).
+const PRODUTOS_RF = {
+  cdb100:{nome:'CDB 100% do CDI', desc:'100% do CDI'},
+  cdb110:{nome:'CDB 110% do CDI', desc:'110% do CDI'},
+  lci:{nome:'LCI/LCA 92% do CDI', desc:'92% do CDI, isenta de IR'},
+  selic:{nome:'Tesouro Selic', desc:'100% da taxa Selic'},
+  ipca:{nome:'Tesouro IPCA+ 6%', desc:'IPCA (12 meses) + 6% ao ano'},
+  poup:{nome:'Poupança', desc:'0,5% ao mês + TR quando a Selic passa de 8,5%; senão 70% da Selic'}
+};
+function taxaProd(k){ // taxa anual (%) do produto hoje, ou null se o indicador não estiver disponível
+  const c=COT.cdi, se=COT.selic, ip=COT.ipca;
+  if(k==='cdb100') return c>0 ? c : null;
+  if(k==='cdb110') return c>0 ? c*1.10 : null;
+  if(k==='lci') return c>0 ? c*0.92 : null;
+  if(k==='selic') return se>0 ? se : null;
+  if(k==='ipca') return (ip>=0 && ip!==null && ip!==undefined) ? ((1+ip/100)*1.06-1)*100 : null;
+  if(k==='poup') return se>0 ? (se>8.5 ? (Math.pow(1.005,12)-1)*100 : se*0.7) : null;
+  return null;
+}
 const MS_DIA = 86400000, DIAS_ANO = 365, COT_VALIDADE = 10*60*1000;
 let COT = {cdi:null, cdiData:'', q:{}, ts:0, ac:{}, tsAc:0};
 try{ const c=JSON.parse(localStorage.getItem('kgm_cot')); if(c && c.q) COT=c; }catch(e){}
-COT.ac = COT.ac || {}; COT.tsAc = COT.tsAc || 0;
+COT.ac = COT.ac || {}; COT.tsAc = COT.tsAc || 0; COT.selic = COT.selic || null; COT.ipca = (COT.ipca===undefined) ? null : COT.ipca;
 const BRAPI_TOKEN = ''; // opcional: com um token da brapi.dev dá para listar mais ações em ACOES
-const ACOES = {PETR4:'Petrobras PN', VALE3:'Vale ON', ITUB4:'Itaú Unibanco PN', MGLU3:'Magazine Luiza ON'}; // estas 4 funcionam sem token
+const ACOES = Object.assign({PETR4:'Petrobras PN', VALE3:'Vale ON', ITUB4:'Itaú Unibanco PN', MGLU3:'Magazine Luiza ON'}, // estas 4 funcionam sem token
+  BRAPI_TOKEN ? {BBAS3:'Banco do Brasil ON', ABEV3:'Ambev ON', WEGE3:'WEG ON', BBDC4:'Bradesco PN', BOVA11:'ETF Ibovespa (BOVA11)', MXRF11:'FII Maxi Renda (MXRF11)', HGLG11:'FII CSHG Logística (HGLG11)'} : {});
 const cotAcAtual = () => COT.tsAc && (Date.now()-COT.tsAc) < COT_VALIDADE;
 const tempoMs = v => { if(!v) return 0; if(typeof v==='number') return v<1e12 ? v*1000 : v; const n=Date.parse(v); return isNaN(n)?0:n; };
 const mercadoAberto = a => a && a.t && (Date.now()-a.t) < 30*60*1000;
@@ -1413,6 +1442,12 @@ async function buscaCotacoes(){
     Object.keys(ATIVOS).forEach(k=>{ const o=j[ATIVOS[k].par]; if(o && parseFloat(o.bid)>0){ COT.q[k]={bid:parseFloat(o.bid), ask:parseFloat(o.ask)||parseFloat(o.bid), pct:parseFloat(o.pctChange)||0}; ok=true; } });
     if(ok) COT.ts=Date.now();
   }catch(e){}
+  try{ // moedas, criptomoedas e ouro extras (pedido separado: se falhar, o básico acima continua funcionando)
+    const ex=Object.keys(ATIVOS).filter(k=>ATIVOS[k].extra);
+    const r=await fetch('https://economia.awesomeapi.com.br/json/last/'+ex.map(k=>k+'-BRL').join(','),{cache:'no-store'});
+    const j=await r.json();
+    ex.forEach(k=>{ const o=j[ATIVOS[k].par]; if(o && parseFloat(o.bid)>0) COT.q[k]={bid:parseFloat(o.bid), ask:parseFloat(o.ask)||parseFloat(o.bid), pct:parseFloat(o.pctChange)||0}; });
+  }catch(e){}
   try{
     const r=await fetch('https://brapi.dev/api/quote/'+Object.keys(ACOES).join(',')+(BRAPI_TOKEN?'?token='+encodeURIComponent(BRAPI_TOKEN):''));
     const j=await r.json(); let ok=false;
@@ -1430,25 +1465,30 @@ async function buscaCotacoes(){
     const j=await r.json(), v=parseFloat(j[0].valor);
     if(v>0){ COT.cdi=v; COT.cdiData=j[0].data; }
   }catch(e){}
+  try{ const r=await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json'); const j=await r.json(), v=parseFloat(j[0].valor); if(v>0) COT.selic=v; }catch(e){}
+  try{ const r=await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json'); const j=await r.json(), v=parseFloat(j[0].valor); if(!isNaN(v)) COT.ipca=v; }catch(e){}
   try{ localStorage.setItem('kgm_cot', JSON.stringify(COT)); }catch(e){}
-  buscandoCot = false; desenhaInvest();
+  buscandoCot = false; desenhaInvest(); autoLucros(true);
 }
 function desenhaInvest(){
   if(!$('invRF')) return;
-  const I=inv(), cdi=COT.cdi;
-  $('invCdi').innerHTML = cdi ? 'CDI hoje: <b>'+pct(cdi)+' ao ano</b> · rende ≈ '+pct(fatorDia(cdi)*100,4)+' ao dia <span style="opacity:.7">(Banco Central, '+esc(COT.cdiData)+')</span>' : 'Taxa do CDI indisponível agora. Conecte-se à internet para aplicar.';
-  $('invRF').innerHTML = I.rf.length ? I.rf.map((it,i)=>'<div class="row"><div>'+(aplicDe(it)>0 ? 'Aplicado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'<small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa)+' ao ano</small><small id="rfd'+i+'"></small></div><span style="text-align:right"><b id="rfv'+i+'"></b><br><button class="sec mini" onclick="resgatarRF('+i+')">Resgatar</button></span></div>').join('') : '<p class="msg">Você ainda não tem aplicações em renda fixa.</p>';
+  const I=inv();
+  $('invCdi').innerHTML = Object.keys(PRODUTOS_RF).map(k=>{ const t=taxaProd(k); return '<div class="row"><div>'+esc(PRODUTOS_RF[k].nome)+'<small>'+esc(PRODUTOS_RF[k].desc)+'</small></div><span style="text-align:right">'+(t!==null?'<b>'+pct(t)+' a.a.</b><br><small>≈ '+pct(fatorDia(t)*100,4)+' ao dia</small>':'<small>indisponível</small>')+'</span></div>'; }).join('')+'<p class="msg" style="margin:6px 0 0">'+(COT.cdi ? 'CDI '+pct(COT.cdi)+(COT.selic?' · Selic '+pct(COT.selic):'')+(COT.ipca!==null&&COT.ipca!==undefined?' · IPCA 12m '+pct(COT.ipca):'')+' <span style="opacity:.7">(Banco Central, '+esc(COT.cdiData)+')</span>' : 'Taxas indisponíveis agora. Conecte-se à internet para aplicar.')+'</p>';
+  { const sp=$('invRFProd'), pv=sp.value; if(!sp.options.length) sp.innerHTML=Object.keys(PRODUTOS_RF).map(k=>'<option value="'+k+'">'+esc(PRODUTOS_RF[k].nome)+'</option>').join(''); if(pv) sp.value=pv; }
+  $('invRF').innerHTML = I.rf.length ? I.rf.map((it,i)=>'<div class="row"><div>'+esc(it.nome||'CDB 100% do CDI')+'<small>'+(aplicDe(it)>0 ? 'Aplicado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'</small><small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa)+' ao ano</small><small id="rfd'+i+'"></small></div><span style="text-align:right"><b id="rfv'+i+'"></b><br><button class="sec mini" onclick="resgatarRF('+i+')">Resgatar</button></span></div>').join('') : '<p class="msg">Você ainda não tem aplicações em renda fixa.</p>';
   { const on=!!I.auto; $('invAutoBt').textContent=on?'Desligar':'Ligar'; $('invAutoTxt').textContent=on?'Ligado · a cada 24h os juros caem na sua conta e o valor aplicado continua rendendo':'Desligado · os juros ficam rendendo até você resgatar'; }
+  { const t=!!I.autoAt; $('invAutoAtBt').textContent=t?'Desligar':'Ligar'; $('invAutoAtTxt').textContent=t?'Ligado · a cada 24h o lucro é vendido e cai na conta; o valor investido continua aplicado':'Desligado · o lucro fica aplicado até você resgatar'; }
+  { const t=!!I.autoAc; $('invAutoAcBt').textContent=t?'Desligar':'Ligar'; $('invAutoAcTxt').textContent=t?'Ligado · a cada 24h o lucro (em ações inteiras) é vendido e cai na conta':'Desligado · o lucro fica aplicado até você vender'; }
   const ks=Object.keys(ATIVOS);
-  $('invCot').innerHTML = ks.map(k=>{ const q=COT.q[k]; return '<div class="row"><div>'+ATIVOS[k].nome+'<small>'+k+'/BRL</small></div><span style="text-align:right">'+(q?'<b>'+brlx(q.bid, k==='BTC'?0:4)+'</b><br><small class="'+cls(q.pct)+'">'+(q.pct>0?'+':'')+pct(q.pct)+' hoje</small>':'<small>indisponível</small>')+'</span></div>'; }).join('');
+  $('invCot').innerHTML = ks.map(k=>{ const q=COT.q[k]; return '<div class="row"><div>'+ATIVOS[k].nome+'<small>'+k+'/BRL</small></div><span style="text-align:right">'+(q?'<b>'+brlx(q.bid, casasCot(q.bid))+'</b><br><small class="'+cls(q.pct)+'">'+(q.pct>0?'+':'')+pct(q.pct)+' hoje</small>':'<small>indisponível</small>')+'</span></div>'; }).join('');
   const sel=$('invAt'), at=sel.value; if(!sel.options.length) sel.innerHTML = ks.map(k=>'<option value="'+k+'">'+ATIVOS[k].nome+'</option>').join(''); if(at) sel.value=at;
-  $('invHold').innerHTML = I.at.length ? I.at.map((h,i)=>'<div class="row"><div>'+ATIVOS[h.sym].nome+'<small>'+h.qtd.toLocaleString('pt-BR',{maximumFractionDigits:ATIVOS[h.sym].dec})+' '+h.sym+' · custo '+brl(h.custo)+'</small><small id="atg'+i+'"></small></div><span style="text-align:right"><b id="atv'+i+'"></b><br><button class="sec mini" onclick="venderAtivo('+i+')">Vender</button></span></div>').join('') : '<p class="msg">Você ainda não tem moedas ou criptomoedas.</p>';
+  $('invHold').innerHTML = I.at.length ? I.at.map((h,i)=>'<div class="row"><div>'+ATIVOS[h.sym].nome+'<small>'+h.qtd.toLocaleString('pt-BR',{maximumFractionDigits:ATIVOS[h.sym].dec})+' '+h.sym+' · custo '+brl(h.custo)+'</small><small id="atg'+i+'"></small></div><span style="text-align:right"><b id="atv'+i+'"></b><br><button class="sec mini" onclick="resgatarLucro(\'at\','+i+')">Resgatar lucro</button> <button class="sec mini" onclick="venderAtivo('+i+')">Vender</button></span></div>').join('') : '<p class="msg">Você ainda não tem moedas ou criptomoedas.</p>';
   const ka=Object.keys(ACOES), sa=$('invAcSel'), av=sa.value;
   if(!sa.options.length) sa.innerHTML = ka.map(k=>'<option value="'+k+'">'+k+' · '+ACOES[k]+'</option>').join(''); if(av) sa.value=av;
   const algumaAc = ka.map(k=>COT.ac[k]).find(Boolean);
   $('invAcStatus').innerHTML = algumaAc ? (mercadoAberto(algumaAc) ? '<b class="pos">Mercado aberto</b> · preços do pregão' : '<b>Mercado fechado</b> · preços do último fechamento') : 'Cotações das ações indisponíveis agora. Conecte-se à internet.';
   $('invAcCot').innerHTML = ka.map(k=>{ const a=COT.ac[k]; return '<div class="row"><div>'+k+'<small>'+ACOES[k]+'</small></div><span style="text-align:right">'+(a?'<b>'+brlx(a.preco,2)+'</b><br><small class="'+cls(a.pct)+'">'+(a.pct>0?'+':'')+pct(a.pct)+' no dia</small>':'<small>indisponível</small>')+'</span></div>'; }).join('');
-  $('invAcHold').innerHTML = invAc().length ? invAc().map((h,i)=>'<div class="row"><div>'+esc(h.sym)+'<small>'+h.qtd+' ação(ões) · custo '+brl(h.custo)+'</small><small id="acg'+i+'"></small></div><span style="text-align:right"><b id="acv'+i+'"></b><br><button class="sec mini" onclick="venderAcao('+i+')">Vender</button></span></div>').join('') : '<p class="msg">Você ainda não tem ações.</p>';
+  $('invAcHold').innerHTML = invAc().length ? invAc().map((h,i)=>'<div class="row"><div>'+esc(h.sym)+'<small>'+h.qtd+' ação(ões) · custo '+brl(h.custo)+'</small><small id="acg'+i+'"></small></div><span style="text-align:right"><b id="acv'+i+'"></b><br><button class="sec mini" onclick="resgatarLucro(\'ac\','+i+')">Resgatar lucro</button> <button class="sec mini" onclick="venderAcao('+i+')">Vender</button></span></div>').join('') : '<p class="msg">Você ainda não tem ações.</p>';
   $('invAcHora').textContent = COT.tsAc ? 'Cotações atualizadas às '+new Date(COT.tsAc).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : 'Aguardando cotações…';
   $('invHora').textContent = COT.ts ? 'Cotações atualizadas às '+new Date(COT.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : 'Aguardando cotações…';
   tickInvest();
@@ -1481,12 +1521,12 @@ setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden) tickInvest(); }, 1
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden && !document.hidden) buscaCotacoes(); }, 30000);
 const valorDigitado = id => Math.round(parseFloat(String($(id).value).replace(',','.'))*100)/100;
 function aplicarRF(){
-  const m=$('invMsgRF'), v=valorDigitado('invVal');
-  if(!(COT.cdi>0)) return m.textContent='Taxa do CDI indisponível. Conecte-se à internet e tente de novo.';
+  const m=$('invMsgRF'), v=valorDigitado('invVal'), k=$('invRFProd').value||'cdb100', P=PRODUTOS_RF[k], t=taxaProd(k);
+  if(!P||t===null) return m.textContent='A taxa desse produto está indisponível. Conecte-se à internet e tente de novo.';
   if(!(v>=1)) return m.textContent='Informe um valor de pelo menos R$ 1,00.';
   if(v>db.saldo) return m.textContent='Saldo insuficiente.';
-  inv().rf.push({id:Date.now(), valor:v, aplic:v, ini:Date.now(), taxa:COT.cdi, pct:100});
-  mov('Aplicação CDB 100% CDI', -v); $('invVal').value=''; m.textContent=''; toast('Aplicação realizada.');
+  inv().rf.push({id:Date.now(), valor:v, aplic:v, ini:Date.now(), taxa:t, prod:k, nome:P.nome});
+  mov('Aplicação '+P.nome, -v); $('invVal').value=''; m.textContent=''; toast('Aplicação realizada.');
 }
 // Resgate automático dos juros a cada 24h: os juros viram saldo na conta e o valor aplicado continua rendendo.
 // Se o app ficar fechado, o resgate acontece ao abrir (juros acumulados desde o último resgate).
@@ -1502,7 +1542,7 @@ function autoResgateJuros(){
     it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); it.ultAuto=agora;
     total+=x; n++;
   });
-  if(total>=0.01){ mov('Resgate automático de juros CDB 100% CDI', total); toast('Resgate automático: '+brl(total)+' em juros caíram na sua conta.'); }
+  if(total>=0.01){ mov('Resgate automático de juros da renda fixa', total); toast('Resgate automático: '+brl(total)+' em juros caíram na sua conta.'); }
 }
 function alternaAutoJuros(){
   const I=inv(); I.auto=!I.auto; if(I.auto) I.autoDesde=Date.now();
@@ -1524,6 +1564,48 @@ function aplicaBonusSemanal(){
   toast('Bônus semanal: '+brl(n*BONUS_SEMANAL)+' caíram na sua conta.');
 }
 setInterval(aplicaBonusSemanal, 60000);
+// ---- Resgate do lucro de moedas, criptomoedas, ouro e ações ----
+// Vende só a parte que corresponde ao lucro e o valor investido continua aplicado. Manual (botão) ou automático a cada 24h.
+function realizaLucro(tipo,h){ // devolve {cash, desc} e já ajusta a posição; null se não houver lucro vendável
+  if(tipo==='at'){
+    const q=COT.q[h.sym]; if(!q||!cotAtual()) return {erro:'cot'};
+    const v=h.qtd*q.bid, lucro=r2(v-h.custo); if(lucro<0.01) return null;
+    h.qtd-=h.qtd*(lucro/v); return {cash:lucro, desc:'Resgate de lucro de '+ATIVOS[h.sym].nome+' ('+h.sym+')'};
+  }
+  const a=COT.ac[h.sym]; if(!a||!cotAcAtual()) return {erro:'cot'};
+  const n=Math.floor((h.qtd*a.preco-h.custo)/a.preco); if(n<1||n>=h.qtd) return null;
+  h.qtd-=n; return {cash:r2(n*a.preco), desc:'Resgate de lucro de '+n+' '+h.sym};
+}
+function resgatarLucro(tipo,i){
+  const h=(tipo==='at'?inv().at:invAc())[i]; if(!h) return;
+  const r=realizaLucro(tipo,JSON.parse(JSON.stringify(h)));
+  if(r&&r.erro){ buscaCotacoes(); return toast('Cotação indisponível ou desatualizada. Tente de novo em instantes.'); }
+  if(!r) return toast(tipo==='ac'?'O lucro ainda é menor que o preço de 1 ação.':'Ainda não há lucro para resgatar.');
+  if(!confirm('Resgatar '+brl(r.cash)+' de lucro? O valor investido continua aplicado.')) return;
+  const r2x=realizaLucro(tipo,h); if(!r2x||r2x.erro) return toast('Cotação mudou. Tente de novo.');
+  mov(r2x.desc, r2x.cash); toast('Lucro de '+brl(r2x.cash)+' caiu na sua conta.');
+}
+let ultBuscaAuto=0;
+function autoLucros(semBusca){
+  if(typeof usuario==='undefined'||!usuario) return;
+  const I=inv(); if(!I.autoAt && !I.autoAc) return;
+  const agora=Date.now(), venceu=(h,desde)=>agora-Math.max(h.ultAuto||0,desde||0)>=MS_DIA;
+  const lAt=I.autoAt?I.at.filter(h=>venceu(h,I.autoAtDesde)):[], lAc=I.autoAc?invAc().filter(h=>venceu(h,I.autoAcDesde)):[];
+  if(!lAt.length&&!lAc.length) return;
+  if(((lAt.length&&!cotAtual())||(lAc.length&&!cotAcAtual())) && !semBusca && agora-ultBuscaAuto>5*60000){ ultBuscaAuto=agora; buscaCotacoes(); }
+  const pAt=cotAtual()?lAt:[], pAc=cotAcAtual()?lAc:[]; // cada grupo só roda com a cotação em dia
+  if(!pAt.length&&!pAc.length) return;
+  let total=0, mudou=false;
+  pAt.concat(pAc).forEach(h=>{ const tipo=pAt.includes(h)?'at':'ac', r=realizaLucro(tipo,h); h.ultAuto=agora; mudou=true; if(r&&!r.erro) total+=r.cash; });
+  if(total>=0.01){ mov('Resgate automático de lucros (investimentos)', total); toast('Resgate automático: '+brl(total)+' em lucros caíram na sua conta.'); }
+  else if(mudou){ salvar(); desenhaInvest(); }
+}
+function alternaAutoLucro(t){
+  const I=inv(), k=t==='at'?'autoAt':'autoAc'; I[k]=!I[k]; if(I[k]) I[k+'Desde']=Date.now();
+  salvar(); desenhaInvest();
+  toast(I[k] ? 'Resgate automático ligado: a cada 24h o lucro cai na conta.' : 'Resgate automático desligado.');
+}
+setInterval(()=>autoLucros(false), 60000);
 let rfSel=-1;
 function fechaRF(){ $('rfMenu').hidden=true; rfSel=-1; }
 function resgatarRF(i){
@@ -1543,13 +1625,13 @@ function resgatarRF(i){
 function fazResgateRF(modo){
   const L=inv().rf, it=L[rfSel]; if(!it) return fechaRF();
   const agora=Date.now(), v=valorRF(it,agora), ap=aplicDe(it); let x, desc;
-  if(modo==='total'){ x=r2(v); L.splice(rfSel,1); desc='Resgate total CDB 100% CDI'; }
+  if(modo==='total'){ x=r2(v); L.splice(rfSel,1); desc='Resgate total '+(it.nome||'CDB 100% do CDI'); }
   else if(modo==='aplicado'){
     x=r2(ap); if(x<0.01 || v-x<0.01) return toast('Nada a resgatar nessa opção.');
-    it.valor=v-x; it.ini=agora; it.aplic=0; desc='Resgate do valor aplicado CDB 100% CDI';
+    it.valor=v-x; it.ini=agora; it.aplic=0; desc='Resgate do valor aplicado '+(it.nome||'CDB 100% do CDI');
   } else {
     x=r2(v-ap); if(x<0.01) return toast('Ainda não há juros para resgatar.');
-    it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); desc='Resgate dos juros CDB 100% CDI';
+    it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); desc='Resgate dos juros '+(it.nome||'CDB 100% do CDI');
   }
   fechaRF(); mov(desc, x); toast('Resgate de '+brl(x)+' concluído.');
 }
