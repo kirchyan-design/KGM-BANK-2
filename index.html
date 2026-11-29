@@ -185,6 +185,10 @@ html[data-tema="vinho"] .tema-btn .lua{display:block}
 .cbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .cbtns button{flex:1 1 45%}
 .cv .sel{position:absolute;top:10px;right:12px;z-index:1;font-size:11px;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:99px}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1;background:transparent;color:var(--mut);border:1px solid var(--line)}
+.seg button.on{background:var(--pix);color:var(--ink);border-color:var(--olive)}
+.cv.cred{background:linear-gradient(135deg,#17120b 0%,#3d3220 55%,#b98b3c 140%)}
 .tema-op{display:flex;gap:10px;margin-top:10px}
 .tema-op button{flex:1}
 .tema-op button.on{background:var(--pix);color:var(--ink);border:1px solid var(--olive)}
@@ -222,6 +226,8 @@ html[data-tema="vinho"] .tema-btn .lua{display:block}
   </section>
 
   <section id="tab-cartao" hidden>
+    <div class="seg"><button id="sgDeb" class="on" onclick="cartaoModo('deb')">Débito</button><button id="sgCred" onclick="cartaoModo('cred')">Crédito</button></div>
+    <div id="painelDeb">
     <div class="card"><h2>Cartão virtual de débito</h2>
       <div id="cartaoBox"></div>
     </div>
@@ -232,6 +238,20 @@ html[data-tema="vinho"] .tema-btn .lua{display:block}
       <p class="msg" id="erroCartao"></p>
     </div>
     <div class="card" id="cartaoHist" hidden><h2>Compras no cartão</h2><div id="cartaoLista"></div></div>
+    </div>
+    <div id="painelCred" hidden>
+      <div class="card"><h2>Cartão de crédito</h2><div id="credBox"></div></div>
+      <div class="card" id="credCompra" hidden><h2>Comprar no crédito</h2>
+        <label for="credDesc">Estabelecimento ou serviço</label><input id="credDesc" maxlength="60" placeholder="Ex.: loja, assinatura, GPU…" autocomplete="off">
+        <label for="credVal">Valor total (R$)</label><input id="credVal" type="number" inputmode="decimal" oninput="previewParcela()">
+        <label for="credN">Parcelas</label><select id="credN" onchange="previewParcela()"></select>
+        <label for="credFreq">Vencimento das parcelas</label><select id="credFreq"><option value="semanal">Semanal (a cada 7 dias)</option><option value="diario">Diário (a cada 1 dia)</option></select>
+        <p class="msg" id="credPrev"></p>
+        <button style="margin-top:8px;width:100%" onclick="comprarCredito()">Comprar no crédito</button>
+        <p class="msg" id="erroCred"></p>
+      </div>
+      <div class="card" id="credParc" hidden><h2>Minhas parcelas</h2><div id="credLista"></div></div>
+    </div>
   </section>
 
   <section id="tab-pix" hidden>
@@ -745,6 +765,7 @@ function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCart
 function salvaLimite(){ const v=Math.round(parseFloat($('cLim').value)*100)/100; db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function desenhaCartao(){
   const box=$('cartaoBox'); if(!box) return;
+  processaAuto(); desenhaCredito();
   const c=db.cartao;
   $('cartaoPagar').hidden=!c; 
   if(!c){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Crie seu cartão virtual de débito e pague online ou em serviços de IA direto do seu saldo.</div><button class="full" style="width:100%" onclick="criaCartao()">Criar cartão virtual</button>'; $('cartaoHist').hidden=true; return; }
@@ -773,6 +794,88 @@ function pagarCartao(){
   if(!confirm('Pagar '+brl(v)+' em '+nome+' no débito?')) return;
   db.saldo-=v; db.mov.unshift({desc:'Compra no débito · '+nome, v:-v, data:hora(), cartao:true, ts:Date.now()});
   salvar(); desenha(); $('cpDesc').value=''; $('cpVal').value=''; toast('Pagamento no débito aprovado.');
+}
+
+// ===== Cartão de crédito (limite de 300 milhões, até 12x, parcelas diárias ou semanais, débito automático) =====
+const LIMITE_CREDITO = 300000000, DIA_MS = 86400000;
+const arred2 = n => Math.round(n*100)/100;
+let credVer=false, procAuto=false, avisouAuto=false;
+const dataHora = t => new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+function cartaoModo(m){
+  $('painelDeb').hidden = m!=='deb'; $('painelCred').hidden = m!=='cred';
+  $('sgDeb').classList.toggle('on', m==='deb'); $('sgCred').classList.toggle('on', m==='cred');
+  if(m==='cred') desenhaCredito();
+}
+function usadoCredito(){ return arred2((db.compras||[]).reduce((t,c)=>t+c.parcelas.filter(p=>!p.paga).reduce((a,p)=>a+p.valor,0),0)); }
+function criaCredito(){ const c=novoCartao(); db.credito={num:c.num,val:c.val,cvv:c.cvv,bloq:false,auto:false}; db.compras=db.compras||[]; credVer=false; salvar(); desenhaCredito(); toast('Cartão de crédito criado.'); }
+function trocaCredito(){ if(!confirm('Gerar um novo cartão de crédito? Número, validade e CVV atuais deixam de valer. Suas parcelas continuam.')) return; const c=novoCartao(), d=db.credito; d.num=c.num; d.val=c.val; d.cvv=c.cvv; credVer=false; salvar(); desenhaCredito(); toast('Novo cartão gerado.'); }
+function verCredito(){ credVer=!credVer; desenhaCredito(); }
+function copiaCredito(){ if(!db.credito) return; navigator.clipboard?.writeText(db.credito.num).then(()=>toast('Número copiado.'),()=>toast('Não foi possível copiar.')); }
+function bloqueiaCredito(){ db.credito.bloq=!db.credito.bloq; salvar(); desenhaCredito(); toast(db.credito.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
+function alternaAuto(){ db.credito.auto=!db.credito.auto; avisouAuto=false; salvar(); desenhaCredito(); toast(db.credito.auto?'Débito automático ativado.':'Débito automático desativado.'); }
+function pagaParcela(c,p,auto){
+  db.saldo=arred2(db.saldo-p.valor); p.paga=true; p.pagoEm=Date.now();
+  db.mov.unshift({desc:'Parcela '+p.k+'/'+c.n+' · '+c.desc+(auto?' (débito automático)':''), v:-p.valor, data:hora(), credito:true});
+}
+function pagarProxima(i){
+  const c=(db.compras||[])[i]; if(!c) return; const p=c.parcelas.find(x=>!x.paga); if(!p) return;
+  if(db.saldo<p.valor) return toast('Saldo insuficiente para pagar a parcela.');
+  pagaParcela(c,p,false); salvar(); desenha(); toast('Parcela paga.');
+}
+function processaAuto(){ // débito automático: paga, da conta, as parcelas que já venceram
+  if(procAuto || !db.credito || !db.credito.auto || !db.compras) return;
+  procAuto=true; const agora=Date.now(), venc=[];
+  db.compras.forEach(c=>c.parcelas.forEach(p=>{ if(!p.paga && p.venc<=agora) venc.push([c,p]); }));
+  venc.sort((a,b)=>a[1].venc-b[1].venc);
+  let n=0, falta=false;
+  for(const [c,p] of venc){ if(db.saldo>=p.valor){ pagaParcela(c,p,true); n++; } else { falta=true; break; } }
+  if(n) salvar();
+  procAuto=false;
+  if(n){ avisouAuto=false; toast(n===1?'Débito automático: 1 parcela paga.':'Débito automático: '+n+' parcelas pagas.'); desenha(); }
+  else if(falta && !avisouAuto){ avisouAuto=true; toast('Débito automático: saldo insuficiente para uma parcela vencida.'); }
+}
+setInterval(processaAuto, 30000);
+function previewParcela(){
+  const v=parseFloat($('credVal').value), n=parseInt($('credN').value)||1;
+  $('credPrev').textContent = v>0 ? n+'x de '+brl(arred2(v/n))+' sem juros' : '';
+}
+function comprarCredito(){
+  const e=$('erroCred'), d=db.credito, nome=($('credDesc').value||'').trim().slice(0,60), v=arred2(parseFloat($('credVal').value)), n=parseInt($('credN').value)||1, freq=$('credFreq').value==='diario'?'diario':'semanal';
+  e.textContent='';
+  if(!d) return e.textContent='Crie o cartão de crédito primeiro.';
+  if(d.bloq) return e.textContent='Cartão bloqueado. Desbloqueie para comprar.';
+  if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
+  if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
+  if(n<1||n>12) return e.textContent='Escolha de 1 a 12 parcelas.';
+  const disp=arred2(LIMITE_CREDITO-usadoCredito());
+  if(v>disp) return e.textContent='Acima do limite disponível ('+brl(disp)+').';
+  if(!confirm('Comprar '+brl(v)+' em '+nome+' em '+n+'x de '+brl(arred2(v/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+')?')) return;
+  const per=freq==='diario'?DIA_MS:7*DIA_MS, base=Math.floor(v/n*100)/100, agora=Date.now(), parcelas=[];
+  for(let k=1;k<=n;k++) parcelas.push({k, valor:k===n?arred2(v-base*(n-1)):base, venc:agora+k*per, paga:false});
+  db.compras=db.compras||[]; db.compras.unshift({id:agora.toString(36), desc:nome, total:v, n, freq, ts:agora, parcelas});
+  salvar(); desenha(); $('credDesc').value=''; $('credVal').value=''; previewParcela(); toast('Compra no crédito aprovada.');
+}
+function desenhaCredito(){
+  const box=$('credBox'); if(!box) return;
+  const sel=$('credN'); if(sel && !sel.options.length){ for(let k=1;k<=12;k++) sel.add(new Option(k+'x'+(k===1?' (à vista no crédito)':' sem juros'),k)); previewParcela(); }
+  const d=db.credito; $('credCompra').hidden=!d;
+  if(!d){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Limite de '+esc(brl(LIMITE_CREDITO))+', com opção de parcelar em até 12x sem juros e pagar as parcelas por dia ou por semana.</div><button class="full" style="width:100%" onclick="criaCredito()">Criar cartão de crédito</button>'; $('credParc').hidden=true; return; }
+  const usado=usadoCredito(), disp=Math.max(0,arred2(LIMITE_CREDITO-usado));
+  box.innerHTML='<div class="cv cred'+(d.bloq?' bloq':'')+'">'+(d.bloq?'<span class="sel">BLOQUEADO</span>':'')+
+    '<div class="t1"><span>KGM BANK</span><small>CRÉDITO · VIRTUAL</small></div><div><div class="chip"></div>'+
+    '<div class="num">'+(credVer?numFmt(d.num):'•••• •••• •••• '+d.num.slice(-4))+'</div></div>'+
+    '<div class="t3"><div><span>Titular</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(credVer?d.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(credVer?d.cvv:'•••')+'</b></div></div></div>'+
+    '<div class="cbtns"><button class="sec" onclick="verCredito()">'+(credVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCredito()">Copiar número</button>'+
+    '<button class="sec" onclick="bloqueiaCredito()">'+(d.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCredito()">Gerar novo cartão</button></div>'+
+    '<p class="msg">Limite total: '+esc(brl(LIMITE_CREDITO))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(brl(disp))+'</p>'+
+    '<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito automático<small>'+(d.auto?'Ativo: as parcelas vencidas saem do seu saldo sozinhas.':'Desligado: você paga cada parcela manualmente.')+'</small></div><button class="sec mini" onclick="alternaAuto()">'+(d.auto?'Desativar':'Ativar')+'</button></div>';
+  const L=db.compras||[]; $('credParc').hidden=!L.length;
+  $('credLista').innerHTML=L.slice(0,15).map((c,i)=>{
+    const pagas=c.parcelas.filter(p=>p.paga).length, prox=c.parcelas.find(p=>!p.paga), venc=prox&&prox.venc<=Date.now();
+    return '<div class="row"><div>'+esc(c.desc)+'<small>'+esc(brl(c.total))+' em '+c.n+'x · '+(c.freq==='diario'?'diárias':'semanais')+' · '+pagas+'/'+c.n+' pagas</small>'+
+      (prox?'<small>Próxima: '+esc(brl(prox.valor))+' em '+esc(dataHora(prox.venc))+(venc?' · <b style="display:inline;color:var(--red)">vencida</b>':'')+'</small>':'<small>Quitada</small>')+'</div>'+
+      (prox?'<button class="sec mini" onclick="pagarProxima('+i+')">Pagar parcela</button>':'')+'</div>';
+  }).join('');
 }
 
 // ===== Comprovante do Pix (tela + PDF, sem bibliotecas externas) =====
