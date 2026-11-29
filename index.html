@@ -200,6 +200,9 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
 .emp-intro{font-size:13px;color:var(--mut);margin:0 0 2px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .g2>div{min-width:0}
+.emp-saldo-lbl{font-size:13px;color:var(--mut)}
+.emp-saldo{font-size:34px;font-weight:700;letter-spacing:-1px;margin:2px 0 6px;overflow-wrap:anywhere}
+.emp-conta h3{margin:16px 0 0;font-size:14px;color:var(--olive2)}
 .emp-ficha{display:flex;align-items:center;gap:14px;margin-bottom:8px}
 .emp-ficha .avatar{width:56px;height:56px;flex:none;font-size:22px}
 .emp-ficha b{display:block;font-size:18px;overflow-wrap:anywhere;line-height:1.2}
@@ -209,8 +212,6 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
 .emp-res .row span{color:var(--mut);font-size:13px;flex:none;padding-top:1px}
 .emp-res .row b{flex:1;min-width:0;text-align:right;font-size:14px;white-space:normal;overflow-wrap:anywhere}
 .emp-obs{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
-.emp-chaves{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-.emp-chaves small{color:var(--mut);font-size:12px;width:100%}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -359,9 +360,19 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
   </section>
 
   <section id="tab-empresa" hidden>
+    <div class="card emp-conta" id="empContaBox" hidden>
+      <div class="emp-saldo-lbl">Saldo da empresa</div>
+      <div class="emp-saldo" id="empSaldo"></div>
+      <p class="msg" style="margin-top:0">Separado do seu saldo pessoal (<span id="empSaldoPes"></span>). Clientes KGM pagam na chave Pix da empresa e o valor cai aqui.</p>
+      <h3>Transferir entre contas</h3>
+      <label for="empTransfVal">Valor (R$)</label><input id="empTransfVal" type="number" inputmode="decimal" step="any" placeholder="0,00">
+      <button class="full2" onclick="empMover('pessoal')">Enviar para minha conta pessoal</button>
+      <button class="sec full2" onclick="empMover('empresa')">Trazer da minha conta pessoal</button>
+      <p class="msg" id="erroEmpT"></p>
+    </div>
     <div class="card emp-res" id="empResumo" hidden></div>
     <div class="card"><h2>Dados da empresa</h2>
-      <p class="emp-intro">Cadastre uma vez e envie os dados de pagamento aos clientes com um toque.</p>
+      <p class="emp-intro">Salve os dados para ativar a conta da empresa, o saldo e as chaves Pix.</p>
       <label for="empNome">Nome da empresa</label><input id="empNome" maxlength="60" autocomplete="organization" placeholder="Ex.: Padaria Estrela">
       <label for="empRazao">Razão social (opcional)</label><input id="empRazao" maxlength="80" autocomplete="off" placeholder="Ex.: Estrela Alimentos LTDA">
       <label for="empCnpj">CNPJ (opcional)</label><input id="empCnpj" maxlength="18" autocomplete="off" autocapitalize="characters" placeholder="00.000.000/0000-00" oninput="this.value=fmtCnpj(this.value)">
@@ -369,30 +380,20 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
         <div><label for="empEmail">E-mail (opcional)</label><input id="empEmail" type="email" inputmode="email" maxlength="80" autocomplete="off" autocapitalize="none" placeholder="contato@empresa.com"></div>
         <div><label for="empTel">Celular (opcional)</label><input id="empTel" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="(81) 90000-0000" oninput="this.value=fmtTel(this.value)"></div>
       </div>
+      <label for="empObs">Instruções para o cliente (opcional)</label>
+      <textarea id="empObs" maxlength="240" placeholder="Ex.: Envie o comprovante pelo WhatsApp."></textarea>
+      <button class="full2" onclick="salvaEmpresa()">Salvar dados da empresa</button>
+      <p class="msg" id="erroEmp"></p>
     </div>
-    <div class="card"><h2>Receber por Pix</h2>
-      <label for="empPixTipo">Tipo da chave</label>
-      <select id="empPixTipo" onchange="empPixTipoMuda()"><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="tel">Celular</option><option value="cpf">CPF</option><option value="rand">Chave aleatória</option></select>
-      <label for="empPixChave">Chave Pix</label><input id="empPixChave" maxlength="60" autocomplete="off" autocapitalize="none" oninput="empPixInput()">
-      <div class="emp-chaves" id="empChaves" hidden></div>
-      <label for="empPixNome">Nome do recebedor (opcional)</label><input id="empPixNome" maxlength="60" autocomplete="off" placeholder="Se vazio, usa o nome da empresa">
+    <div class="card" id="empChavesCard" hidden><h2>Chaves Pix da empresa</h2>
+      <div id="empChavesLista"></div>
+      <label for="empTipo">Cadastrar nova chave</label>
+      <select id="empTipo" onchange="empTipoMuda()"><option value="email">E-mail</option><option value="rand">Chave aleatória</option></select>
+      <input id="empChaveVal" placeholder="Digite a chave" style="margin-top:8px" autocomplete="off" autocapitalize="none" inputmode="email">
+      <button class="full2" onclick="cadastrarChaveEmp()">Cadastrar chave</button>
+      <p class="msg" id="erroEmpChave"></p>
     </div>
-    <div class="card"><h2>Receber por transferência</h2>
-      <label for="empBanco">Banco</label><input id="empBanco" list="empBancos" maxlength="40" autocomplete="off" placeholder="Ex.: Nubank">
-      <datalist id="empBancos"><option value="KGM Bank"><option value="Banco do Brasil"><option value="Bradesco"><option value="C6 Bank"><option value="Caixa"><option value="Inter"><option value="Itaú"><option value="Mercado Pago"><option value="Nubank"><option value="PagBank"><option value="Santander"></datalist>
-      <div class="g2">
-        <div><label for="empAgencia">Agência</label><input id="empAgencia" maxlength="8" inputmode="text" autocomplete="off" placeholder="0000" oninput="this.value=this.value.replace(/[^0-9xX-]/g,'')"></div>
-        <div><label for="empConta">Conta</label><input id="empConta" maxlength="14" inputmode="text" autocomplete="off" placeholder="00000-0" oninput="this.value=this.value.replace(/[^0-9xX-]/g,'')"></div>
-      </div>
-      <label for="empContaTipo">Tipo da conta</label>
-      <select id="empContaTipo"><option value="Conta corrente">Conta corrente</option><option value="Conta de pagamento">Conta de pagamento</option><option value="Poupança">Poupança</option></select>
-      <label for="empTitular">Titular (opcional)</label><input id="empTitular" maxlength="80" autocomplete="off" placeholder="Se vazio, usa a razão social ou o nome da empresa">
-    </div>
-    <div class="card"><h2>Instruções para o cliente</h2>
-      <textarea id="empObs" maxlength="240" placeholder="Ex.: Envie o comprovante pelo WhatsApp. Pagamento em até 2 dias úteis."></textarea>
-    </div>
-    <button class="full2" onclick="salvaEmpresa()">Salvar dados da empresa</button>
-    <p class="msg" id="erroEmp"></p>
+    <div class="card" id="empMovCard" hidden><h2>Movimentações da empresa</h2><div id="empExtrato"></div></div>
     <button class="sec full2" id="empLimpa" onclick="limpaEmpresa()" hidden>Apagar dados da empresa</button>
   </section>
 </main>
@@ -685,7 +686,7 @@ function normaliza(tipo,v){
 function cadastrarChave(){
   const tipo=$('tipo').value, v=normaliza(tipo,$('valorChave').value);
   if(!v) return $('erroChave').textContent='Chave inválida. Confira o '+TIPOS[tipo].toLowerCase()+' digitado.';
-  if(db.chaves.some(c=>c.valor===v)) return $('erroChave').textContent='Essa chave já está cadastrada.';
+  if(db.chaves.some(c=>c.valor===v) || empConta().chaves.some(c=>c.valor===v)) return $('erroChave').textContent='Essa chave já está cadastrada.';
   if(db.chaves.length>=5) return $('erroChave').textContent='Limite de 5 chaves atingido.';
   db.chaves.push({tipo,valor:v}); salvar(); publicaChave(tipo,v); desenha(); $('erroChave').textContent=''; $('valorChave').value=''; toast('Chave cadastrada.');
 }
@@ -760,7 +761,8 @@ function publicaChavesDaConta(){
   if(db.foto) publicaPerfil();
   const em=(usuario.email||'').toLowerCase();
   if(em) fs.collection('chaves').doc(em).set({uid:usuario.uid, email:em, tipo:'email'}).catch(()=>{}); // o e-mail da conta já funciona como chave
-  db.chaves.forEach(c=>publicaChave(c.tipo,c.valor)); // republica as chaves que já existiam neste aparelho
+  db.chaves.forEach(c=>publicaChave(c.tipo,c.valor));
+  empConta().chaves.forEach(k=>fs.collection('chaves').doc(k.valor).set({uid:usuario.uid, email:em, tipo:k.tipo, conta:'empresa'}).catch(()=>{})); // republica as chaves que já existiam neste aparelho
 }
 function escutaPix(){
   if(cancelaPix){ cancelaPix(); cancelaPix=null; }
@@ -778,7 +780,10 @@ async function recebePix(ref){
       dados=d.data(); tx.update(ref,{recebido:true});
     });
     if(dados){ const comp={id:ref.id, tipo:'recebido', valor:Number(dados.valor), motivo:dados.motivo||'', ts:(dados.criado&&dados.criado.toMillis)?dados.criado.toMillis():Date.now(), de_nome:dados.de_nome?'@'+dados.de_nome:'', de_email:dados.de_email||'', para_nome:(usuario&&usuario.displayName)?'@'+usuario.displayName:'', para_email:(usuario&&usuario.email)||'', para_chave:dados.para_chave||''};
-      mov('Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), Number(dados.valor), dados.motivo||'', comp); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+      const quem='Pix recebido de '+(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta'));
+      const paraEmp = dados.para_conta==='empresa' || empConta().chaves.some(k=>k.valor===dados.para_chave);
+      if(paraEmp){ comp.para_nome=(db.empresa&&db.empresa.nome)||'Conta da empresa'; movEmp(quem, Number(dados.valor), dados.motivo||'', comp); toast('Sua empresa recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+      else { mov(quem, Number(dados.valor), dados.motivo||'', comp); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); } }
   }catch(e){}
 }
 async function enviarPix(){
@@ -797,7 +802,7 @@ async function enviarPix(){
     if(alvo.uid===usuario.uid){ e.textContent='Você não pode enviar Pix para a sua própria chave.'; return; }
     const ct=(db.contatos||[]).find(c=>c.chave===dest);
     if(!confirm('Enviar '+brl(v)+' para '+(ct?ct.nome+' ('+dest+')':dest)+(motivo?'\nMotivo: '+motivo:'')+'?')){ e.textContent=''; return; }
-    const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, criado:firebase.firestore.FieldValue.serverTimestamp()});
+    const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), criado:firebase.firestore.FieldValue.serverTimestamp()});
     const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:ct?ct.nome:'', para_chave:dest};
     mov('Pix enviado para '+(ct?ct.nome:dest), -v, motivo, comp); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.'); abreComprovante(0);
   }catch(err){
@@ -953,8 +958,8 @@ const logoSrc = () => { const el=document.querySelector('header.top>img'); retur
 { const l=$('lLogo'), src=logoSrc(); if(l && src) l.src=src; } // logo da tela de login = mesmo logo do app (já embutido, aparece mesmo offline)
 function fechaComp(){ $('compMenu').hidden=true; }
 let compSel=null;
-function abreComprovante(i){
-  const m=db.mov[i]; if(!m||!m.comp) return;
+function abreComprovante(i,emp){
+  const m=(emp?empConta().mov:db.mov)[i]; if(!m||!m.comp) return;
   compSel=m.comp; const c=m.comp;
   let h='<img class="lg" alt="KGM Bank" src="'+esc(logoSrc())+'"><div class="ttl">KGM Bank · Comprovante de Pix</div><div class="vl">'+esc(brl(c.valor))+'</div>';
   compCampos(c).forEach(r=>{ h += r.h ? '<h3>'+esc(r.h)+'</h3>' : '<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; });
@@ -1452,18 +1457,15 @@ const nomeOk = n => /^[A-Za-z0-9._-]{3,20}$/.test(n);
 const emailOk = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
 // ===== Aba Empresa =====
-// Os dados ficam em db.empresa: seguem junto com o resto da conta (aparelho e, nas contas da lista SINCRONIZA, a nuvem).
-const TIPOS_EMP = {cnpj:'CNPJ',cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
-const EMP_IDS = {nome:'empNome',razao:'empRazao',cnpj:'empCnpj',email:'empEmail',tel:'empTel',pixTipo:'empPixTipo',pixChave:'empPixChave',pixNome:'empPixNome',banco:'empBanco',agencia:'empAgencia',conta:'empConta',contaTipo:'empContaTipo',titular:'empTitular',obs:'empObs'};
+// db.empresa = cadastro (nome, CNPJ, contato). db.emp = a conta da empresa: saldo, extrato e chaves Pix, separados da conta pessoal.
+// Tudo segue junto com o resto da conta (aparelho e, nas contas da lista SINCRONIZA, a nuvem).
+const TIPOS_EMP = {email:'E-mail',rand:'Chave aleatória'};
+const EMP_IDS = {nome:'empNome',razao:'empRazao',cnpj:'empCnpj',email:'empEmail',tel:'empTel',obs:'empObs'};
+const empConta = () => { if(!db.emp) db.emp={saldo:0,mov:[],chaves:[]}; if(!db.emp.mov) db.emp.mov=[]; if(!db.emp.chaves) db.emp.chaves=[]; if(typeof db.emp.saldo!=='number') db.emp.saldo=0; return db.emp; };
 const alfaNum = s => String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
 function fmtCnpj(v){ // aceita letras: o novo CNPJ (a partir de 07/2026) pode ser alfanumérico
   const n=alfaNum(v).slice(0,14); let o=n.slice(0,2);
   if(n.length>2) o+='.'+n.slice(2,5); if(n.length>5) o+='.'+n.slice(5,8); if(n.length>8) o+='/'+n.slice(8,12); if(n.length>12) o+='-'+n.slice(12);
-  return o;
-}
-function fmtCpf(v){
-  const n=soNum(v).slice(0,11); let o=n.slice(0,3);
-  if(n.length>3) o+='.'+n.slice(3,6); if(n.length>6) o+='.'+n.slice(6,9); if(n.length>9) o+='-'+n.slice(9);
   return o;
 }
 function fmtTel(v){
@@ -1481,88 +1483,57 @@ function cnpjValido(v){
   const d1=dv(n.slice(0,12)), d2=dv(n.slice(0,12)+d1);
   return n.slice(12)===''+d1+d2;
 }
-function cpfValido(v){
-  const n=soNum(v); if(n.length!==11 || /^(\d)\1{10}$/.test(n)) return false;
-  const dv=len=>{ let t=0; for(let i=0;i<len;i++) t+=(+n[i])*(len+1-i); const r=(t*10)%11; return r===10?0:r; };
-  return dv(9)===+n[9] && dv(10)===+n[10];
-}
-function empChaveNorm(tipo,v){ // devolve a chave padronizada, '' se vazia ou null se inválida
-  v=String(v||'').trim(); if(!v) return '';
-  if(tipo==='cnpj') return cnpjValido(v) ? alfaNum(v) : null;
-  if(tipo==='cpf') return cpfValido(v) ? soNum(v) : null;
-  if(tipo==='tel'){ let n=soNum(v); if(n.length>11 && n.startsWith('55')) n=n.slice(2); return (n.length===10||n.length===11) ? '+55'+n : null; }
-  if(tipo==='email') return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v.toLowerCase() : null;
-  return /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(v) ? v.toLowerCase() : null;
-}
-function empChaveVer(tipo,v){ // como a chave aparece na tela
-  if(tipo==='cnpj') return fmtCnpj(v); if(tipo==='cpf') return fmtCpf(v); if(tipo==='tel') return fmtTel(v); return v;
-}
-function empPixTipoMuda(manter){
-  const t=$('empPixTipo').value, i=$('empPixChave');
-  i.placeholder = {cnpj:'00.000.000/0000-00',cpf:'000.000.000-00',email:'financeiro@empresa.com',tel:'(81) 90000-0000',rand:'00000000-0000-0000-0000-000000000000'}[t];
-  i.inputMode = (t==='cpf'||t==='tel') ? 'numeric' : t==='email' ? 'email' : 'text';
-  if(manter!==true) i.value='';
-}
-function empPixInput(){
-  const t=$('empPixTipo').value, i=$('empPixChave');
-  if(t==='cnpj') i.value=fmtCnpj(i.value); else if(t==='cpf') i.value=fmtCpf(i.value); else if(t==='tel') i.value=fmtTel(i.value);
-}
-function empUsaChave(k){
-  const c=db.chaves[k]; if(!c) return;
-  $('empPixTipo').value = TIPOS_EMP[c.tipo] ? c.tipo : 'email'; empPixTipoMuda(); $('empPixChave').value=empChaveVer(c.tipo,c.valor);
+function empTipoMuda(){
+  const t=$('empTipo').value, i=$('empChaveVal');
+  i.disabled = t==='rand'; i.value=''; i.placeholder = t==='rand' ? 'Será gerada automaticamente' : 'financeiro@empresa.com';
 }
 function desenhaEmpresa(forca){
   const tab=$('tab-empresa'); if(!tab) return;
   const d=db.empresa||{};
   const ae=document.activeElement, editando = !tab.hidden && ae && tab.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName);
   if(forca===true || !editando){ // não sobrescreve o que a pessoa está digitando (ex.: chegada de dados da nuvem)
-    for(const k in EMP_IDS) $(EMP_IDS[k]).value = k==='pixChave' ? empChaveVer(d.pixTipo||'cnpj', d.pixChave||'') : (d[k]||'');
-    if(!d.pixTipo) $('empPixTipo').value='cnpj';
-    if(!d.contaTipo) $('empContaTipo').value='Conta corrente';
-    empPixTipoMuda(true);
+    for(const k in EMP_IDS) $(EMP_IDS[k]).value = d[k]||'';
+    empTipoMuda();
   }
-  const ch=$('empChaves'), chs=(db.chaves||[]).map((c,k)=>[c,k]);
-  ch.hidden=!chs.length;
-  ch.innerHTML = chs.length ? '<small>Usar uma chave da minha conta</small>'+chs.map(([c,k])=>`<button class="sec mini" onclick="empUsaChave(${k})">${esc(TIPOS_EMP[c.tipo]||c.tipo)}</button>`).join('') : '';
-  $('empLimpa').hidden=!d.nome;
+  desenhaEmpPainel();
+}
+function desenhaEmpPainel(){ // tudo menos o formulário de cadastro (pode ser chamado enquanto a pessoa digita)
+  const d=db.empresa||{}, c=empConta(), tem=!!d.nome;
+  ['empContaBox','empChavesCard','empMovCard'].forEach(id=>$(id).hidden=!tem);
+  $('empLimpa').hidden=!tem;
+  $('empSaldo').textContent=brl(c.saldo); $('empSaldoPes').textContent=brl(db.saldo);
+  $('empChavesLista').innerHTML = c.chaves.length
+    ? c.chaves.map((k,i)=>`<div class="row"><div>${esc(TIPOS_EMP[k.tipo]||k.tipo)}<small>${esc(k.valor)}</small></div><span><button class="sec mini" onclick="empCopiaChave(${i})">Copiar</button> <button class="sec mini" onclick="empRemoveChave(${i})">Excluir</button></span></div>`).join('')
+    : '<p class="msg" style="margin:0 0 6px">Nenhuma chave ainda. Cadastre uma para receber de clientes KGM.</p>';
+  $('empExtrato').innerHTML = c.mov.length
+    ? c.mov.slice(0,100).map((m,i)=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${esc(m.data)}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i},true)">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('')
+    : '<p class="msg">Nenhuma movimentação ainda.</p>';
   desenhaEmpResumo();
 }
 function empLinhas(rows){ return rows.filter(r=>r[1]).map(r=>`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join(''); }
 function desenhaEmpResumo(){
-  const box=$('empResumo'), d=db.empresa||{};
+  const box=$('empResumo'), d=db.empresa||{}, ch=empConta().chaves;
   if(!d.nome){ box.hidden=true; box.innerHTML=''; return; }
-  const recebedor=d.pixNome||d.nome, titular=d.titular||d.razao||d.nome;
   const contato=empLinhas([['Razão social',d.razao],['E-mail',d.email],['Celular',d.tel]]);
-  const pix=d.pixChave ? empLinhas([['Tipo',TIPOS_EMP[d.pixTipo]],['Chave',empChaveVer(d.pixTipo,d.pixChave)],['Recebedor',recebedor]]) : '';
-  const tr=(d.banco||d.agencia||d.conta) ? empLinhas([['Banco',d.banco],['Agência',d.agencia],['Conta',d.conta],['Tipo de conta',d.contaTipo],['Titular',titular]]) : '';
+  const pix=ch.length ? empLinhas(ch.map(k=>[TIPOS_EMP[k.tipo]||k.tipo,k.valor])) : '';
   box.innerHTML =
     `<div class="emp-ficha"><div class="avatar">${esc(d.nome.trim().charAt(0).toUpperCase())}</div><div><b>${esc(d.nome)}</b>${d.cnpj?`<small>CNPJ ${esc(d.cnpj)}</small>`:''}</div></div>`
     + (contato?`<div>${contato}</div>`:'')
-    + (pix?`<h3>Pix</h3><div>${pix}</div>`:'')
-    + (tr?`<h3>Transferência</h3><div>${tr}</div>`:'')
-    + (!pix&&!tr?'<p class="msg">Cadastre a chave Pix ou os dados bancários abaixo para poder enviar aos clientes.</p>':'')
+    + (pix?`<h3>Pix (KGM Bank)</h3><div>${pix}</div>`:'<p class="msg">Cadastre uma chave Pix abaixo para receber de clientes KGM.</p>')
     + (d.obs?`<div class="emp-obs">${esc(d.obs)}</div>`:'')
-    + `<div class="cbtns">${(pix||tr)?'<button style="flex-basis:100%" onclick="empCopia()">Copiar dados para pagamento</button>':''}`
-    + (pix?'<button class="sec" onclick="empCopiaChave()">Copiar chave Pix</button>':'')
-    + (navigator.share&&(pix||tr)?'<button class="sec" onclick="empCompartilha()">Compartilhar</button>':'')
-    + '</div>';
+    + (pix?`<div class="cbtns"><button style="flex-basis:100%" onclick="empCopia()">Copiar dados para pagamento</button>${navigator.share?'<button class="sec" style="flex-basis:100%" onclick="empCompartilha()">Compartilhar</button>':''}</div>`:'');
   box.hidden=false;
 }
 function empTexto(){
-  const d=db.empresa||{}; if(!d.nome) return '';
+  const d=db.empresa||{}, ch=empConta().chaves; if(!d.nome) return '';
   const L=[d.nome]; if(d.cnpj) L.push('CNPJ: '+d.cnpj); if(d.razao) L.push('Razão social: '+d.razao);
-  if(d.pixChave){ L.push('','Pagar por Pix','Chave ('+TIPOS_EMP[d.pixTipo]+'): '+d.pixChave,'Recebedor: '+(d.pixNome||d.nome)); }
-  if(d.banco||d.agencia||d.conta){
-    L.push('','Pagar por transferência');
-    if(d.banco) L.push('Banco: '+d.banco); if(d.agencia) L.push('Agência: '+d.agencia);
-    if(d.conta) L.push('Conta: '+d.conta+(d.contaTipo?' ('+d.contaTipo.toLowerCase()+')':'')); L.push('Titular: '+(d.titular||d.razao||d.nome));
-  }
+  if(ch.length){ L.push('','Pagar por Pix no KGM Bank'); ch.forEach(k=>L.push('Chave ('+(TIPOS_EMP[k.tipo]||k.tipo)+'): '+k.valor)); L.push('Recebedor: '+d.nome); }
   if(d.obs) L.push('',d.obs);
   return L.join('\n');
 }
 function empCopia(){ navigator.clipboard?.writeText(empTexto()).then(()=>toast('Dados copiados.'),()=>toast('Não foi possível copiar.')); }
-function empCopiaChave(){ const d=db.empresa||{}; if(!d.pixChave) return; navigator.clipboard?.writeText(d.pixChave).then(()=>toast('Chave Pix copiada.'),()=>toast('Não foi possível copiar.')); }
 function empCompartilha(){ const d=db.empresa||{}; if(navigator.share) navigator.share({title:d.nome,text:empTexto()}).catch(()=>{}); }
+function empCopiaChave(i){ const k=empConta().chaves[i]; if(k) navigator.clipboard?.writeText(k.valor).then(()=>toast('Chave copiada.'),()=>toast('Não foi possível copiar.')); }
 function salvaEmpresa(){
   const e=$('erroEmp'); e.textContent='';
   const falha=(msg,id)=>{ e.textContent=msg; $(id).focus(); };
@@ -1571,18 +1542,57 @@ function salvaEmpresa(){
   if(d.cnpj && !cnpjValido(d.cnpj)) return falha('CNPJ inválido. Confira os 14 caracteres.','empCnpj');
   if(d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return falha('E-mail inválido.','empEmail');
   if(d.tel){ const n=soNum(d.tel); if(n.length<10||n.length>11) return falha('Celular inválido. Use DDD + número.','empTel'); }
-  if(d.pixChave){
-    const n=empChaveNorm(d.pixTipo,d.pixChave);
-    if(n===null) return falha(d.pixTipo==='rand' ? 'Chave aleatória inválida. Cole os 32 caracteres, no formato 8-4-4-4-12.' : 'Chave Pix inválida. Confira o '+TIPOS_EMP[d.pixTipo].toLowerCase()+' digitado.','empPixChave');
-    d.pixChave=n;
-  }
   if(d.cnpj) d.cnpj=fmtCnpj(d.cnpj);
   if(d.tel) d.tel=fmtTel(d.tel);
-  db.empresa=d; salvar(); desenhaEmpresa(true); toast('Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
+  const nova=!(db.empresa&&db.empresa.nome);
+  db.empresa=d; empConta(); salvar(); desenhaEmpresa(true); toast(nova?'Empresa cadastrada. Agora cadastre uma chave Pix.':'Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
 }
 function limpaEmpresa(){
-  if(!confirm('Apagar todos os dados da empresa?')) return;
-  delete db.empresa; salvar(); desenhaEmpresa(true); toast('Dados da empresa apagados.');
+  const c=empConta();
+  if(c.saldo>0){ alert('A conta da empresa ainda tem '+brl(c.saldo)+'. Transfira o saldo para a sua conta pessoal antes de apagar os dados.'); return; }
+  if(!confirm('Apagar os dados da empresa, as chaves Pix e as movimentações?')) return;
+  c.chaves.forEach(k=>{ if(fs&&usuario) fs.collection('chaves').doc(k.valor).delete().catch(()=>{}); });
+  delete db.empresa; delete db.emp; salvar(); desenhaEmpresa(true); toast('Dados da empresa apagados.');
+}
+async function cadastrarChaveEmp(){
+  const e=$('erroEmpChave'); e.textContent='';
+  const c=empConta(), tipo=$('empTipo').value;
+  if(!(db.empresa&&db.empresa.nome)) return e.textContent='Salve os dados da empresa antes de cadastrar uma chave.';
+  if(!fs||!usuario) return e.textContent='Entre na sua conta para cadastrar chaves.';
+  if(c.chaves.length>=5) return e.textContent='Limite de 5 chaves da empresa atingido.';
+  const v = tipo==='rand' ? crypto.randomUUID() : String($('empChaveVal').value||'').trim().toLowerCase();
+  if(tipo==='email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return e.textContent='E-mail inválido. Confira o e-mail digitado.';
+  if(c.chaves.some(k=>k.valor===v) || db.chaves.some(k=>k.valor===v) || v===(usuario.email||'').toLowerCase()) return e.textContent='Essa chave já está em uso na sua conta pessoal ou na empresa.';
+  try{
+    const ref=fs.collection('chaves').doc(v), k=await ref.get();
+    if(k.exists) return e.textContent='Essa chave já está em uso.';
+    await ref.set({uid:usuario.uid, email:(usuario.email||'').toLowerCase(), tipo, conta:'empresa'});
+  }catch(err){ return e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : 'Não foi possível cadastrar agora. Confira a internet e tente de novo.'; }
+  c.chaves.push({tipo,valor:v}); salvar(); $('empChaveVal').value=''; desenhaEmpPainel(); toast('Chave cadastrada.');
+}
+function empRemoveChave(i){
+  const c=empConta(), k=c.chaves[i]; if(!k || !confirm('Excluir esta chave Pix da empresa?')) return;
+  c.chaves.splice(i,1); salvar(); if(fs&&usuario) fs.collection('chaves').doc(k.valor).delete().catch(()=>{}); desenhaEmpPainel();
+}
+function empMover(dir){
+  const e=$('erroEmpT'); e.textContent='';
+  const v=Math.round(parseFloat($('empTransfVal').value)*100)/100, c=empConta(), h=hora();
+  if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
+  if(dir==='pessoal'){
+    if(v>c.saldo) return e.textContent='Saldo da empresa insuficiente.';
+    if(!confirm('Enviar '+brl(v)+' da conta da empresa para a sua conta pessoal?')) return;
+    c.saldo=Math.round((c.saldo-v)*100)/100; c.mov.unshift({desc:'Transferência para a conta pessoal',v:-v,data:h});
+    db.saldo+=v; db.mov.unshift({desc:'Transferência da conta da empresa',v:v,data:h});
+  } else {
+    if(v>db.saldo) return e.textContent='Saldo pessoal insuficiente.';
+    if(!confirm('Trazer '+brl(v)+' da sua conta pessoal para a conta da empresa?')) return;
+    db.saldo-=v; db.mov.unshift({desc:'Transferência para a conta da empresa',v:-v,data:h});
+    c.saldo=Math.round((c.saldo+v)*100)/100; c.mov.unshift({desc:'Transferência da conta pessoal',v:v,data:h});
+  }
+  $('empTransfVal').value=''; salvar(); desenha(); toast('Transferência feita.');
+}
+function movEmp(desc,v,motivo,comp){ // lançamento na conta da empresa (não mexe no saldo pessoal)
+  const c=empConta(); c.saldo=Math.round((c.saldo+v)*100)/100; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; c.mov.unshift(m); salvar(); desenha();
 }
 
 // ===== Sincronização entre aparelhos (só para as contas da lista) =====
