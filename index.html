@@ -534,14 +534,14 @@ function aplicaCreditos(){
   let mudou = false;
   CREDITOS.forEach(c=>{
     if(((c.email && c.email.toLowerCase()===email) || (c.nome && c.nome.toLowerCase()===nome)) && !db.creditos.includes(c.id)){
-      db.saldo += c.valor; db.mov.unshift({desc:c.desc, v:c.valor, data:hora()}); db.creditos.push(c.id); mudou = true;
+      db.saldo += c.valor; db.mov.unshift({id:'cred:'+c.id, ts:Date.now(), desc:c.desc, v:c.valor, data:hora()}); db.creditos.push(c.id); mudou = true;
     }
   });
   db.ajustes = db.ajustes || [];
   AJUSTES.forEach(a=>{
     if(((a.email && a.email.toLowerCase()===email) || (a.nome && a.nome.toLowerCase()===nome)) && !db.ajustes.includes(a.id)){
       const dif = a.saldo - db.saldo; db.saldo = a.saldo;
-      if(dif!==0) db.mov.unshift({desc:a.desc, v:dif, data:hora()});
+      if(dif!==0) db.mov.unshift({id:'ajuste:'+a.id, ts:Date.now(), desc:a.desc, v:dif, data:hora()});
       db.ajustes.push(a.id); mudou = true;
     }
   });
@@ -549,7 +549,7 @@ function aplicaCreditos(){
   SALDOS_DEFINIDOS.forEach(c=>{
     if(((c.email && c.email.toLowerCase()===email) || (c.nome && c.nome.toLowerCase()===nome)) && !db.creditos.includes(c.id)){
       const dif = c.valor - db.saldo;
-      db.saldo = c.valor; if(dif!==0) db.mov.unshift({desc:c.desc, v:dif, data:hora()}); db.creditos.push(c.id); mudou = true;
+      db.saldo = c.valor; if(dif!==0) db.mov.unshift({id:'cred:'+c.id, ts:Date.now(), desc:c.desc, v:dif, data:hora()}); db.creditos.push(c.id); mudou = true;
     }
   });
   if(mudou) salvar();
@@ -717,7 +717,8 @@ async function addContato(){
     e.textContent='Não foi possível salvar o contato. Tente de novo.';
   }finally{ addCtOcupado=false; }
 }
-function mov(desc,v,motivo,comp){ db.saldo+=v; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); }
+const novoIdMov = () => 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); }
 
 function ajustaTipo(){
   const t=$('tipo').value, i=$('valorChave');
@@ -1533,6 +1534,7 @@ function aplicarRF(){
 function autoResgateJuros(){
   if(typeof usuario==='undefined' || !usuario) return;
   const I=inv(); if(!I.auto) return;
+  if(sincAtiva() && !sincPronto) return; // espera a sincronização (evita resgatar em dois aparelhos ao mesmo tempo)
   const agora=Date.now(); let total=0, n=0;
   I.rf.forEach(it=>{
     const base=Math.max(it.ultAuto||0, it.id||0, I.autoDesde||0);
@@ -1556,12 +1558,17 @@ setInterval(autoResgateJuros, 60000);
 const BONUS_SEMANAL = 50000000;
 function aplicaBonusSemanal(){
   if(typeof usuario==='undefined' || !usuario || !usuario.metadata) return;
+  if(sincAtiva() && !sincPronto) return; // espera a sincronização para não pagar a mesma semana em dois aparelhos
   const criado=Date.parse(usuario.metadata.creationTime||''); if(!criado) return;
   const semanas=Math.floor((Date.now()-criado)/(7*DIA_MS)); db.bonusSem=db.bonusSem||0;
-  const n=semanas-db.bonusSem; if(n<1) return;
-  db.bonusSem=semanas;
-  mov('Bônus semanal KGM Bank'+(n>1?' ('+n+' semanas)':''), n*BONUS_SEMANAL);
-  toast('Bônus semanal: '+brl(n*BONUS_SEMANAL)+' caíram na sua conta.');
+  if(semanas<=db.bonusSem) return;
+  const de=db.bonusSem+1, ate=Math.min(semanas, db.bonusSem+500); let n=0;
+  for(let k=de;k<=ate;k++){ // um lançamento por semana, com id fixo: se dois aparelhos pagarem a mesma semana, ela só conta uma vez
+    if(db.mov.some(m=>m.id==='bonus:'+k)) continue;
+    db.saldo+=BONUS_SEMANAL; db.mov.unshift({id:'bonus:'+k, ts:Date.now(), desc:'Bônus semanal KGM Bank (semana '+k+')', v:BONUS_SEMANAL, data:hora()}); n++;
+  }
+  db.bonusSem=ate; salvar(); desenha();
+  if(n) toast('Bônus semanal: '+brl(n*BONUS_SEMANAL)+' caíram na sua conta.');
 }
 setInterval(aplicaBonusSemanal, 60000);
 // ---- Resgate do lucro de moedas, criptomoedas, ouro e ações ----
@@ -1589,6 +1596,7 @@ let ultBuscaAuto=0;
 function autoLucros(semBusca){
   if(typeof usuario==='undefined'||!usuario) return;
   const I=inv(); if(!I.autoAt && !I.autoAc) return;
+  if(sincAtiva() && !sincPronto) return;
   const agora=Date.now(), venceu=(h,desde)=>agora-Math.max(h.ultAuto||0,desde||0)>=MS_DIA;
   const lAt=I.autoAt?I.at.filter(h=>venceu(h,I.autoAtDesde)):[], lAc=I.autoAc?invAc().filter(h=>venceu(h,I.autoAcDesde)):[];
   if(!lAt.length&&!lAc.length) return;
@@ -1785,7 +1793,7 @@ function aplicaCreditoEmpresa(){
   const c=empConta(); c.creditos=c.creditos||[]; let mudou=false;
   EMPRESAS_LIBERADAS.forEach(x=>{
     if(x.credito>0 && x.id && empMatch(x) && !c.creditos.includes(x.id)){
-      c.saldo=Math.round((c.saldo+x.credito)*100)/100; c.mov.unshift({desc:x.desc||'Crédito KGM Bank',v:x.credito,data:hora()}); c.creditos.push(x.id); mudou=true;
+      c.saldo=Math.round((c.saldo+x.credito)*100)/100; c.mov.unshift({id:'cred:'+x.id, ts:Date.now(), desc:x.desc||'Crédito KGM Bank',v:x.credito,data:hora()}); c.creditos.push(x.id); mudou=true;
     }
   });
   if(mudou) salvar();
@@ -1977,7 +1985,7 @@ function empMover(dir){
   $('empTransfVal').value=''; salvar(); desenha(); toast('Transferência feita.');
 }
 function movEmp(desc,v,motivo,comp){ // lançamento na conta da empresa (não mexe no saldo pessoal)
-  const c=empConta(); c.saldo=Math.round((c.saldo+v)*100)/100; const m={desc,v,data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; c.mov.unshift(m); salvar(); desenha();
+  const c=empConta(); c.saldo=Math.round((c.saldo+v)*100)/100; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; c.mov.unshift(m); salvar(); desenha();
 }
 
 // ===== Sincronização entre aparelhos (só para as contas da lista) =====
@@ -2000,15 +2008,56 @@ function copiaNuvem(){ // db sem a foto original (pesada); se ainda ficar grande
   if(j.length>900000 && d.contatos){ d.contatos.forEach(c=>{ delete c.foto; }); j=JSON.stringify(d); }
   return j;
 }
+// ---- Junção de extratos: nunca perde lançamentos quando dois aparelhos mexem na conta ao mesmo tempo ----
+// Cada lançamento tem identidade (id; os antigos usam data+descrição+valor; créditos automáticos usam o id do crédito).
+// Na junção, entram na lista todos os lançamentos que só um dos lados tinha e o saldo recebe a soma deles.
+function dataMovMs(m){ if(m.ts) return m.ts; const x=/(\d{2})\/(\d{2})\/(\d{2,4})[ ,]+(\d{2}):(\d{2})/.exec(m.data||''); return x ? new Date((+x[3]<100?2000+ +x[3]:+x[3]), +x[2]-1, +x[1], +x[4], +x[5]).getTime() : 0; }
+function chaveMov(m){
+  if(m.id) return m.id;
+  const c=CREDITOS.find(c=>c.desc===m.desc && c.valor===m.v); if(c) return 'cred:'+c.id;
+  const e=EMPRESAS_LIBERADAS.find(x=>x.id && x.credito>0 && (x.desc||'Crédito KGM Bank')===m.desc && x.credito===m.v); if(e) return 'cred:'+e.id;
+  if(/^Bônus semanal KGM Bank/.test(m.desc||'')) return 'bl|'+m.v; // bônus antigo: o mesmo valor nos dois lados conta uma vez
+  return 'l|'+(m.ts||m.data||'')+'|'+(m.desc||'')+'|'+m.v;
+}
+function chavesMov(arr){ const c={}; return arr.map(m=>{ const k=chaveMov(m); c[k]=(c[k]||0)+1; return k+'#'+c[k]; }); }
+const somaSaldo = (a,b) => { const x=(a||0)+(b||0); return Math.abs(x)<1e12 ? Math.round(x*100)/100 : x; };
+function mesclaMov(base, outro){
+  base=base||[]; outro=outro||[]; const tem=new Set(chavesMov(base)), ko=chavesMov(outro), extras=[]; let delta=0;
+  outro.forEach((m,i)=>{ if(!tem.has(ko[i])){ extras.push(m); delta+=m.v||0; } });
+  let mov=base.concat(extras);
+  if(extras.length) mov=mov.map((m,i)=>[m,i]).sort((a,b)=>(dataMovMs(b[0])-dataMovMs(a[0]))||(a[1]-b[1])).map(x=>x[0]);
+  return {mov, delta};
+}
+const uniaoLista = (a,b) => Array.from(new Set((a||[]).concat(b||[])));
+const uniaoPor = (a,b,campo) => { a=(a||[]).slice(); (b||[]).forEach(x=>{ if(!a.some(y=>y[campo]===x[campo])) a.push(x); }); return a; };
+function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outro contribui com lançamentos, listas e créditos já aplicados
+  const r=base, m=mesclaMov(r.mov,outro.mov); r.mov=m.mov; r.saldo=somaSaldo(r.saldo,m.delta);
+  if(outro.emp){ r.emp=r.emp||{saldo:0,mov:[],chaves:[]}; const e=mesclaMov(r.emp.mov,outro.emp.mov); r.emp.mov=e.mov; r.emp.saldo=somaSaldo(r.emp.saldo,e.delta); r.emp.creditos=uniaoLista(r.emp.creditos,outro.emp.creditos); r.emp.chaves=uniaoPor(r.emp.chaves,outro.emp.chaves,'valor'); }
+  r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
+  r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
+  r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0);
+  return r;
+}
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
 async function enviaNuvem(){
   if(!fsSync || !uidSync) return;
   const j=copiaNuvem(), f=fsSync, uid=uidSync; // monta o texto agora, antes de qualquer espera
   if(j.length>950000){ if(!avisouGrande){ avisouGrande=true; toast('Os dados ficaram grandes demais para sincronizar.'); } return; }
   try{
-    const ref=f.collection('dados').doc(uid); let nv=0;
-    await f.runTransaction(async tx=>{ const cur=await tx.get(ref); nv=(cur.exists?(cur.data().v||0):0)+1; tx.set(ref,{json:j, v:nv, aparelho:ID_APARELHO, atualizado:Date.now()}); });
-    if(usuario && usuario.uid===uid){ aplicandoNuvem=true; db.syncV=nv; salvar(); aplicandoNuvem=false; }
+    const ref=f.collection('dados').doc(uid); let nv=0, saida=j, mesclou=false;
+    await f.runTransaction(async tx=>{
+      const cur=await tx.get(ref); const cd=cur.exists?cur.data():null; nv=(cd?(cd.v||0):0)+1; saida=j; mesclou=false;
+      if(cd && (cd.v||0)>(db.syncV||0) && cd.aparelho!==ID_APARELHO){ // outro aparelho gravou antes: junta em vez de apagar o que ele fez
+        try{ saida=JSON.stringify(mesclaDb(JSON.parse(j), JSON.parse(cd.json))); mesclou=true; }catch(e){ saida=j; }
+      }
+      if(saida.length>990000) saida=j;
+      tx.set(ref,{json:saida, v:nv, aparelho:ID_APARELHO, atualizado:Date.now()});
+    });
+    if(usuario && usuario.uid===uid){
+      if(mesclou) aplicaNuvem({json:saida, v:nv}); // este aparelho passa a mostrar a junção
+      else { aplicandoNuvem=true; db.syncV=nv; salvar(); aplicandoNuvem=false; }
+    }
   }catch(e){ aplicandoNuvem=false; }
 }
 function cancelaSync(envia){
@@ -2032,13 +2081,17 @@ function iniciaSync(){
     if(!snap.exists){ sincPronto=true; if(pontosDb(db)>0 || (db.syncV||0)>0) enviaNuvem(); return; } // primeira vez da conta na nuvem: sobe os dados deste aparelho
     const r=snap.data(), meu=db.syncV||0;
     if(r.aparelho===ID_APARELHO){ db.syncV=Math.max(meu, r.v||0); sincPronto=true; return; } // escrita nossa
-    if(meu===0){ // primeira ligação deste aparelho com dados que já existem na nuvem: vence o que tiver mais movimento
+    if(meu===0){ // primeira ligação deste aparelho com dados que já existem na nuvem: JUNTA os dois (extratos somados, sem repetir)
       let n=null; try{ n=JSON.parse(r.json); }catch(e){}
-      if(n && pontosDb(db)>pontosDb(n)){ guardaCopia('nuvem',r.json); sincPronto=true; enviaNuvem(); }
-      else { if(pontosDb(db)>0) guardaCopia('local',JSON.stringify(db)); aplicaNuvem(r); sincPronto=true; }
+      if(!n){ aplicaNuvem(r); sincPronto=true; return; }
+      if(pontosDb(db)>0) guardaCopia('local',JSON.stringify(db));
+      guardaCopia('nuvem',r.json);
+      const local=JSON.parse(JSON.stringify(db)), baseLocal=pontosDb(local)>pontosDb(n);
+      const m = baseLocal ? mesclaDb(local,n) : mesclaDb(n,local); // quem tem mais movimento manda nos demais campos
+      aplicaNuvem({json:JSON.stringify(m), v:r.v}); sincPronto=true; enviaNuvem();
       return;
     }
-    if((r.v||0)>meu) aplicaNuvem(r);   // outro aparelho tem dados mais novos: atualiza este
+    if((r.v||0)>meu){ if(tSync){ clearTimeout(tSync); tSync=null; enviaNuvem(); } else aplicaNuvem(r); } // outro aparelho tem dados mais novos: atualiza este (se há alteração daqui ainda não enviada, junta)
     else if((r.v||0)<meu) enviaNuvem(); // a nuvem ficou para trás: envia os daqui
     sincPronto=true;
   }, ()=>{});
