@@ -303,6 +303,13 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
       <button class="sec full2" onclick="abreFoto()">Alterar foto</button>
       <button class="sec full2" onclick="defineNome()">Alterar nome de usuário</button>
     </div>
+    <div class="card"><h2>E-mail da conta</h2>
+      <div class="msg" style="margin-top:0">Troque só o e-mail de login. Seu @, saldo, extrato, cartões e chaves continuam os mesmos.</div>
+      <label for="novoEmail">Novo e-mail</label><input id="novoEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="novoemail@exemplo.com">
+      <label for="senhaEmail">Senha atual</label><input id="senhaEmail" type="password" autocomplete="current-password" placeholder="Para confirmar que é você">
+      <button class="full2" id="btnEmail" onclick="mudarEmail()">Alterar e-mail</button>
+      <p class="msg" id="erroEmail"></p>
+    </div>
     <div class="card">
       <h2>Minhas chaves Pix</h2>
       <div id="chaves"></div>
@@ -773,6 +780,14 @@ function publicaChavesDaConta(){
   if(db.foto) publicaPerfil();
   const em=(usuario.email||'').toLowerCase();
   if(em) fs.collection('chaves').doc(em).set({uid:usuario.uid, email:em, tipo:'email'}).catch(()=>{}); // o e-mail da conta já funciona como chave
+  const pend=db.emailPend; // e-mail trocado: apaga a chave do e-mail antigo (os @ e as chaves já são regravados com o novo e-mail)
+  if(pend && em===pend.para){
+    if(pend.de && pend.de!==em && !db.chaves.some(c=>c.valor===pend.de) && !empConta().chaves.some(k=>k.valor===pend.de)){
+      const refAnt=fs.collection('chaves').doc(pend.de);
+      refAnt.get().then(d=>{ if(d.exists && d.data().uid===usuario.uid) return refAnt.delete(); }).catch(()=>{});
+    }
+    delete db.emailPend; salvar(); toast('E-mail da conta atualizado para '+em+'.');
+  }
   db.chaves.forEach(c=>publicaChave(c.tipo,c.valor));
   empConta().chaves.forEach(k=>fs.collection('chaves').doc(k.valor).set({uid:usuario.uid, email:em, tipo:k.tipo, conta:'empresa'}).catch(()=>{})); // republica as chaves que já existiam neste aparelho
 }
@@ -1771,6 +1786,38 @@ function iniciaApp(user){
   publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros(); iniciaSync();
 }
 function mostraConta(){ atualizaPerfil(); }
+// ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
+// 1) confirma a senha; 2) o Firebase manda um link para o NOVO e-mail; 3) ao clicar no link o e-mail de login muda.
+// No próximo login (com o novo e-mail e a mesma senha) o diretório de chaves é atualizado e a chave do e-mail antigo é apagada.
+async function mudarEmail(){
+  const e=$('erroEmail'), bt=$('btnEmail'); e.textContent='';
+  if(!usuario||!fs) return e.textContent='Entre na sua conta primeiro.';
+  const novo=($('novoEmail').value||'').trim().toLowerCase(), senha=$('senhaEmail').value||'', atual=(usuario.email||'').toLowerCase();
+  if(!emailOk(novo)) return e.textContent='Digite um e-mail válido.';
+  if(novo===atual) return e.textContent='Esse já é o e-mail da sua conta.';
+  if(!senha) return e.textContent='Digite sua senha atual.';
+  const listas=[SINCRONIZA.includes(atual), DONO_MULTI.includes(atual), atual===SYNC_ORIGEM].some(Boolean);
+  if(!confirm('Trocar o e-mail de '+atual+' para '+novo+'?\nVamos enviar um link de confirmação para o novo e-mail. Seus dados e seu @ não mudam.'+(listas?'\n\nAtenção: o e-mail atual está em listas do app (sincronização/duas contas). Depois de trocar, inclua o novo e-mail nessas listas no index.html.':''))) return;
+  bt.disabled=true; e.textContent='Verificando…';
+  try{
+    await usuario.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(atual,senha));
+    const k=await fs.collection('chaves').doc(novo).get();
+    if(k.exists && k.data().uid!==usuario.uid){ e.textContent='Esse e-mail já está em uso por outra conta do KGM Bank.'; return; }
+    await usuario.verifyBeforeUpdateEmail(novo);
+    db.emailPend={de:atual, para:novo}; salvar();
+    $('senhaEmail').value=''; $('novoEmail').value='';
+    e.textContent='Enviamos um link para '+novo+'. Abra o e-mail e toque no link para confirmar (veja também o spam). Depois, entre com o novo e-mail e a mesma senha. Até confirmar, continua valendo o e-mail atual.';
+    toast('Link de confirmação enviado.');
+  }catch(err){
+    const c=(err&&err.code)||'';
+    e.textContent = /wrong-password|invalid-credential|invalid-login/.test(c) ? 'Senha incorreta.'
+      : c==='auth/email-already-in-use' ? 'Esse e-mail já está em uso por outra conta.'
+      : c==='auth/invalid-email'||c==='auth/invalid-new-email' ? 'E-mail inválido.'
+      : c==='auth/too-many-requests' ? 'Muitas tentativas. Aguarde um pouco e tente de novo.'
+      : c==='auth/requires-recent-login' ? 'Saia da conta, entre de novo e tente outra vez.'
+      : 'Não foi possível trocar o e-mail agora. Confira a internet e tente de novo.';
+  }finally{ bt.disabled=false; }
+}
 async function defineNome(){
   if(!usuario) return;
   const n=(prompt('Escolha seu nome de usuário (3 a 20 caracteres: letras, números, ponto, _ ou -):', usuario.displayName||'')||'').trim();
