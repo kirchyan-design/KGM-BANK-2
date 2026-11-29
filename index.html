@@ -1643,7 +1643,8 @@ const EMP_IDS = {nome:'empNome',razao:'empRazao',cnpj:'empCnpj',email:'empEmail'
 // 'credito' + 'id' (opcional): soma esse valor ao saldo da empresa uma única vez (para dar outro crédito, use um id novo).
 const EMPRESAS_LIBERADAS = [
   {empresa:'KALYX', credito:1000000000, id:'empresa-kalyx-2026-11-29', desc:'Crédito KGM Bank'},
-  {empresa:'ImperialAirways', credito:1000000000, id:'empresa-imperialairways-2026-11-29', desc:'Crédito KGM Bank'}
+  {empresa:'ImperialAirways', credito:1000000000, id:'empresa-imperialairways-2026-11-29', desc:'Crédito KGM Bank'},
+  {empresa:'blackstarmotors', credito:1000000000, id:'empresa-blackstarmotors-2026-11-29', desc:'Crédito KGM Bank'}
 ];
 function empMatch(x){
   const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase(), emp=((db.empresa&&db.empresa.nome)||'').trim().replace(/^@+/,'').toLowerCase();
