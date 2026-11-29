@@ -886,6 +886,17 @@ function pagarProxima(i){
   if(db.saldo<p.valor) return toast('Saldo insuficiente para pagar a parcela.');
   pagaParcela(c,p,false); salvar(); desenha(); toast('Parcela paga.');
 }
+function quitarTudo(){ // paga de uma vez todas as parcelas em aberto, do saldo da conta
+  const total=usadoCredito(); if(!(total>0)) return toast('Não há débito no cartão de crédito.');
+  if(db.saldo<total) return toast('Saldo insuficiente para quitar. Faltam '+brl(arred2(total-db.saldo))+'.');
+  const abertas=(db.compras||[]).reduce((t,c)=>t+c.parcelas.filter(p=>!p.paga).length,0);
+  if(!confirm('Quitar o débito total de '+brl(total)+' ('+abertas+(abertas===1?' parcela':' parcelas')+') com o seu saldo?')) return;
+  const agora=Date.now();
+  (db.compras||[]).forEach(c=>c.parcelas.forEach(p=>{ if(!p.paga){ p.paga=true; p.pagoEm=agora; } }));
+  db.saldo=arred2(db.saldo-total);
+  db.mov.unshift({desc:'Quitação do cartão de crédito · '+abertas+(abertas===1?' parcela':' parcelas'), v:-total, data:hora(), credito:true});
+  salvar(); desenha(); toast('Débito quitado: '+brl(total)+'.');
+}
 function processaAuto(){ // débito automático: paga, da conta, as parcelas que já venceram
   if(procAuto || !db.credito || !db.credito.auto || !db.compras) return;
   procAuto=true; const agora=Date.now(), venc=[];
@@ -932,6 +943,7 @@ function desenhaCredito(){
     '<div class="cbtns"><button class="sec" onclick="verCredito()">'+(credVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCredito()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCredito()">'+(d.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCredito()">Gerar novo cartão</button></div>'+
     '<p class="msg">Limite total: '+esc(brl(LIMITE_CREDITO))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(brl(disp))+'</p>'+
+    (usado>0?'<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito total<small>'+esc(brl(usado))+' em aberto</small></div><button class="mini" onclick="quitarTudo()">Quitar tudo</button></div>':'')+
     '<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito automático<small>'+(d.auto?'Ativo: as parcelas vencidas saem do seu saldo sozinhas.':'Desligado: você paga cada parcela manualmente.')+'</small></div><button class="sec mini" onclick="alternaAuto()">'+(d.auto?'Desativar':'Ativar')+'</button></div>';
   const L=db.compras||[]; $('credParc').hidden=!L.length;
   $('credLista').innerHTML=L.slice(0,15).map((c,i)=>{
