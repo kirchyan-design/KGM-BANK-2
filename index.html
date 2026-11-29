@@ -658,7 +658,7 @@ function usarContato(i){
   const c=(db.contatos||[])[i]; if(!c) return;
   fechaMenuLat(); aba('pix'); $('dest').value=c.chave; window.scrollTo(0,0); $('val').focus();
 }
-function removeContato(i){ const c=db.contatos[i]; if(c && confirm('Excluir o contato '+c.nome+'?')){ db.contatos.splice(i,1); salvar(); desenha(); sincContatos(); } }
+function removeContato(i){ const c=db.contatos[i]; if(c && confirm('Excluir o contato '+c.nome+'?')){ if(ehKgm()){ db.contatosRemovidos=db.contatosRemovidos||[]; db.contatosRemovidos.push(c.chave); } db.contatos.splice(i,1); salvar(); desenha(); sincContatos(); } }
 function fotoContato(inp){
   const f=inp.files && inp.files[0]; inp.value=''; if(!f) return;
   const img=new Image(), url=URL.createObjectURL(f);
@@ -755,7 +755,28 @@ function publicaPerfil(){
   im.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=128; c.getContext('2d').drawImage(im,0,0,128,128); up(c.toDataURL('image/jpeg',0.8)); };
   im.src=db.foto;
 }
-function cancelaContatos(){ unsubCt.forEach(f=>f()); unsubCt=[]; }
+function cancelaContatos(){ unsubCt.forEach(f=>f()); unsubCt=[]; if(unsubKgm){ unsubKgm(); unsubKgm=null; } }
+// ---- Conta @KGM: todo usuário cadastrado entra sozinho na lista de contatos dela ----
+// Usa o diretório de @ (coleção 'chaves', tipo 'usuario'): quem já tem conta entra na primeira abertura e quem se cadastra depois
+// entra na hora, enquanto a conta @KGM estiver aberta (ou na próxima vez que abrir). Contatos que o @KGM excluir não voltam.
+const KGM_USUARIO = 'kgm';
+let unsubKgm = null;
+const ehKgm = () => !!(usuario && (usuario.displayName||'').trim().toLowerCase()===KGM_USUARIO);
+function iniciaContatosKgm(){
+  if(unsubKgm){ unsubKgm(); unsubKgm=null; }
+  if(!fs||!usuario||!ehKgm()) return;
+  const meuUid=usuario.uid;
+  unsubKgm=fs.collection('chaves').where('tipo','==','usuario').onSnapshot(snap=>{
+    if(!usuario||usuario.uid!==meuUid||!ehKgm()) return;
+    db.contatos=db.contatos||[]; const fora=db.contatosRemovidos||[]; let mudou=false;
+    snap.forEach(d=>{
+      const x=d.data(), chave=d.id;
+      if(chave.charAt(0)!=='@'||x.uid===meuUid||fora.includes(chave)||db.contatos.some(c=>c.chave===chave)) return;
+      db.contatos.push({nome:chave,chave,foto:'',uid:x.uid||''}); mudou=true;
+    });
+    if(mudou){ db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')); salvar(); desenhaContatos(); sincContatos(); }
+  },()=>{});
+}
 async function sincContatos(){
   const tok=++tokCt; cancelaContatos();
   if(!fs||!usuario) return;
@@ -766,7 +787,7 @@ async function sincContatos(){
   }
   if(tok!==tokCt) return;
   if(mudou){ l.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')); salvar(); desenhaContatos(); }
-  l.forEach(c=>{ if(!c.uid) return;
+  l.slice(0,100).forEach(c=>{ if(!c.uid) return;
     unsubCt.push(fs.collection('perfis').doc(c.uid).onSnapshot(d=>{ perfisCt[c.uid]=d.exists?(d.data().foto||''):''; desenhaContatos(); }, ()=>{}));
   });
 }
@@ -1834,7 +1855,7 @@ function aplicaNuvem(r){
   if(db.foto && db.foto===n.foto){ if(db.fotoBase) n.fotoBase=db.fotoBase; if(db.fotoAj) n.fotoAj=db.fotoAj; }
   (n.contatos||[]).forEach(c=>{ if(!c.foto){ const l=(db.contatos||[]).find(x=>x.chave===c.chave); if(l && l.foto) c.foto=l.foto; } });
   aplicandoNuvem=true; db=n; db.syncV=r.v; salvar(); aplicandoNuvem=false;
-  desenha(); mostraConta(); sincContatos();
+  desenha(); mostraConta(); sincContatos(); iniciaContatosKgm();
 }
 function iniciaSync(){
   cancelaSync(false); uidSync=null; fsSync=null;
@@ -1864,7 +1885,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros(); aplicaBonusSemanal(); iniciaSync();
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); aplicaBonusSemanal(); iniciaSync();
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
