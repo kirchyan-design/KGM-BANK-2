@@ -1438,6 +1438,20 @@ function alternaAutoJuros(){
   toast(I.auto ? 'Resgate automático ligado: a cada 24h os juros caem na conta.' : 'Resgate automático desligado.');
 }
 setInterval(autoResgateJuros, 60000);
+// ---- Bônus semanal: a cada 7 dias completos desde o cadastro, a conta pessoal ganha R$ 50.000.000,00 ----
+// A data de cadastro vem do Firebase (usuario.metadata.creationTime). db.bonusSem guarda quantas semanas já foram pagas,
+// então cada semana cai uma única vez; se o app ficou fechado, as semanas atrasadas caem juntas na próxima abertura.
+const BONUS_SEMANAL = 50000000;
+function aplicaBonusSemanal(){
+  if(typeof usuario==='undefined' || !usuario || !usuario.metadata) return;
+  const criado=Date.parse(usuario.metadata.creationTime||''); if(!criado) return;
+  const semanas=Math.floor((Date.now()-criado)/(7*DIA_MS)); db.bonusSem=db.bonusSem||0;
+  const n=semanas-db.bonusSem; if(n<1) return;
+  db.bonusSem=semanas;
+  mov('Bônus semanal KGM Bank'+(n>1?' ('+n+' semanas)':''), n*BONUS_SEMANAL);
+  toast('Bônus semanal: '+brl(n*BONUS_SEMANAL)+' caíram na sua conta.');
+}
+setInterval(aplicaBonusSemanal, 60000);
 let rfSel=-1;
 function fechaRF(){ $('rfMenu').hidden=true; rfSel=-1; }
 function resgatarRF(i){
@@ -1839,7 +1853,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros(); iniciaSync();
+  publicaChavesDaConta(); escutaPix(); sincContatos(); desenhaContas(); autoResgateJuros(); aplicaBonusSemanal(); iniciaSync();
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
