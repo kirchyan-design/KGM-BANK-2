@@ -718,7 +718,7 @@ async function addContato(){
   }finally{ addCtOcupado=false; }
 }
 const novoIdMov = () => 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); }
+function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); verificaSaldoAuto(); }
 
 function ajustaTipo(){
   const t=$('tipo').value, i=$('valorChave');
@@ -1571,6 +1571,35 @@ function aplicaBonusSemanal(){
   if(n) toast('Bônus semanal: '+brl(n*BONUS_SEMANAL)+' caíram na sua conta.');
 }
 setInterval(aplicaBonusSemanal, 60000);
+// ---- Depósito de boas-vindas e recarga automática do saldo pessoal ----
+// Contas criadas a partir de BOAS_VINDAS_DESDE ganham R$ 800 milhões uma única vez (flag db.boasVindas + id fixo 'boasvindas' no extrato).
+// Sempre que o saldo pessoal ficar abaixo de RECARGA_MIN, ele é recarregado até RECARGA_ALVO (cada recarga tem id numerado: o mesmo
+// disparo visto por dois aparelhos conta uma vez). Só roda depois da sincronização.
+const BOAS_VINDAS = 800000000, RECARGA_MIN = 200000000, RECARGA_ALVO = 800000000, BOAS_VINDAS_DESDE = Date.parse('2026-11-30T00:00:00-03:00'),
+  REGRA_FIM = Date.parse('2026-11-30T20:00:00-03:00'); // as duas regras (boas-vindas e recarga) terminam em 30/11/2026 às 20h (Brasília)
+let ocupadoSaldoAuto = false;
+function verificaSaldoAuto(){
+  if(typeof usuario==='undefined' || !usuario || ocupadoSaldoAuto) return;
+  if(Date.now()>=REGRA_FIM) return; // regra encerrada: sem novas boas-vindas nem recargas
+  if(sincAtiva() && !sincPronto) return;
+  ocupadoSaldoAuto = true;
+  try{
+    let mudou=false, msg='';
+    const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
+    if(criado>=BOAS_VINDAS_DESDE && !db.boasVindas){
+      db.boasVindas=true; mudou=true;
+      if(!db.mov.some(m=>m.id==='boasvindas')){ db.saldo=somaSaldo(db.saldo,BOAS_VINDAS); db.mov.unshift({id:'boasvindas', ts:Date.now(), desc:'Depósito de boas-vindas KGM Bank', v:BOAS_VINDAS, data:hora()}); msg='Boas-vindas! '+brl(BOAS_VINDAS)+' caíram na sua conta.'; }
+    }
+    if(db.saldo<RECARGA_MIN){
+      const n=(db.recargaN||0)+1, v=Math.round((RECARGA_ALVO-db.saldo)*100)/100;
+      db.recargaN=n; db.saldo=RECARGA_ALVO; mudou=true;
+      db.mov.unshift({id:'recarga:'+n, ts:Date.now(), desc:'Recarga automática KGM Bank', v, data:hora()});
+      msg='Recarga automática: seu saldo voltou para '+brl(RECARGA_ALVO)+'.';
+    }
+    if(mudou){ salvar(); desenha(); if(msg) toast(msg); }
+  } finally { ocupadoSaldoAuto=false; }
+}
+setInterval(verificaSaldoAuto, 2000);
 // ---- Resgate do lucro de moedas, criptomoedas, ouro e ações ----
 // Vende só a parte que corresponde ao lucro e o valor investido continua aplicado. Manual (botão) ou automático a cada 24h.
 function realizaLucro(tipo,h){ // devolve {cash, desc} e já ajusta a posição; null se não houver lucro vendável
@@ -2036,7 +2065,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
