@@ -388,6 +388,13 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <button style="margin-top:12px;width:100%" onclick="enviarPix()">Enviar Pix</button>
       <p class="msg" id="erroPix"></p>
     </div>
+    <div class="card" id="cardReceberPix">
+      <h2>Receber Pix</h2>
+      <p class="msg" style="margin-top:0">Gere uma chave aleatória e passe para quem vai te pagar. O valor cai no seu saldo.</p>
+      <div id="chavesPix"></div>
+      <button style="margin-top:12px;width:100%" onclick="gerarChaveRapida()">Gerar chave Pix</button>
+      <p class="msg" id="erroGerar"></p>
+    </div>
   </section>
   <section id="tab-config" hidden>
     <div class="card"><h2>Aparência</h2>
@@ -736,6 +743,7 @@ function desenha(){
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
   desenhaExtrato(); desenhaRecentes(); desenhaSino();
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
+  { const cp=$('chavesPix'); if(cp) cp.innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves. Toque em "Gerar chave Pix".</p>'; }
 }
 const SVG_PESSOA='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 function abreFoto(){ if(db.fotoBase) $('fotoMenu').hidden=false; else $('fotoIn').click(); }
@@ -964,6 +972,13 @@ function cadastrarChave(){
   if(db.chaves.some(c=>c.valor===v) || empConta().chaves.some(c=>c.valor===v)) return $('erroChave').textContent='Essa chave já está cadastrada.';
   if(db.chaves.length>=5) return $('erroChave').textContent='Limite de 5 chaves atingido.';
   db.chaves.push({tipo,valor:v}); salvar(); publicaChave(tipo,v); desenha(); $('erroChave').textContent=''; $('valorChave').value=''; toast('Chave cadastrada.');
+}
+function gerarChaveRapida(){
+  const e=$('erroGerar'); e.textContent='';
+  if(!usuario) return e.textContent='Entre na sua conta para gerar uma chave.';
+  if(db.chaves.length>=5) return e.textContent='Limite de 5 chaves atingido. Exclua uma para gerar outra.';
+  const v=crypto.randomUUID();
+  db.chaves.push({tipo:'rand',valor:v}); salvar(); publicaChave('rand',v); desenha(); toast('Chave Pix gerada.');
 }
 function removerChave(i){ if(confirm('Excluir esta chave Pix?')){ const c=db.chaves[i]; db.chaves.splice(i,1); salvar(); despublicaChave(c); desenha(); } }
 function copiar(i){ navigator.clipboard?.writeText(db.chaves[i].valor).then(()=>toast('Chave copiada.'),()=>toast('Não foi possível copiar.')); }
