@@ -194,6 +194,10 @@ html[data-tema] .tema-btn .lua{display:block}
 .cv .t3 span{opacity:.8;font-size:10px;letter-spacing:.1em}
 .cbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .cbtns button{flex:1 1 45%}
+.cvimg-w{position:relative}
+.cvimg{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5))}
+.cvimg-w .sel{position:absolute;top:8%;left:50%;transform:translateX(-50%);z-index:1;font-size:12px;font-weight:800;letter-spacing:.14em;background:rgba(0,0,0,.6);color:#fff;padding:4px 12px;border-radius:99px}
+.cbtns .baixa{flex:1 1 100%}
 .cv .sel{position:absolute;top:10px;right:12px;z-index:1;font-size:11px;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:99px}
 .seg{display:flex;gap:8px;margin-bottom:12px}
 .cv.corp{background:linear-gradient(135deg,#0b0b0b 0%,#1d1d1d 55%,#9a7424 135%);border:1px solid rgba(243,217,139,.35)}
@@ -1352,9 +1356,91 @@ function novoCartao(){
 }
 const numFmt = n => n.replace(/(\d{4})(?=\d)/g,'$1 ');
 function nomeTitular(){ return ((usuario&&(usuario.displayName||(usuario.email||'').split('@')[0]))||'CLIENTE KGM').toUpperCase().slice(0,26); }
+// ===== Modelo visual do cartão (imagem cartao-kgm.png + dados do cliente desenhados em canvas) =====
+// A mesma função desenha o cartão na tela e o PNG que o cliente baixa, então os dois ficam sempre iguais.
+const CARTAO_TIPOS = {
+  deb:  {rot:'DÉBITO',      nome:'débito',      ver:()=>cartaoVer, dado:()=>db.cartao},
+  cred: {rot:'CRÉDITO',     nome:'crédito',     ver:()=>credVer,  dado:()=>db.credito},
+  corp: {rot:'CORPORATIVO', nome:'corporativo', ver:()=>corpVer,  dado:()=>db.corp}
+};
+let _modeloCartao=null;
+function carregaModeloCartao(){
+  if(_modeloCartao) return _modeloCartao;
+  _modeloCartao=new Promise((ok,erro)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>{ _modeloCartao=null; erro(new Error('não foi possível carregar o modelo do cartão')); }; i.src='cartao-kgm.png'; });
+  return _modeloCartao;
+}
+function desenhaCartaoCanvas(cv, img, d){ // d: {num, val, cvv, nome, rot, mostra, bloq}
+  const W=1586, H=992; cv.width=W; cv.height=H;
+  const x=cv.getContext('2d'), FONTE='"Inter","Helvetica Neue",Arial,sans-serif';
+  // cantos arredondados do cartão (fora fica transparente)
+  const R=78, I=3; x.beginPath(); x.moveTo(I+R,I); x.arcTo(W-I,I,W-I,H-I,R); x.arcTo(W-I,H-I,I,H-I,R); x.arcTo(I,H-I,I,I,R); x.arcTo(I,I,W-I,I,R); x.closePath(); x.save(); x.clip();
+  x.drawImage(img,0,0,W,H); x.restore();
+  const ouro=(y,h)=>{ const g=x.createLinearGradient(0,y-h,0,y+h*.15); g.addColorStop(0,'#FFF4C6'); g.addColorStop(.5,'#F3CF6A'); g.addColorStop(1,'#C99A2E'); return g; };
+  // escreve letra por letra com espaçamento fixo (dígitos de mesma largura, como num cartão gravado)
+  const glifos=(txt,px,y,esp,peso,x0,alinha)=>{
+    x.font=peso+' '+px+'px '+FONTE; const w0=x.measureText('0').width;
+    const larg=ch=>(/\d|•/.test(ch)?w0:x.measureText(ch).width);
+    let tot=0; for(const ch of txt) tot+=(ch===' '?px*.55:larg(ch)+esp); tot-=esp;
+    let cx = alinha==='c' ? x0-tot/2 : x0;
+    x.save(); x.textBaseline='alphabetic'; x.fillStyle=ouro(y,px); x.shadowColor='rgba(0,0,0,.85)'; x.shadowBlur=px*.12; x.shadowOffsetY=px*.05;
+    for(const ch of txt){ if(ch===' '){ cx+=px*.55; continue; } x.fillText(ch,cx,y); cx+=larg(ch)+esp; }
+    x.restore(); return tot;
+  };
+  const num = d.mostra ? d.num.replace(/(\d{4})(?=\d)/g,'$1 ') : '•••• •••• •••• '+d.num.slice(-4);
+  glifos(num,62,610,5,600,145);
+  // nome do titular: encolhe a letra se o nome for comprido
+  let px=40; x.font='600 '+px+'px '+FONTE; const MAXW=640;
+  const medeNome=p=>{ x.font='600 '+p+'px '+FONTE; let t=0; for(const ch of d.nome) t+=x.measureText(ch).width+3; return t; };
+  while(px>24 && medeNome(px)>MAXW) px-=2;
+  glifos(d.nome,px,858,3,600,145);
+  // CVV (acima do "VALID THRU")
+  x.save(); x.font='600 26px '+FONTE; x.fillStyle='rgba(235,200,115,.95)'; x.shadowColor='rgba(0,0,0,.8)'; x.shadowBlur=4; x.fillText('CVV',145,668); const lw=x.measureText('CVV').width; x.restore();
+  glifos(d.mostra?d.cvv:'•••',44,670,4,600,145+lw+20);
+  // validade, no lugar do "12/30" do modelo
+  glifos(d.mostra?d.val:'••/••',66,762,3,500,343);
+  // tipo do cartão, embaixo de "KGM BANK"
+  glifos(d.rot,30,292,10,600,1350,'c');
+  if(d.bloq){ // cartão bloqueado: tons de cinza e selo
+    try{ const im=x.getImageData(0,0,W,H), a=im.data; for(let i=0;i<a.length;i+=4){ const g=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)*.7; a[i]=a[i+1]=a[i+2]=g; } x.putImageData(im,0,0); }catch(e){}
+    x.save(); x.font='800 54px '+FONTE; const t='BLOQUEADO', w=x.measureText(t).width+70; x.fillStyle='rgba(0,0,0,.65)'; x.beginPath(); x.roundRect ? x.roundRect(W/2-w/2,400,w,92,46) : x.rect(W/2-w/2,400,w,92); x.fill(); x.fillStyle='#fff'; x.textAlign='center'; x.fillText(t,W/2,464); x.restore();
+  }
+}
+function dadosParaCartao(tipo, completo){
+  const T=CARTAO_TIPOS[tipo], c=T.dado(); if(!c) return null;
+  return {num:c.num, val:c.val, cvv:c.cvv, nome:(c.nome||nomeTitular()), rot:T.rot, mostra: completo || T.ver(), bloq:!!c.bloq};
+}
+function cartaoCanvasHtml(tipo){ const T=CARTAO_TIPOS[tipo], c=T.dado();
+  return '<div class="cvimg-w"><canvas class="cvimg" id="cv_'+tipo+'" width="1586" height="992" role="img" aria-label="Cartão de '+T.nome+' KGM Bank"></canvas></div>'+
+    '<label for="cNome_'+tipo+'">Nome no cartão</label><div style="display:flex;gap:8px"><input id="cNome_'+tipo+'" type="text" maxlength="26" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase" placeholder="'+esc(nomeTitular())+'" value="'+esc(c.nome||'')+'"><button onclick="salvaNomeCartao(\''+tipo+'\')">Salvar</button></div>'+
+    '<p class="msg" style="margin:4px 0 0">Escolha como seu nome aparece impresso no cartão (até 26 letras). Deixe vazio para usar o nome da conta.</p>';
+}
+const limpaNomeCartao = v => String(v||'').toUpperCase().replace(/[^\p{L}\s.'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26).trim();
+function salvaNomeCartao(tipo){
+  const T=CARTAO_TIPOS[tipo], c=T.dado(), el=$('cNome_'+tipo); if(!c||!el) return;
+  const bruto=el.value.trim(), nome=limpaNomeCartao(bruto);
+  if(bruto && !nome) return toast('Use apenas letras no nome do cartão.');
+  if(nome) c.nome=nome; else delete c.nome;
+  salvar();
+  if(tipo==='deb') desenhaCartao(); else if(tipo==='corp') desenhaCorp(); else desenhaCredito();
+  toast(nome?'Nome do cartão salvo.':'Nome do cartão voltou ao nome da conta.');
+}
+async function pintaCartaoTela(tipo){
+  const cv=$('cv_'+tipo), d=dadosParaCartao(tipo,false); if(!cv||!d) return;
+  try{ desenhaCartaoCanvas(cv, await carregaModeloCartao(), d); }catch(e){ cv.outerHTML='<div class="msg">Não foi possível carregar a imagem do cartão.</div>'; }
+}
+async function baixaCartao(tipo){ // baixa o PNG do cartão com todos os dados do cliente
+  const d=dadosParaCartao(tipo,true); if(!d) return;
+  try{
+    toast('Gerando imagem do cartão…');
+    const cv=document.createElement('canvas'); desenhaCartaoCanvas(cv, await carregaModeloCartao(), d);
+    const url=cv.toDataURL('image/png'), nome='cartao-kgm-'+CARTAO_TIPOS[tipo].nome+'-'+d.num.slice(-4)+'.png';
+    const r=await entregaArquivo(url.split(',')[1], nome, 'image/png', {item:'o cartão', titulo:'Cartão KGM Bank', dialogo:'Salvar ou enviar cartão'});
+    if(r==='sem-plugin') mostraImagem(url, 'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente (Actions > Gerar APK). Por enquanto, segure o dedo sobre a imagem para salvar.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o cartão: '+((err&&err.message)||err)); }
+}
 function gastoCartaoHoje(){ const h=new Date().toDateString(); return db.mov.filter(m=>m.cartao&&m.ts&&new Date(m.ts).toDateString()===h).reduce((t,m)=>t-m.v,0); }
 function criaCartao(){ db.cartao=novoCartao(); cartaoVer=false; salvar(); desenhaCartao(); toast('Cartão virtual criado.'); }
-function trocaCartao(){ if(!confirm('Gerar um novo cartão? O número, a validade e o CVV atuais deixam de valer.')) return; const lim=db.cartao.lim; db.cartao=novoCartao(); db.cartao.lim=lim; cartaoVer=false; salvar(); desenhaCartao(); toast('Novo cartão gerado.'); }
+function trocaCartao(){ if(!confirm('Gerar um novo cartão? O número, a validade e o CVV atuais deixam de valer.')) return; const lim=db.cartao.lim, nm=db.cartao.nome; db.cartao=novoCartao(); db.cartao.lim=lim; if(nm) db.cartao.nome=nm; cartaoVer=false; salvar(); desenhaCartao(); toast('Novo cartão gerado.'); }
 function verCartao(){ cartaoVer=!cartaoVer; desenhaCartao(); }
 function copiaCartao(){ if(!db.cartao) return; navigator.clipboard?.writeText(db.cartao.num).then(()=>toast('Número copiado.'),()=>toast('Não foi possível copiar.')); }
 function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCartao(); toast(db.cartao.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
@@ -1371,14 +1457,12 @@ function desenhaCartao(){
   $('cartaoPagar').hidden=!c; 
   if(!c){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Crie seu cartão virtual de débito e pague online ou em serviços de IA direto do seu saldo.</div><button class="full" style="width:100%" onclick="criaCartao()">Criar cartão virtual</button>'; $('cartaoHist').hidden=true; return; }
   const gasto=gastoCartaoHoje(), resta=c.lim>0?Math.max(0,Math.min(db.saldo,c.lim-gasto)):Math.max(0,db.saldo);
-  box.innerHTML='<div class="cv'+(c.bloq?' bloq':'')+'">'+(c.bloq?'<span class="sel">BLOQUEADO</span>':'')+
-    '<div class="t1"><span>KGM BANK</span><small>DÉBITO · VIRTUAL</small></div><div><div class="chip"></div>'+
-    '<div class="num">'+(cartaoVer?numFmt(c.num):'•••• •••• •••• '+c.num.slice(-4))+'</div></div>'+
-    '<div class="t3"><div><span>Titular</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(cartaoVer?c.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(cartaoVer?c.cvv:'•••')+'</b></div></div></div>'+
-    '<div class="cbtns"><button class="sec" onclick="verCartao()">'+(cartaoVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCartao()">Copiar número</button>'+
+  box.innerHTML=cartaoCanvasHtml('deb')+
+    '<div class="cbtns"><button class="baixa" onclick="baixaCartao(\'deb\')">Baixar cartão (PNG)</button><button class="sec" onclick="verCartao()">'+(cartaoVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCartao()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCartao()">'+(c.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCartao()">Gerar novo cartão</button></div>'+
     '<label for="cLim">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLim" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?fmtNum(c.lim):'')+'"><button onclick="salvaLimite()">Salvar</button></div>'+
     '<p class="msg">Cartão de débito: só gasta o que tem no saldo.<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
+  pintaCartaoTela('deb');
   const h=db.mov.filter(m=>m.cartao).slice(0,8);
   $('cartaoHist').hidden=!h.length;
   $('cartaoLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
@@ -1416,14 +1500,12 @@ function desenhaCorp(){
   $('corpPagar').hidden=!c;
   if(!c){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Crie o cartão corporativo da empresa. O saldo do cartão é o saldo da conta.</div><button class="full" style="width:100%" onclick="criaCorp()">Criar cartão corporativo</button>'; $('corpHist').hidden=true; return; }
   const gasto=gastoCorpHoje(), resta=c.lim>0?Math.max(0,Math.min(db.saldo,c.lim-gasto)):Math.max(0,db.saldo);
-  box.innerHTML='<div class="cv corp'+(c.bloq?' bloq':'')+'">'+(c.bloq?'<span class="sel">BLOQUEADO</span>':'')+
-    '<div class="t1"><span>KGM BANK</span><small>CORPORATIVO · EMPRESA</small></div><div><div class="chip"></div>'+
-    '<div class="num">'+(corpVer?numFmt(c.num):'•••• •••• •••• '+c.num.slice(-4))+'</div></div>'+
-    '<div class="t3"><div><span>Empresa</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(corpVer?c.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(corpVer?c.cvv:'•••')+'</b></div></div></div>'+
-    '<div class="cbtns"><button class="sec" onclick="verCorp()">'+(corpVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCorp()">Copiar número</button>'+
+  box.innerHTML=cartaoCanvasHtml('corp')+
+    '<div class="cbtns"><button class="baixa" onclick="baixaCartao(\'corp\')">Baixar cartão (PNG)</button><button class="sec" onclick="verCorp()">'+(corpVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCorp()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCorp()">'+(c.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCorp()">Gerar novo cartão</button></div>'+
     '<label for="cLimCorp">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLimCorp" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?fmtNum(c.lim):'')+'"><button onclick="salvaLimiteCorp()">Salvar</button></div>'+
     '<p class="msg">Saldo do cartão = saldo da conta: '+esc(brl(db.saldo))+'<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
+  pintaCartaoTela('corp');
   const sel=$('cpcPort'), ant=sel.value;
   sel.innerHTML='<option value="">Empresa</option>'+(db.func||[]).map(f=>'<option value="'+esc(f.user)+'">'+esc('@'+f.user)+(f.cargo?' · '+esc(f.cargo):'')+'</option>').join('');
   if(ant) sel.value=ant;
@@ -1665,15 +1747,13 @@ function desenhaCredito(){
   const d=db.credito; $('credCompra').hidden=!d;
   if(!d){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Limite de '+esc(brl(LIMITE_CREDITO))+', com opção de parcelar em até 12x sem juros e pagar as parcelas por dia ou por semana.</div><button class="full" style="width:100%" onclick="criaCredito()">Criar cartão de crédito</button>'; $('credParc').hidden=true; return; }
   const usado=usadoCredito(), disp=Math.max(0,arred2(LIMITE_CREDITO-usado));
-  box.innerHTML='<div class="cv cred'+(d.bloq?' bloq':'')+'">'+(d.bloq?'<span class="sel">BLOQUEADO</span>':'')+
-    '<div class="t1"><span>KGM BANK</span><small>CRÉDITO · VIRTUAL</small></div><div><div class="chip"></div>'+
-    '<div class="num">'+(credVer?numFmt(d.num):'•••• •••• •••• '+d.num.slice(-4))+'</div></div>'+
-    '<div class="t3"><div><span>Titular</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(credVer?d.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(credVer?d.cvv:'•••')+'</b></div></div></div>'+
-    '<div class="cbtns"><button class="sec" onclick="verCredito()">'+(credVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCredito()">Copiar número</button>'+
+  box.innerHTML=cartaoCanvasHtml('cred')+
+    '<div class="cbtns"><button class="baixa" onclick="baixaCartao(\'cred\')">Baixar cartão (PNG)</button><button class="sec" onclick="verCredito()">'+(credVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCredito()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCredito()">'+(d.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCredito()">Gerar novo cartão</button></div>'+
     '<p class="msg">Limite total: '+esc(brl(LIMITE_CREDITO))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(brl(disp))+'</p>'+
     (usado>0?'<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito total<small>'+esc(brl(usado))+' em aberto</small></div><button class="mini" onclick="quitarTudo()">Quitar tudo</button></div>':'')+
     '<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito automático<small>'+(d.auto?'Ativo: as parcelas vencidas saem do seu saldo sozinhas.':'Desligado: você paga cada parcela manualmente.')+'</small></div><button class="sec mini" onclick="alternaAuto()">'+(d.auto?'Desativar':'Ativar')+'</button></div>';
+  pintaCartaoTela('cred');
   const L=db.compras||[]; $('credParc').hidden=!L.length;
   $('credLista').innerHTML=L.slice(0,15).map((c,i)=>{
     const pagas=c.parcelas.filter(p=>p.paga).length, prox=c.parcelas.find(p=>!p.paga), venc=prox&&prox.venc<=Date.now();
@@ -1795,14 +1875,15 @@ function mostraImagem(url, aviso){ // última alternativa: mostra a imagem para 
   $('imgSheet').innerHTML='<p class="msg" style="margin:0 0 10px">'+esc(aviso)+'</p><img alt="Comprovante" style="width:100%;border-radius:10px" src="'+url+'"><button class="sec full" onclick="fechaImg()">Fechar</button>';
   $('imgMenu').hidden=false;
 }
-async function entregaArquivo(b64, nome, mime){ // salva/compartilha usando o que o aparelho oferece
+async function entregaArquivo(b64, nome, mime, rot){ // salva/compartilha usando o que o aparelho oferece
+  rot=Object.assign({item:'o comprovante', titulo:'Comprovante Pix', dialogo:'Salvar ou enviar comprovante'}, rot||{});
   const CAP=window.Capacitor, CP=CAP && CAP.Plugins, nativo=!!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
   if(CP && CP.Filesystem && CP.Share){ // app instalado (APK): grava o arquivo e abre o menu de salvar/compartilhar
     let liberado=false;
     try{
       const pm=await CP.Filesystem.checkPermissions(), jaPediu=localStorage.getItem('kgm_perm_arm')==='1';
       if(pm && pm.publicStorage==='granted' && jaPediu) liberado=true;
-      else if(confirm('Para salvar o comprovante, o KGM Bank precisa de permissão para acessar o armazenamento do aparelho. Permitir?')){
+      else if(confirm('Para salvar '+rot.item+', o KGM Bank precisa de permissão para acessar o armazenamento do aparelho. Permitir?')){
         liberado = (pm && pm.publicStorage==='granted') || (await CP.Filesystem.requestPermissions()).publicStorage==='granted'; // janela de permissão do Android
         if(liberado) localStorage.setItem('kgm_perm_arm','1');
       }
@@ -1813,11 +1894,11 @@ async function entregaArquivo(b64, nome, mime){ // salva/compartilha usando o qu
       else { try{ await CP.Filesystem.writeFile({path:'KGM Bank/'+nome, data:b64, directory:'DOCUMENTS', recursive:true}); toast('Salvo em Documentos > KGM Bank.'); return 'ok'; }catch(e){} } // PDF: grava direto na pasta Documentos
     } else toast('Permissão de armazenamento negada. Para liberar: Configurações do Android > Apps > KGM Bank > Permissões.');
     const r=await CP.Filesystem.writeFile({path:nome, data:b64, directory:'CACHE'}); // sem permissão ou sem poder gravar: abre o menu de compartilhar/salvar
-    await CP.Share.share({title:'Comprovante Pix', url:r.uri, dialogTitle:'Salvar ou enviar comprovante'}); return 'ok';
+    await CP.Share.share({title:rot.titulo, url:r.uri, dialogTitle:rot.dialogo}); return 'ok';
   }
   const bin=atob(b64), bytes=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
   const f=new File([bytes], nome, {type:mime});
-  if(mime!=='image/jpeg' && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Comprovante Pix'}); return 'ok'; }
+  if(mime!=='image/jpeg' && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:rot.titulo}); return 'ok'; }
   if(nativo) return 'sem-plugin';
   const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   toast('Arquivo salvo em Downloads.'); return 'ok';
