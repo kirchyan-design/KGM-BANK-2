@@ -60,5 +60,10 @@ service cloud.firestore {
             || (request.resource.data.nota is number && request.resource.data.nota >= 1 && request.resource.data.nota <= 5));
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
+
+    // Tokens de notificação push: só o dono lê e grava os tokens dos próprios aparelhos (o servidor lê com credencial de administrador).
+    match /tokens/{uid} {
+      allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }

@@ -2862,7 +2862,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500);
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -2979,9 +2979,39 @@ async function esqueciSenha(){
   try{ await auth.sendPasswordResetEmail(e); m.textContent='Enviamos um e-mail para redefinir a senha. Confira também o spam.'; }
   catch(err){ m.textContent=erroFb(err); }
 }
+// ===== Notificações push (Pix recebido e novas atualizações), mesmo com o app fechado — só no app instalado (APK) =====
+// O aparelho registra um token do Firebase Cloud Messaging; o servidor (functions/index.js e o GitHub) envia o aviso.
+let pushToken='', pushOuvindo=false;
+const pushPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) || null;
+async function salvaPushToken(){
+  if(!pushToken || !fs || !usuario) return;
+  try{ await fs.collection('tokens').doc(usuario.uid).set({uid:usuario.uid, tokens:firebase.firestore.FieldValue.arrayUnion(pushToken), atualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }catch(e){}
+}
+async function registraPush(){
+  const P=pushPlugin(); if(!P || !ehApp() || !usuario || !fs) return;
+  try{
+    if(!pushOuvindo){
+      pushOuvindo=true;
+      P.addListener('registration', t=>{ pushToken=(t&&t.value)||''; salvaPushToken(); });
+      P.addListener('registrationError', ()=>{});
+      P.addListener('pushNotificationReceived', n=>{ if(n&&n.title) toast(n.title+(n.body?' · '+n.body:'')); });
+    }
+    let perm=await P.checkPermissions();
+    if(perm.receive!=='granted' && perm.receive!=='denied') perm=await P.requestPermissions();
+    if(perm.receive!=='granted') return;
+    try{ await P.createChannel({id:'kgm', name:'KGM Bank', description:'Pix recebido e novidades', importance:5, visibility:1, vibration:true}); }catch(e){}
+    await P.register();
+    if(pushToken) salvaPushToken();
+  }catch(e){}
+}
+async function removePushToken(){ // ao sair da conta, este aparelho deixa de receber os avisos dela
+  if(!pushToken || !fs || !usuario) return;
+  const fim=fs.collection('tokens').doc(usuario.uid).set({tokens:firebase.firestore.FieldValue.arrayRemove(pushToken)},{merge:true});
+  await Promise.race([fim, new Promise(r=>setTimeout(r,2000))]);
+}
 function sair(){
   const outra = podeMulti() && usuarios[1-ativo];
-  if(confirm(outra ? 'Sair desta conta? Você continua na outra conta.' : 'Sair da conta?')) auth.signOut();
+  if(confirm(outra ? 'Sair desta conta? Você continua na outra conta.' : 'Sair da conta?')) removePushToken().catch(()=>{}).then(()=>auth.signOut());
 }
 
 if(!configurado){
