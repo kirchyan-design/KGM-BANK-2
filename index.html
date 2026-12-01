@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ if(localStorage.getItem('kgm_tema')==='vinho'){ document.documentElement.setAttribute('data-tema','vinho'); } }catch(e){}</script>
+<script>try{ var t0=localStorage.getItem('kgm_tema'); if(t0==='vinho'||t0==='dourado'){ document.documentElement.setAttribute('data-tema',t0); } var mt=document.querySelector('meta[name="theme-color"]'); if(mt&&t0==='dourado') mt.setAttribute('content','#000000'); }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
@@ -170,18 +170,18 @@ nav button.on{box-shadow:none;color:var(--olive2)}
 
 /* ===== Modo noturno (vinho) ===== */
 html[data-tema="vinho"]{--ink:#F8EDF0;--pix:#8B2D47;--olive:#C4667F;--olive2:#E6A7B8;--bg:#1C0B11;--card:#2B1119;--mut:#C9A0AC;--line:#4F2535;--red:#FF9DB0;--gold2:#F2CDD6}
-html[data-tema="vinho"] body{background:var(--bg)}
-html[data-tema="vinho"] .ac,html[data-tema="vinho"] input,html[data-tema="vinho"] select,html[data-tema="vinho"] .ic,html[data-tema="vinho"] nav,html[data-tema="vinho"] .avatar,html[data-tema="vinho"] #edVp{background:var(--bg)}
+html[data-tema] body{background:var(--bg)}
+html[data-tema] .ac,html[data-tema] input,html[data-tema] select,html[data-tema] .ic,html[data-tema] nav,html[data-tema] .avatar,html[data-tema] #edVp{background:var(--bg)}
 html[data-tema="vinho"] .ic.in{background:#33252A}
-html[data-tema="vinho"] .ic.out{background:var(--pix)}
-html[data-tema="vinho"] .badge{border-color:var(--bg)}
-html[data-tema="vinho"] .conta.on{background:var(--pix)}
+html[data-tema] .ic.out{background:var(--pix)}
+html[data-tema] .badge{border-color:var(--bg)}
+html[data-tema] .conta.on{background:var(--pix)}
 html[data-tema="vinho"] .in,html[data-tema="vinho"] .pos{color:#B7DDB0}
 .tema-btn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:1;width:44px;height:44px;padding:0;background:var(--bg);color:var(--gold2);display:grid;place-items:center}
 .tema-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tema-btn .lua{display:none}
-html[data-tema="vinho"] .tema-btn .sol{display:none}
-html[data-tema="vinho"] .tema-btn .lua{display:block}
+html[data-tema] .tema-btn .sol{display:none}
+html[data-tema] .tema-btn .lua{display:block}
 .cv{position:relative;border-radius:18px;padding:18px;color:#F8ECD0;background:linear-gradient(135deg,#3a1420 0%,#6a2438 55%,#8a5a2b 130%);box-shadow:0 8px 24px rgba(0,0,0,.35);overflow:hidden;min-height:190px;display:flex;flex-direction:column;justify-content:space-between}
 .cv::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,140,.22),transparent 70%)}
 .cv.bloq{filter:grayscale(1) brightness(.7)}
@@ -206,7 +206,7 @@ html[data-tema="vinho"] .tema-btn .lua{display:block}
 /* ===== Aba Empresa ===== */
 textarea{width:100%;padding:14px;border:1px solid var(--line);border-radius:14px;background:#171717;color:var(--ink);font:inherit;resize:vertical;min-height:88px}
 textarea:focus{outline:2px solid var(--olive);outline-offset:0}
-html[data-tema="vinho"] textarea{background:var(--bg)}
+html[data-tema] textarea{background:var(--bg)}
 .emp-intro{font-size:13px;color:var(--mut);margin:0 0 2px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .g2>div{min-width:0}
@@ -267,6 +267,13 @@ button.link{background:none;border:0;color:var(--olive2);padding:0;width:auto;fo
 .mv-seta{width:18px;height:18px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button{font-size:11px}
 nav button.on::after{content:"";width:18px;height:2px;border-radius:2px;background:var(--olive2);margin-top:1px}
+
+/* ===== Tema preto e dourado ===== */
+html[data-tema="dourado"]{--ink:#F7EDCB;--pix:#8A6414;--olive:#C9A227;--olive2:#E3C45E;--bg:#000;--card:#120F08;--mut:#B9A56A;--line:#3B2F10;--red:#F0A27A;--gold2:#F2D98A}
+html[data-tema="dourado"] .ic.in{background:#2B240F}
+html[data-tema="dourado"] .in,html[data-tema="dourado"] .pos{color:#E3C45E}
+html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B4C0E 0%,#8A6414 50%,#C9A227 170%)}
+.tema-op{flex-wrap:wrap}.tema-op button{flex:1 1 30%;min-width:0}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -351,6 +358,7 @@ nav button.on::after{content:"";width:18px;height:2px;border-radius:2px;backgrou
       <div class="tema-op">
         <button class="sec" id="tema-normal" onclick="setTema('normal')">Normal</button>
         <button class="sec" id="tema-vinho" onclick="setTema('vinho')">Noturno vinho</button>
+        <button class="sec" id="tema-dourado" onclick="setTema('dourado')">Preto e dourado</button>
       </div>
     </div>
     <div class="card"><h2>Perfil</h2>
@@ -491,7 +499,7 @@ nav button.on::after{content:"";width:18px;height:2px;border-radius:2px;backgrou
 <nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-invest" onclick="aba('invest')"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20V9"/></svg>Investimentos</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Pix</button><button id="b-cartao" onclick="aba('cartao')"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button><button id="b-mais" onclick="abreMenuLat()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
 <div id="drawerBg" class="dbg" hidden onclick="fechaMenuLat()"></div>
 <aside id="drawer" class="drawer">
-  <button class="tema-btn" id="temaBtn" onclick="alternaTema()" aria-label="Ativar modo noturno" title="Modo diurno / noturno"><svg class="sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  <button class="tema-btn" id="temaBtn" onclick="alternaTema()" aria-label="Trocar tema" title="Trocar tema"><svg class="sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <div class="dh"><div class="avatar big" id="avatarD"></div><b id="dNome"></b><span id="dEmail"></span></div>
   <div id="contasBox" hidden></div>
   <button class="di" onclick="irPara('inicio')">Início</button>
@@ -548,15 +556,14 @@ nav button.on::after{content:"";width:18px;height:2px;border-radius:2px;backgrou
 <script>
 const $ = id => document.getElementById(id);
 function setTema(t){
-  const v = t==='vinho';
-  if(v) document.documentElement.setAttribute('data-tema','vinho'); else document.documentElement.removeAttribute('data-tema');
-  try{ localStorage.setItem('kgm_tema', v?'vinho':'normal'); }catch(e){}
-  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', v?'#1C0B11':'#171717');
-  const tb=$('temaBtn'); if(tb){ tb.setAttribute('aria-label', v?'Ativar modo diurno':'Ativar modo noturno'); }
-  const a=$('tema-normal'), b=$('tema-vinho'); if(a) a.classList.toggle('on',!v); if(b) b.classList.toggle('on',v);
+  if(t!=='vinho' && t!=='dourado') t='normal';
+  if(t==='normal') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema',t);
+  try{ localStorage.setItem('kgm_tema', t); }catch(e){}
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='vinho'?'#1C0B11':t==='dourado'?'#000000':'#171717');
+  ['normal','vinho','dourado'].forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
 }
-function alternaTema(){ setTema(document.documentElement.getAttribute('data-tema')==='vinho'?'normal':'vinho'); }
-(function(){ let t='normal'; try{ t=localStorage.getItem('kgm_tema')==='vinho'?'vinho':'normal'; }catch(e){} setTema(t); })();
+function alternaTema(){ const a=document.documentElement.getAttribute('data-tema'); setTema(a==='vinho'?'dourado':a==='dourado'?'normal':'vinho'); } // o botão do menu passa por todos os temas
+(function(){ let t='normal'; try{ t=localStorage.getItem('kgm_tema')||'normal'; }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const TIPOS = {cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
 let db = {saldo:0,chaves:[],mov:[]};
