@@ -205,6 +205,16 @@ html[data-tema] .tema-btn .lua{display:block}
 .fn-row:last-child{border-bottom:0}
 .fn-row small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .fn-tot{display:flex;justify-content:space-between;padding:10px 0 0;font-weight:700}
+.fl-it{flex-direction:column;align-items:stretch;gap:8px}
+.fl-it .fl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fl-it .fl-top>div{min-width:0;overflow-wrap:anywhere}
+.fl-btns{display:flex;flex-wrap:wrap;gap:6px}
+.fl-pay{width:100%;font-weight:700}
+.fl-tag{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-top:3px}
+.fl-tag b{color:var(--ink);font-weight:600}
+.fl-liq{font-size:13px;margin-top:4px}
+.fl-sec{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.fl-sec h3{margin:0 0 4px;font-size:14px;color:var(--olive2)}
 .seg button{flex:1;background:transparent;color:var(--mut);border:1px solid var(--line)}
 .seg button.on{background:var(--pix);color:var(--ink);border-color:var(--olive)}
 .cv.cred{background:linear-gradient(135deg,#17120b 0%,#3d3220 55%,#b98b3c 140%)}
@@ -395,6 +405,26 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <button style="margin-top:12px;width:100%" onclick="addFolha()">Adicionar à folha</button>
       <p class="msg" id="erroFl"></p>
       <div id="flLista"></div>
+    </div>
+    <div class="card"><h2>Salário, bônus e programação</h2>
+      <p class="msg" style="margin-top:0">Escolha o funcionário e use as opções abaixo. Bônus e descontos valem para o próximo pagamento dele.</p>
+      <label for="flGer">Funcionário</label><select id="flGer" onchange="selecionaFolhaGer()"></select>
+      <div class="fl-sec"><h3>Salário fixo mensal</h3>
+        <label for="flSalNovo">Valor do salário (R$)</label><input id="flSalNovo" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00">
+        <button class="sec" style="margin-top:10px;width:100%" onclick="salvaSalFolha()">Salvar salário</button>
+      </div>
+      <div class="fl-sec"><h3>Bônus ou desconto</h3>
+        <div class="g2"><div><label for="flAjTipo">Tipo</label><select id="flAjTipo"><option value="bonus">Bônus (+)</option><option value="desc">Desconto (−)</option></select></div>
+        <div><label for="flAjVal">Valor (R$)</label><input id="flAjVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00"></div></div>
+        <label for="flAjDesc">Motivo (opcional)</label><input id="flAjDesc" maxlength="40" autocomplete="off" placeholder="Ex.: comissão, falta, vale">
+        <button class="sec" style="margin-top:10px;width:100%" onclick="addAjFolha()">Adicionar ao próximo pagamento</button>
+      </div>
+      <div class="fl-sec"><h3>Programar pagamento</h3>
+        <label for="flPgData">Data do pagamento</label><input id="flPgData" type="date">
+        <p class="msg" style="margin:4px 0 0">Paga o salário (com bônus e descontos) nessa data, por Pix, com o app aberto. Substitui o pagamento automático daquele mês.</p>
+        <button class="sec" style="margin-top:10px;width:100%" onclick="programaFolha()">Programar pagamento</button>
+      </div>
+      <p class="msg" id="erroFlG"></p>
     </div>
     <div class="card" id="flHistCard" hidden><h2>Últimos pagamentos da folha</h2><div id="flHist"></div></div>
   </section>
@@ -1573,9 +1603,9 @@ function addFolha(){
   if(!(sal>0)) return e.textContent='Informe um salário maior que zero.';
   if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
   db.folha=db.folha||[]; db.func=db.func||[];
-  if(db.folha.some(x=>x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha. Remova e adicione de novo para mudar o salário.';
+  if(db.folha.some(x=>x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha. Para mudar o salário, use "Salário fixo mensal" abaixo.';
   if(!db.func.some(f=>f.user.toLowerCase()===u.toLowerCase())) db.func.push({user:u, cargo:''}); // entra sozinho na lista de funcionários
-  db.folha.push({user:u, sal, freq, desde:Date.now(), pagos:[]});
+  db.folha.push({user:u, sal, freq, desde:Date.now(), pagos:[], aj:[], prog:[]});
   salvar(); $('flUser').value=''; $('flSal').value=''; desenha(); toast('Adicionado à folha.'); processaFolha();
 }
 function removeFolha(i){
@@ -1589,6 +1619,77 @@ function trocaFreqFolha(i){
   if(!confirm('Mudar @'+it.user+' para '+(novo==='5e15'?'dias 5 e 15 (metade em cada)':'só o dia 5')+'? Vale a partir da próxima data de pagamento.')) return;
   it.freq=novo; it.desde=Date.now(); salvar(); desenha(); toast('Dias de pagamento alterados.');
 }
+// ---- Bônus/descontos, pagamento com um clique, salário editável e pagamento programado ----
+const ajusteFolha = it => arred2((it.aj||[]).reduce((t,a)=>t+(a.tipo==='desc'?-a.v:a.v),0));
+const valorFolha = (it,base) => Math.max(0, arred2(base+ajusteFolha(it)));
+const mesFolha = (y,m) => y+'-'+String(m+1).padStart(2,'0');
+function marcaMesFolha(it,y,m){ // marca as datas automáticas do mês como pagas (evita pagar duas vezes); devolve as chaves que acrescentou
+  it.pagos=it.pagos||[]; const add=[];
+  diasFolha(it.freq).forEach(d=>{ const k=chaveFolha(y,m,d); if(!it.pagos.includes(k)){ it.pagos.push(k); add.push(k); } });
+  return add;
+}
+const pagandoFolha={};
+async function enviaFolhaPix(it,v,motivo){
+  const dest='@'+it.user.toLowerCase();
+  const k=await fs.collection('chaves').doc(dest).get();
+  if(!k.exists) return {erro:'@'+it.user+' não encontrado no KGM Bank'};
+  const alvo=k.data(); if(alvo.uid===usuario.uid) return {erro:'o destino é a própria conta'};
+  const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), criado:firebase.firestore.FieldValue.serverTimestamp()});
+  const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:'@'+usuario.displayName, de_email:usuario.email||'', para_nome:dest, para_chave:dest};
+  mov('Folha de pagamento · '+dest, -v, motivo, comp);
+  db.mov[0].folha=true; it.aj=[];
+  return {ok:true,v};
+}
+async function realizarPagFolha(i){ // UM clique: paga o salário do mês + bônus − descontos, por Pix
+  const it=(db.folha||[])[i]; if(!it || pagandoFolha[it.user]) return;
+  if(!fs || !usuario) return toast('Sem conexão com o servidor. Tente de novo.');
+  const hoje=new Date(), y=hoje.getFullYear(), m=hoje.getMonth(), pre=mesFolha(y,m);
+  const v=valorFolha(it,it.sal);
+  if(!(v>0)) return toast('Os descontos zeram o valor a pagar. Ajuste os descontos.');
+  if(db.saldo<v) return toast('Saldo insuficiente. Faltam '+brl(arred2(v-db.saldo))+'.');
+  if((it.pagos||[]).some(k=>k.indexOf(pre)===0) && !confirm('@'+it.user+' já tem pagamento da folha neste mês. Pagar de novo mesmo assim?')) return;
+  pagandoFolha[it.user]=1; let r;
+  try{ r=await enviaFolhaPix(it,v,'Folha de pagamento · '+String(m+1).padStart(2,'0')+'/'+y); }
+  catch(err){ r={erro:(err&&err.code==='permission-denied')?'sem permissão no Firestore':'sem conexão'}; }
+  finally{ delete pagandoFolha[it.user]; }
+  if(r.ok){ marcaMesFolha(it,y,m); delete it.erro; salvar(); desenha(); toast('Pago '+brl(r.v)+' para @'+it.user+'.'); }
+  else toast('Não foi possível pagar @'+it.user+' ('+r.erro+').');
+}
+function folhaGerIdx(){ const u=($('flGer').value||'').toLowerCase(); return (db.folha||[]).findIndex(x=>x.user.toLowerCase()===u); }
+function selecionaFolhaGer(){ const i=folhaGerIdx(), it=(db.folha||[])[i]; $('flSalNovo').value = it ? fmtNum(it.sal) : ''; }
+function gerenciaFolha(i){ const it=(db.folha||[])[i]; if(!it) return; $('flGer').value=it.user; selecionaFolhaGer(); $('flGer').scrollIntoView({behavior:'smooth',block:'center'}); }
+function salvaSalFolha(){
+  const e=$('erroFlG'); e.textContent=''; const it=(db.folha||[])[folhaGerIdx()]; if(!it) return e.textContent='Escolha um funcionário da folha.';
+  const v=arred2(lerValor('flSalNovo')); if(!(v>0)) return e.textContent='Informe um salário maior que zero.';
+  it.sal=v; salvar(); desenha(); toast('Salário de @'+it.user+' atualizado para '+brl(v)+'.');
+}
+function addAjFolha(){
+  const e=$('erroFlG'); e.textContent=''; const it=(db.folha||[])[folhaGerIdx()]; if(!it) return e.textContent='Escolha um funcionário da folha.';
+  const v=arred2(lerValor('flAjVal')), tipo=$('flAjTipo').value==='desc'?'desc':'bonus', desc=($('flAjDesc').value||'').trim().slice(0,40);
+  if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
+  it.aj=it.aj||[];
+  if(valorFolha({aj:it.aj.concat([{tipo,v}])},it.sal)<=0 && tipo==='desc') return e.textContent='Esse desconto zera o salário. Use um valor menor.';
+  it.aj.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), tipo, desc, v});
+  $('flAjVal').value=''; $('flAjDesc').value=''; salvar(); desenha(); toast((tipo==='desc'?'Desconto':'Bônus')+' adicionado para @'+it.user+'.');
+}
+function removeAjFolha(i,j){ const it=(db.folha||[])[i]; if(!it||!it.aj) return; it.aj.splice(j,1); salvar(); desenha(); }
+function programaFolha(){
+  const e=$('erroFlG'); e.textContent=''; const it=(db.folha||[])[folhaGerIdx()]; if(!it) return e.textContent='Escolha um funcionário da folha.';
+  const mt=/^(\d{4})-(\d{2})-(\d{2})$/.exec($('flPgData').value||''); if(!mt) return e.textContent='Escolha a data do pagamento.';
+  const y=+mt[1], m=+mt[2]-1, d=+mt[3], t=new Date(y,m,d).getTime();
+  if(t<inicioDia(Date.now())) return e.textContent='A data precisa ser hoje ou uma data futura.';
+  it.prog=it.prog||[]; it.pagos=it.pagos||[];
+  if(it.prog.some(p=>p.t===t)) return e.textContent='Já existe um pagamento programado para essa data.';
+  if(diasFolha(it.freq).some(dd=>it.pagos.includes(chaveFolha(y,m,dd))) && !confirm('Esse mês já tem pagamento da folha de @'+it.user+'. Programar mesmo assim?')) return;
+  const keys=marcaMesFolha(it,y,m);
+  it.prog.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), t, keys}); it.prog.sort((a,b)=>a.t-b.t);
+  $('flPgData').value=''; salvar(); desenha(); toast('Pagamento de @'+it.user+' programado para '+new Date(t).toLocaleDateString('pt-BR')+'.'); processaFolha();
+}
+function cancelaProgFolha(i,j){
+  const it=(db.folha||[])[i]; if(!it||!it.prog||!it.prog[j]) return;
+  if(!confirm('Cancelar o pagamento programado de @'+it.user+' para '+new Date(it.prog[j].t).toLocaleDateString('pt-BR')+'?')) return;
+  const ks=it.prog[j].keys||[]; it.pagos=(it.pagos||[]).filter(k=>!ks.includes(k)); it.prog.splice(j,1); salvar(); desenha(); toast('Pagamento programado cancelado.');
+}
 const folhaTotal = () => arred2((db.folha||[]).reduce((t,x)=>t+x.sal,0));
 function desenhaFolha(){
   const emp=ehEmpresarial(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
@@ -1596,11 +1697,19 @@ function desenhaFolha(){
   const fs_=db.func||[], fl=db.folha||[];
   $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+(f.cargo?'<small>'+esc(f.cargo)+'</small>':'')+'</div><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
   $('flSug').innerHTML = fs_.map(f=>'<option value="@'+esc(f.user)+'">').join('');
+  const selAnt=($('flGer').value||'');
+  $('flGer').innerHTML = fl.length ? fl.map(x=>'<option value="'+esc(x.user)+'">'+esc('@'+x.user)+'</option>').join('') : '<option value="">Nenhum funcionário na folha</option>';
+  if(fl.some(x=>x.user===selAnt)) $('flGer').value=selAnt; else if(!selAnt||!fl.some(x=>x.user===selAnt)) selecionaFolhaGer();
   $('flLista').innerHTML = fl.length ? fl.map((it,i)=>{
-    const dias=diasFolha(it.freq), pr=proximoPagFolha(it), pend=ocorrenciasFolha(it,Date.now()).length;
+    const dias=diasFolha(it.freq), pr=proximoPagFolha(it), pend=ocorrenciasFolha(it,Date.now()).length+(it.prog||[]).filter(p=>p.t<=Date.now()).length;
     const quando = dias.length===1 ? 'Todo dia 5 · '+brl(it.sal) : 'Dias 5 e 15 · '+brl(parcelaFolha(it,5))+' + '+brl(parcelaFolha(it,15));
     const prox = pend ? '<span style="color:#d9534f">Pagamento pendente: '+esc(it.erro||'aguardando saldo ou conexão')+'</span>' : (pr ? 'Próximo: '+new Date(pr.t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '');
-    return '<div class="fn-row"><div><b>'+esc('@'+it.user)+'</b> · '+esc(brl(it.sal))+'<small>'+esc(quando)+'</small><small>'+prox+'</small></div><span><button class="sec mini" onclick="trocaFreqFolha('+i+')">Trocar dias</button> <button class="sec mini" onclick="removeFolha('+i+')">Remover</button></span></div>';
+    const aj=(it.aj||[]).map((a,j)=>'<div class="fl-tag"><span>'+(a.tipo==='desc'?'− Desconto ':'+ Bônus ')+'<b>'+esc(brl(a.v))+'</b>'+(a.desc?' · '+esc(a.desc):'')+'</span><button class="sec mini" onclick="removeAjFolha('+i+','+j+')" aria-label="Remover">✕</button></div>').join('');
+    const pg=(it.prog||[]).map((p,j)=>'<div class="fl-tag"><span>Programado: <b>'+esc(new Date(p.t).toLocaleDateString('pt-BR'))+'</b></span><button class="sec mini" onclick="cancelaProgFolha('+i+','+j+')">Cancelar</button></div>').join('');
+    const liq = (it.aj||[]).length ? '<div class="fl-liq">A pagar agora: <b>'+esc(brl(valorFolha(it,it.sal)))+'</b></div>' : '';
+    return '<div class="fn-row fl-it"><div class="fl-top"><div><b>'+esc('@'+it.user)+'</b> · '+esc(brl(it.sal))+'<small>'+esc(quando)+'</small><small>'+prox+'</small></div></div>'+aj+liq+pg+
+      '<button class="fl-pay" onclick="realizarPagFolha('+i+')">Realizar pagamento</button>'+
+      '<div class="fl-btns"><button class="sec mini" onclick="gerenciaFolha('+i+')">Salário · bônus · programar</button><button class="sec mini" onclick="trocaFreqFolha('+i+')">Trocar dias</button><button class="sec mini" onclick="removeFolha('+i+')">Remover</button></div></div>';
   }).join('')+'<div class="fn-tot"><span>Total da folha por mês</span><span>'+esc(brl(folhaTotal()))+'</span></div>' : '<p class="msg">Nenhum salário na folha ainda.</p>';
   const h=db.mov.filter(m=>m.folha).slice(0,10);
   $('flHistCard').hidden=!h.length;
@@ -1608,15 +1717,18 @@ function desenhaFolha(){
 }
 let procFolha=false; const folhaAvisou={};
 async function pagaFolhaPix(it,oc){
-  const dest='@'+it.user.toLowerCase(), v=parcelaFolha(it,oc.d), motivo='Folha de pagamento · dia '+oc.d+'/'+String(oc.m+1).padStart(2,'0')+'/'+oc.y;
-  const k=await fs.collection('chaves').doc(dest).get();
-  if(!k.exists) return {erro:'@'+it.user+' não encontrado no KGM Bank'};
-  const alvo=k.data(); if(alvo.uid===usuario.uid) return {erro:'o destino é a própria conta'};
-  const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), criado:firebase.firestore.FieldValue.serverTimestamp()});
-  const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:'@'+usuario.displayName, de_email:usuario.email||'', para_nome:dest, para_chave:dest};
-  mov('Folha de pagamento · '+dest, -v, motivo, comp);
-  db.mov[0].folha=true; it.pagos=(it.pagos||[]).concat(oc.k); delete it.erro; salvar();
-  return {ok:true};
+  const v=valorFolha(it,parcelaFolha(it,oc.d)), motivo='Folha de pagamento · dia '+oc.d+'/'+String(oc.m+1).padStart(2,'0')+'/'+oc.y;
+  if(!(v>0)) return {erro:'descontos maiores que o valor a pagar'};
+  const r=await enviaFolhaPix(it,v,motivo);
+  if(r.ok){ it.pagos=(it.pagos||[]).concat(oc.k); delete it.erro; salvar(); }
+  return r;
+}
+async function pagaProgFolha(it,p){ // pagamento programado: salário + bônus − descontos
+  const v=valorFolha(it,it.sal), dt=new Date(p.t);
+  if(!(v>0)) return {erro:'descontos maiores que o valor a pagar'};
+  const r=await enviaFolhaPix(it,v,'Folha de pagamento · '+dt.toLocaleDateString('pt-BR'));
+  if(r.ok){ it.prog=(it.prog||[]).filter(x=>x.id!==p.id); delete it.erro; salvar(); }
+  return r;
 }
 async function processaFolha(){
   if(procFolha || !ehEmpresarial() || !fs || !usuario || !(db.folha||[]).length) return;
@@ -1624,10 +1736,17 @@ async function processaFolha(){
   try{
     for(const it of db.folha.slice()){
       for(const oc of ocorrenciasFolha(it,Date.now())){
-        if(db.saldo<parcelaFolha(it,oc.d)){ it.erro='saldo insuficiente'; if(!folhaAvisou[it.user+oc.k]){ folhaAvisou[it.user+oc.k]=1; toast('Folha: saldo insuficiente para pagar @'+it.user+'.'); } break; }
+        if(db.saldo<valorFolha(it,parcelaFolha(it,oc.d))){ it.erro='saldo insuficiente'; if(!folhaAvisou[it.user+oc.k]){ folhaAvisou[it.user+oc.k]=1; toast('Folha: saldo insuficiente para pagar @'+it.user+'.'); } break; }
         let r; try{ r=await pagaFolhaPix(it,oc); }catch(err){ r={erro:(err&&err.code==='permission-denied')?'sem permissão no Firestore':'sem conexão'}; }
-        if(r.ok){ pagou=true; toast('Folha: '+brl(parcelaFolha(it,oc.d))+' pagos para @'+it.user+'.'); }
+        if(r.ok){ pagou=true; toast('Folha: '+brl(r.v)+' pagos para @'+it.user+'.'); }
         else { it.erro=r.erro; if(!folhaAvisou[it.user+oc.k]){ folhaAvisou[it.user+oc.k]=1; toast('Folha: não foi possível pagar @'+it.user+' ('+r.erro+').'); } break; }
+      }
+      for(const p of (it.prog||[]).slice()){ // pagamentos programados que já chegaram na data
+        if(p.t>Date.now() || pagandoFolha[it.user]) continue;
+        if(db.saldo<valorFolha(it,it.sal)){ it.erro='saldo insuficiente'; if(!folhaAvisou[it.user+p.id]){ folhaAvisou[it.user+p.id]=1; toast('Folha: saldo insuficiente para o pagamento programado de @'+it.user+'.'); } break; }
+        pagandoFolha[it.user]=1; let r; try{ r=await pagaProgFolha(it,p); }catch(err){ r={erro:(err&&err.code==='permission-denied')?'sem permissão no Firestore':'sem conexão'}; } finally{ delete pagandoFolha[it.user]; }
+        if(r.ok){ pagou=true; toast('Folha programada: '+brl(r.v)+' pagos para @'+it.user+'.'); }
+        else { it.erro=r.erro; if(!folhaAvisou[it.user+p.id]){ folhaAvisou[it.user+p.id]=1; toast('Folha programada: não foi possível pagar @'+it.user+' ('+r.erro+').'); } break; }
       }
     }
   } finally { procFolha=false; }
