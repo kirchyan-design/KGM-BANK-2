@@ -997,6 +997,9 @@ function cancelaKgm(){ if(unsubKgm){ unsubKgm(); unsubKgm=null; } cancelaEmpKgm(
 // entra na hora, enquanto a conta @KGM estiver aberta (ou na próxima vez que abrir). Contatos que o @KGM excluir não voltam.
 const KGM_USUARIO = 'kgm';
 let unsubKgm = null, unsubEmpKgm = null, unsubEmpPerf = [], empKgm = [];
+// Empresas adicionadas à mão na lista do @KGM (entram além das que se cadastram sozinhas; se a empresa se cadastrar, vale o cadastro real)
+const EMP_KGM_FIXAS = ['@Pfpe.vu00'];
+function comEmpFixas(l){ const tem=new Set(l.map(e=>e.arroba.toLowerCase())); EMP_KGM_FIXAS.forEach(a=>{ if(!tem.has(a.toLowerCase())) l.push({uid:'',arroba:a,cnpj:'',email:''}); }); return l.sort((a,b)=>a.arroba.localeCompare(b.arroba,'pt-BR')); }
 function cancelaEmpKgm(){ if(unsubEmpKgm){ unsubEmpKgm(); unsubEmpKgm=null; } unsubEmpPerf.forEach(f=>f()); unsubEmpPerf=[]; empKgm=[]; }
 // Lista de empresas (só @KGM): vem do diretório de chaves (conta 'empresa'), agrupada por empresa. Não é gravada na conta:
 // está sempre em dia, então empresas novas aparecem sozinhas e as que já existiam aparecem logo na primeira abertura.
@@ -1004,6 +1007,7 @@ function iniciaEmpKgm(){
   cancelaEmpKgm(); const card=$('cardEmpKgm'); if(card) card.hidden=!ehKgm();
   if(!fs||!usuario||!ehKgm()) return;
   const meuUid=usuario.uid;
+  empKgm=comEmpFixas([]); desenhaEmpKgm();
   unsubEmpKgm=fs.collection('chaves').where('conta','==','empresa').onSnapshot(snap=>{
     if(!usuario||usuario.uid!==meuUid||!ehKgm()) return;
     const por={};
@@ -1014,16 +1018,16 @@ function iniciaEmpKgm(){
       else if(x.tipo==='cnpj'&&id.startsWith('cnpj:')) e.cnpj=fmtCnpj(id.slice(5));
       else if(x.tipo==='email'&&!e.email) e.email=id;
     });
-    empKgm=Object.values(por).filter(e=>e.arroba&&e.uid!==meuUid).sort((a,b)=>a.arroba.localeCompare(b.arroba,'pt-BR'));
+    empKgm=comEmpFixas(Object.values(por).filter(e=>e.arroba&&e.uid!==meuUid));
     unsubEmpPerf.forEach(f=>f()); unsubEmpPerf=[];
-    empKgm.slice(0,100).forEach(e=>{ unsubEmpPerf.push(fs.collection('perfis').doc(e.uid).onSnapshot(d=>{ perfisCt[e.uid]=d.exists?(d.data().foto||''):''; desenhaEmpKgm(); },()=>{})); });
+    empKgm.filter(e=>e.uid).slice(0,100).forEach(e=>{ unsubEmpPerf.push(fs.collection('perfis').doc(e.uid).onSnapshot(d=>{ perfisCt[e.uid]=d.exists?(d.data().foto||''):''; desenhaEmpKgm(); },()=>{})); });
     desenhaEmpKgm();
   },()=>{});
 }
 function desenhaEmpKgm(){
   const card=$('cardEmpKgm'); if(!card) return; card.hidden=!ehKgm(); if(card.hidden) return;
   const q=($('buscaEmpKgm').value||'').trim().toLowerCase(), qd=alfaNum(q).toLowerCase();
-  const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
+  const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.toLowerCase().includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
   $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span><button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
 }
 function usarEmpKgm(i){ const e=empKgm[i]; if(!e) return; fechaMenuLat(); aba('pix'); $('dest').value=e.arroba; window.scrollTo(0,0); $('val').focus(); }
