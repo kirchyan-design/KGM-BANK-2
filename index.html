@@ -279,6 +279,23 @@ html[data-tema="dourado"] .ic.in{background:#2B240F}
 html[data-tema="dourado"] .in,html[data-tema="dourado"] .pos{color:#E3C45E}
 html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B4C0E 0%,#8A6414 50%,#C9A227 170%)}
 .tema-op{flex-wrap:wrap}.tema-op button{flex:1 1 30%;min-width:0}
+
+/* Campos de valor (R$): faixa ao lado do campo + valor interpretado embaixo */
+.money-wrap{display:block;flex:1;min-width:0;width:100%}
+.money-box{position:relative}
+.money-box.tem-tag input{padding-right:98px}
+.money-tag{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;letter-spacing:.2px;padding:3px 8px;border-radius:999px;background:var(--line);color:var(--ink);pointer-events:none;white-space:nowrap}
+.money-tag[hidden]{display:none}
+.money-tag.t-mil{background:var(--olive);color:#fff}
+.money-tag.t-mi{background:#8a6d1a;color:#fff}
+.money-tag.t-bi{background:#8e2f45;color:#fff}
+.money-info{font-size:12.5px;line-height:1.35;margin:5px 2px 0;color:var(--ink);overflow-wrap:anywhere}
+.money-info:empty{display:none}
+.money-info b{font-weight:700}
+.money-info .m-ext{color:var(--mut)}
+.money-info .m-nota{display:block;color:#f5b301;margin-top:2px}
+.money-info .m-erro{color:var(--red)}
+.inv-form:has(.money-wrap){align-items:flex-start}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -324,7 +341,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     </div>
     <div class="card" id="cartaoPagar" hidden><h2>Pagar com o cartão</h2>
       <label for="cpDesc">Estabelecimento ou serviço</label><input id="cpDesc" maxlength="60" placeholder="Ex.: loja, assinatura, API…" autocomplete="off">
-      <label for="cpVal">Valor (R$)</label><input id="cpVal" type="number" inputmode="decimal">
+      <label for="cpVal">Valor (R$)</label><input id="cpVal" type="text" inputmode="decimal" data-money autocomplete="off">
       <button style="margin-top:12px;width:100%" onclick="pagarCartao()">Pagar no débito</button>
       <p class="msg" id="erroCartao"></p>
     </div>
@@ -334,7 +351,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <div class="card"><h2>Cartão corporativo</h2><div id="corpBox"></div></div>
       <div class="card" id="corpPagar" hidden><h2>Pagar com o cartão corporativo</h2>
         <label for="cpcDesc">Estabelecimento ou serviço</label><input id="cpcDesc" maxlength="60" placeholder="Ex.: material de escritório, viagem, software…" autocomplete="off">
-        <label for="cpcVal">Valor (R$)</label><input id="cpcVal" type="number" inputmode="decimal">
+        <label for="cpcVal">Valor (R$)</label><input id="cpcVal" type="text" inputmode="decimal" data-money autocomplete="off">
         <label for="cpcPort">Portador do cartão</label><select id="cpcPort"></select>
         <button style="margin-top:12px;width:100%" onclick="pagarCorp()">Pagar no corporativo</button>
         <p class="msg" id="erroCorp"></p>
@@ -346,7 +363,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <div class="card" id="credCompra" hidden><h2>Comprar no crédito</h2>
         <label for="credDesc">Estabelecimento, serviço ou @empresa</label><input id="credDesc" maxlength="60" placeholder="Ex.: @padariaestrela, assinatura, GPU…" autocomplete="off" autocapitalize="none">
         <p class="msg" style="margin:4px 0 0">Digite o @ de uma empresa KGM para pagar direto a ela: a empresa recebe o valor e o comprovante.</p>
-        <label for="credVal">Valor total (R$)</label><input id="credVal" type="number" inputmode="decimal" oninput="previewParcela()">
+        <label for="credVal">Valor total (R$)</label><input id="credVal" type="text" inputmode="decimal" data-money autocomplete="off" oninput="previewParcela()">
         <label for="credN">Parcelas</label><select id="credN" onchange="previewParcela()"></select>
         <label for="credFreq">Vencimento das parcelas</label><select id="credFreq"><option value="semanal">Semanal (a cada 7 dias)</option><option value="diario">Diário (a cada 1 dia)</option></select>
         <p class="msg" id="credPrev"></p>
@@ -369,7 +386,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     <div class="card"><h2>Folha de pagamento</h2>
       <p class="msg" style="margin-top:0">O salário é pago por Pix, do saldo da conta, direto para o @ do funcionário.</p>
       <label for="flUser">@ do funcionário</label><input id="flUser" list="flSug" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@usuario" oninput="this.value='@'+this.value.replace(/[^A-Za-z0-9._-]/g,'')"><datalist id="flSug"></datalist>
-      <label for="flSal">Salário mensal (R$)</label><input id="flSal" type="number" inputmode="decimal" placeholder="0,00">
+      <label for="flSal">Salário mensal (R$)</label><input id="flSal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00">
       <label for="flFreq">Dias de pagamento</label><select id="flFreq"><option value="5">Só no dia 5</option><option value="5e15">Dia 5 e dia 15 (metade em cada)</option></select>
       <button style="margin-top:12px;width:100%" onclick="addFolha()">Adicionar à folha</button>
       <p class="msg" id="erroFl"></p>
@@ -383,7 +400,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <h2>Enviar Pix</h2>
       <label id="lblCt">Contatos</label><div id="stripCt" class="strip" hidden></div>
       <label for="dest">Chave do destinatário</label><input id="dest" placeholder="@usuário, e-mail ou chave aleatória">
-      <label for="val">Valor (R$)</label><input id="val" type="number" inputmode="decimal">
+      <label for="val">Valor (R$)</label><input id="val" type="text" inputmode="decimal" data-money autocomplete="off">
       <label for="motivo">Motivo do Pix (opcional)</label><input id="motivo" maxlength="140" placeholder="Ex.: aluguel, almoço, presente…" autocomplete="off">
       <button style="margin-top:12px;width:100%" onclick="enviarPix()">Enviar Pix</button>
       <p class="msg" id="erroPix"></p>
@@ -442,7 +459,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     <div class="card"><h2>Renda fixa</h2>
       <div id="invCdi"></div>
       <div class="inv-form"><select id="invRFProd" style="flex:1" onchange="desenhaInvest()"></select></div>
-      <div class="inv-form"><input id="invVal" type="number" inputmode="decimal" step="any" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
+      <div class="inv-form"><input id="invVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
       <p class="msg" id="invMsgRF"></p>
       <div id="invRF"></div>
       <div class="row" style="border-top:1px solid var(--line);margin-top:8px"><div>Resgate automático dos juros<small id="invAutoTxt"></small></div><button class="sec mini" id="invAutoBt" onclick="alternaAutoJuros()"></button></div>
@@ -461,7 +478,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     </div>
     <div class="card"><h2>Moedas, criptomoedas e ouro</h2>
       <div id="invCot"></div>
-      <div class="inv-form"><select id="invAt" style="flex:1"></select><input id="invAtVal" type="number" inputmode="decimal" step="any" placeholder="Valor (R$)"></div>
+      <div class="inv-form"><select id="invAt" style="flex:1"></select><input id="invAtVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor (R$)"></div>
       <button class="full2" onclick="comprarAtivo()">Comprar</button>
       <p class="msg" id="invMsgAt"></p>
       <div id="invHold"></div>
@@ -506,7 +523,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <div class="emp-bloq" id="empBloqueio" hidden><b>Saldo bloqueado</b>Toda empresa começa com saldo R$ 0,00 e bloqueado. Fale com a KGM para desbloquear o saldo. Enquanto isso, não dá para transferir entre as contas.</div>
       <div id="empTransf">
       <h3>Transferir entre contas</h3>
-      <label for="empTransfVal">Valor (R$)</label><input id="empTransfVal" type="number" inputmode="decimal" step="any" placeholder="0,00">
+      <label for="empTransfVal">Valor (R$)</label><input id="empTransfVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00">
       <button class="full2" onclick="empMover('pessoal')">Enviar para minha conta pessoal</button>
       <button class="sec full2" onclick="empMover('empresa')">Trazer da minha conta pessoal</button>
       <p class="msg" id="erroEmpT"></p>
@@ -610,6 +627,118 @@ function setTema(t){
 function alternaTema(){ const a=document.documentElement.getAttribute('data-tema'); setTema(a==='vinho'?'dourado':a==='dourado'?'normal':'vinho'); } // o botão do menu passa por todos os temas
 (function(){ let t='normal'; try{ t=localStorage.getItem('kgm_tema')||'normal'; }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+// ===== CAMPOS DE VALOR (R$) =====
+// Entende ponto e vírgula sozinho: vírgula = centavos; ponto = milhar (1.000 / 1.250.000) ou centavos (10.5 / 10.50).
+// Mostra ao lado do campo a faixa (unidades, dezenas, centenas, mil, milhões, bilhões) e embaixo o valor interpretado, por extenso.
+const fmtNum = n => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function parseMoney(raw){
+  const s=String(raw==null?'':raw).replace(/[^\d.,]/g,'');
+  if(!/\d/.test(s)) return {ok:false};
+  const nd=(s.match(/\./g)||[]).length, nc=(s.match(/,/g)||[]).length;
+  let dec=null;
+  if(nd&&nc) dec = s.lastIndexOf('.')>s.lastIndexOf(',') ? '.' : ',';
+  else if(nc) dec = nc===1 ? ',' : null;
+  else if(nd){
+    if(nd>1) dec=null;
+    else { const a=s.split('.')[0], b=s.split('.')[1]; dec = (b.length===3 && a!=='' && a!=='0' && a.length<=3) ? null : '.'; }
+  }
+  let ints=s, frac='';
+  if(dec){ const i=s.lastIndexOf(dec); ints=s.slice(0,i); frac=s.slice(i+1); }
+  ints=ints.replace(/[.,]/g,''); frac=frac.replace(/[.,]/g,'');
+  const cortou=frac.length>2; frac=frac.slice(0,2);
+  ints=ints.replace(/^0+(?=\d)/,'')||'0';
+  if(ints.length>12) return {ok:false,grande:true};
+  const cent=parseInt(frac.padEnd(2,'0')||'0',10);
+  const v=Number(ints)+cent/100;
+  const notas=[];
+  if(nd&&dec==='.' ) notas.push(nc?'ponto lido como casa decimal (formato internacional)':'ponto lido como casa decimal (centavos)');
+  if(nd&&dec!=='.'&&!(nd&&nc&&dec===',')) notas.push('ponto lido como separador de milhar');
+  if(nc&&dec!==',') notas.push('vírgula lida como separador de milhar');
+  if(cortou) notas.push('só 2 casas decimais: o resto foi ignorado');
+  return {ok:true,v:v,ints:ints,cent:cent,notas:notas};
+}
+function lerValor(id){ const el=$(id); if(!el) return NaN; const r=parseMoney(el.value); return r.ok ? Math.round(r.v*100)/100 : NaN; }
+const _U=['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const _D=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const _C=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+function ext999(n){
+  if(n===100) return 'cem';
+  const c=Math.floor(n/100), r=n%100, p=[];
+  if(c) p.push(_C[c]);
+  if(r){ if(r<20) p.push(_U[r]); else { const d=Math.floor(r/10), u=r%10; p.push(_D[d]+(u?' e '+_U[u]:'')); } }
+  return p.join(' e ');
+}
+function extensoBRL(ints,cent){
+  const g=[]; let t=ints; while(t.length){ g.unshift(parseInt(t.slice(-3),10)); t=t.slice(0,-3); }
+  const nomes=['','mil',['milhão','milhões'],['bilhão','bilhões']];
+  const partes=[];
+  g.forEach((n,i)=>{ const pos=g.length-1-i; if(!n) return;
+    let tx;
+    if(pos===0) tx=ext999(n);
+    else if(pos===1) tx=(n===1?'':ext999(n)+' ')+'mil';
+    else tx=ext999(n)+' '+nomes[pos][n===1?0:1];
+    partes.push({n:n,tx:tx}); });
+  let reais='';
+  partes.forEach((q,i)=>{ if(i===0) reais=q.tx; else { const ult=i===partes.length-1; reais+=(ult&&(q.n<100||q.n%100===0)?' e ':' ')+q.tx; } });
+  const inteiro=Number(ints);
+  let out='';
+  if(inteiro>0){
+    const sufixo = inteiro===1 ? ' real' : (inteiro>=1000000 && inteiro%1000000===0 ? ' de reais' : ' reais');
+    out=reais+sufixo;
+  }
+  if(cent>0){ const c=ext999(cent)+(cent===1?' centavo':' centavos'); out+= (out?' e ':'')+c; }
+  return out;
+}
+function faixaValor(ints,v){
+  const n=ints.length;
+  if(v<1) return ['centavos','centavos',''];
+  if(n===1) return ['unidades','unidades',''];
+  if(n===2) return ['dezenas','dezenas',''];
+  if(n===3) return ['centenas','centenas',''];
+  if(n<=6) return ['mil',['','unidades de milhar','dezenas de milhar','centenas de milhar'][n-3],'t-mil'];
+  if(n<=9) return ['milhões',['','unidades de milhão','dezenas de milhão','centenas de milhão'][n-6],'t-mi'];
+  return ['bilhões',['','unidades de bilhão','dezenas de bilhão','centenas de bilhão'][n-9],'t-bi'];
+}
+function atualizaMoney(el){
+  const w=el._mw; if(!w) return;
+  const raw=String(el.value||'').trim();
+  w.box.classList.toggle('tem-tag',!!raw);
+  if(!raw){ w.tag.hidden=true; w.box.classList.remove('tem-tag'); w.info.innerHTML=''; return; }
+  const r=parseMoney(raw);
+  if(!r.ok){
+    w.tag.hidden=true; w.box.classList.remove('tem-tag');
+    w.info.innerHTML=/\d/.test(raw) ? '<span class="m-erro">Valor muito grande.</span>' : '';
+    return;
+  }
+  const f=faixaValor(r.ints,r.v);
+  w.tag.hidden=false; w.tag.textContent=f[0]; w.tag.className='money-tag '+f[2]; w.tag.title='Casa dos '+f[1];
+  const ext=extensoBRL(r.ints,r.cent);
+  w.info.innerHTML='<b>R$ '+fmtNum(r.v)+'</b>'+(ext?' · <span class="m-ext">'+ext+'</span>':'')
+    + (r.v>=1 && f[1]!==f[0] ? '<span class="m-ext"> · casa das '+f[1]+'</span>' : '')
+    + (r.notas.length?'<span class="m-nota">'+r.notas.join(' · ')+'</span>':'');
+}
+function iniciaMoney(el){
+  if(el._mw) return;
+  const wrap=document.createElement('div'), box=document.createElement('div'), tag=document.createElement('span'), info=document.createElement('div');
+  wrap.className='money-wrap'; box.className='money-box'; tag.className='money-tag'; tag.hidden=true; info.className='money-info'; info.setAttribute('aria-live','polite');
+  el.parentNode.insertBefore(wrap,el); wrap.appendChild(box); box.appendChild(el); box.appendChild(tag); wrap.appendChild(info);
+  el._mw={box:box,tag:tag,info:info};
+  const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  Object.defineProperty(el,'value',{configurable:true,get(){return d.get.call(this);},set(v){ d.set.call(this,v); atualizaMoney(this); }});
+  el.addEventListener('input',()=>{
+    const a=el.value, b=a.replace(/[^\d.,]/g,'');
+    if(a!==b){ const pos=el.selectionStart-(a.length-b.length); d.set.call(el,b); try{ el.setSelectionRange(pos,pos); }catch(e){} }
+    atualizaMoney(el);
+  });
+  el.addEventListener('blur',()=>{ // ao sair do campo, mostra o valor já no padrão brasileiro (1.500,50)
+    const r=parseMoney(el.value); if(r.ok) d.set.call(el,fmtNum(r.v)); atualizaMoney(el);
+  });
+  atualizaMoney(el);
+}
+function varreMoney(raiz){ (raiz||document).querySelectorAll('input[data-money]').forEach(iniciaMoney); }
+varreMoney();
+new MutationObserver(m=>{ m.forEach(x=>x.addedNodes.forEach(n=>{ if(n.nodeType===1){ if(n.matches&&n.matches('input[data-money]')) iniciaMoney(n); else if(n.querySelectorAll) varreMoney(n); } })); }).observe(document.body,{childList:true,subtree:true});
 const TIPOS = {cpf:'CPF',email:'E-mail',tel:'Celular',rand:'Chave aleatória'};
 let db = {saldo:0,chaves:[],mov:[]};
 let CHAVE_DB = 'kgm'; // com login, vira 'kgm_<id da conta>': cada e-mail tem seus próprios dados
@@ -1184,7 +1313,7 @@ function confirmaPixDestino(i){ // mostra quem vai receber; devolve true se o cl
 }
 async function enviarPix(){
   const e=$('erroPix'), bt=document.querySelector('#tab-pix button[onclick="enviarPix()"]');
-  const porCnpj=chaveCnpjDe($('dest').value), dest=porCnpj||normChave($('dest').value), v=Math.round(parseFloat($('val').value)*100)/100, motivo=($('motivo').value||'').trim().slice(0,140);
+  const porCnpj=chaveCnpjDe($('dest').value), dest=porCnpj||normChave($('dest').value), v=lerValor('val'), motivo=($('motivo').value||'').trim().slice(0,140);
   if(!dest) return e.textContent='Informe o @, o e-mail ou a chave aleatória do destinatário.';
   if(porCnpj && !ehKgm()) return e.textContent='Pix por CNPJ está disponível só para o usuário @KGM. Use o @, o e-mail ou a chave da empresa.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
@@ -1229,7 +1358,7 @@ function trocaCartao(){ if(!confirm('Gerar um novo cartão? O número, a validad
 function verCartao(){ cartaoVer=!cartaoVer; desenhaCartao(); }
 function copiaCartao(){ if(!db.cartao) return; navigator.clipboard?.writeText(db.cartao.num).then(()=>toast('Número copiado.'),()=>toast('Não foi possível copiar.')); }
 function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCartao(); toast(db.cartao.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
-function salvaLimite(){ const v=Math.round(parseFloat($('cLim').value)*100)/100; db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
+function salvaLimite(){ const v=lerValor('cLim'); db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function desenhaCartao(){
   const box=$('cartaoBox'); if(!box) return;
   const emp=ehEmpresarial();
@@ -1248,14 +1377,14 @@ function desenhaCartao(){
     '<div class="t3"><div><span>Titular</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(cartaoVer?c.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(cartaoVer?c.cvv:'•••')+'</b></div></div></div>'+
     '<div class="cbtns"><button class="sec" onclick="verCartao()">'+(cartaoVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCartao()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCartao()">'+(c.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCartao()">Gerar novo cartão</button></div>'+
-    '<label for="cLim">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLim" type="number" inputmode="decimal" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?c.lim:'')+'"><button onclick="salvaLimite()">Salvar</button></div>'+
+    '<label for="cLim">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLim" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?fmtNum(c.lim):'')+'"><button onclick="salvaLimite()">Salvar</button></div>'+
     '<p class="msg">Cartão de débito: só gasta o que tem no saldo.<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
   const h=db.mov.filter(m=>m.cartao).slice(0,8);
   $('cartaoHist').hidden=!h.length;
   $('cartaoLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
 }
 function pagarCartao(){
-  const e=$('erroCartao'), c=db.cartao, nome=($('cpDesc').value||'').trim().slice(0,60), v=Math.round(parseFloat($('cpVal').value)*100)/100;
+  const e=$('erroCartao'), c=db.cartao, nome=($('cpDesc').value||'').trim().slice(0,60), v=lerValor('cpVal');
   e.textContent='';
   if(!c) return e.textContent='Crie o cartão virtual primeiro.';
   if(c.bloq) return e.textContent='Cartão bloqueado. Desbloqueie para pagar.';
@@ -1279,7 +1408,7 @@ function trocaCorp(){ if(!confirm('Gerar um novo cartão corporativo? Número, v
 function verCorp(){ corpVer=!corpVer; desenhaCorp(); }
 function copiaCorp(){ if(!db.corp) return; navigator.clipboard?.writeText(db.corp.num).then(()=>toast('Número copiado.'),()=>toast('Não foi possível copiar.')); }
 function bloqueiaCorp(){ db.corp.bloq=!db.corp.bloq; salvar(); desenhaCorp(); toast(db.corp.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
-function salvaLimiteCorp(){ const v=Math.round(parseFloat($('cLimCorp').value)*100)/100; db.corp.lim = v>0 ? v : 0; salvar(); desenhaCorp(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
+function salvaLimiteCorp(){ const v=lerValor('cLimCorp'); db.corp.lim = v>0 ? v : 0; salvar(); desenhaCorp(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function gastoCorpHoje(){ const h=new Date().toDateString(); return db.mov.filter(m=>m.corp&&m.ts&&new Date(m.ts).toDateString()===h).reduce((t,m)=>t-m.v,0); }
 function desenhaCorp(){
   const box=$('corpBox'); if(!box || !ehEmpresarial()) return;
@@ -1293,7 +1422,7 @@ function desenhaCorp(){
     '<div class="t3"><div><span>Empresa</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(corpVer?c.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(corpVer?c.cvv:'•••')+'</b></div></div></div>'+
     '<div class="cbtns"><button class="sec" onclick="verCorp()">'+(corpVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCorp()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCorp()">'+(c.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCorp()">Gerar novo cartão</button></div>'+
-    '<label for="cLimCorp">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLimCorp" type="number" inputmode="decimal" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?c.lim:'')+'"><button onclick="salvaLimiteCorp()">Salvar</button></div>'+
+    '<label for="cLimCorp">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLimCorp" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?fmtNum(c.lim):'')+'"><button onclick="salvaLimiteCorp()">Salvar</button></div>'+
     '<p class="msg">Saldo do cartão = saldo da conta: '+esc(brl(db.saldo))+'<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
   const sel=$('cpcPort'), ant=sel.value;
   sel.innerHTML='<option value="">Empresa</option>'+(db.func||[]).map(f=>'<option value="'+esc(f.user)+'">'+esc('@'+f.user)+(f.cargo?' · '+esc(f.cargo):'')+'</option>').join('');
@@ -1303,7 +1432,7 @@ function desenhaCorp(){
   $('corpLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
 }
 function pagarCorp(){
-  const e=$('erroCorp'), c=db.corp, nome=($('cpcDesc').value||'').trim().slice(0,60), v=Math.round(parseFloat($('cpcVal').value)*100)/100, port=$('cpcPort').value;
+  const e=$('erroCorp'), c=db.corp, nome=($('cpcDesc').value||'').trim().slice(0,60), v=lerValor('cpcVal'), port=$('cpcPort').value;
   e.textContent='';
   if(!c) return e.textContent='Crie o cartão corporativo primeiro.';
   if(c.bloq) return e.textContent='Cartão bloqueado. Desbloqueie para pagar.';
@@ -1357,7 +1486,7 @@ function proximoPagFolha(it){
 }
 function addFolha(){
   const e=$('erroFl'); e.textContent='';
-  const u=($('flUser').value||'').replace(/^@/,'').trim(), sal=arred2(parseFloat($('flSal').value)), freq=$('flFreq').value==='5e15'?'5e15':'5';
+  const u=($('flUser').value||'').replace(/^@/,'').trim(), sal=arred2(lerValor('flSal')), freq=$('flFreq').value==='5e15'?'5e15':'5';
   if(!fnUserOk(u)) return e.textContent='Informe o @ do funcionário (3 a 20 caracteres: letras, números, ponto, _ ou -).';
   if(!(sal>0)) return e.textContent='Informe um salário maior que zero.';
   if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
@@ -1478,11 +1607,11 @@ function processaAuto(){ // débito automático: paga, da conta, as parcelas que
 }
 setInterval(processaAuto, 30000);
 function previewParcela(){
-  const v=parseFloat($('credVal').value), n=parseInt($('credN').value)||1;
+  const v=lerValor('credVal'), n=parseInt($('credN').value)||1;
   $('credPrev').textContent = v>0 ? n+'x de '+brl(arred2(v/n))+' sem juros' : '';
 }
 async function comprarCredito(){
-  const e=$('erroCred'), d=db.credito, nome=($('credDesc').value||'').trim().slice(0,60), v=arred2(parseFloat($('credVal').value)), n=parseInt($('credN').value)||1, freq=$('credFreq').value==='diario'?'diario':'semanal';
+  const e=$('erroCred'), d=db.credito, nome=($('credDesc').value||'').trim().slice(0,60), v=arred2(lerValor('credVal')), n=parseInt($('credN').value)||1, freq=$('credFreq').value==='diario'?'diario':'semanal';
   e.textContent='';
   if(!d) return e.textContent='Crie o cartão de crédito primeiro.';
   if(d.bloq) return e.textContent='Cartão bloqueado. Desbloqueie para comprar.';
@@ -1930,7 +2059,7 @@ function tickInvest(){
 }
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden) tickInvest(); }, 1000);
 setInterval(()=>{ const t=$('tab-invest'); if(t && !t.hidden && !document.hidden) buscaCotacoes(); }, 30000);
-const valorDigitado = id => Math.round(parseFloat(String($(id).value).replace(',','.'))*100)/100;
+const valorDigitado = id => lerValor(id);
 function aplicarRF(){
   const m=$('invMsgRF'), v=valorDigitado('invVal'), k=$('invRFProd').value||'cdb100', P=PRODUTOS_RF[k], t=taxaProd(k);
   if(!P||t===null) return m.textContent='A taxa desse produto está indisponível. Conecte-se à internet e tente de novo.';
@@ -2390,7 +2519,7 @@ function empRemoveChave(i){
 function empMover(dir){
   const e=$('erroEmpT'); e.textContent='';
   if(!empLiberada()) return e.textContent='Saldo bloqueado. Fale com a KGM para desbloquear.';
-  const v=Math.round(parseFloat($('empTransfVal').value)*100)/100, c=empConta(), h=hora();
+  const v=lerValor('empTransfVal'), c=empConta(), h=hora();
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(dir==='pessoal'){
     if(v>c.saldo) return e.textContent='Saldo da empresa insuficiente.';
