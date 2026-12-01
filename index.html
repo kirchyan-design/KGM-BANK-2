@@ -2122,7 +2122,7 @@ const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com', 'k
 const SEGUNDA_SUGERIDA = {'paolabarnett2026@gmail.com':'kirchyan.mega5@gmail.com'}; // ao tocar em "Adicionar outra conta", o e-mail já vem preenchido (falta só a senha)
 let auths = [null,null], fss = [null,null], usuarios = [undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
 try{ ativo = localStorage.getItem('kgm_slot')==='1' ? 1 : 0; }catch(e){}
-const DONO_MULTI_NOMES = ['miah.00']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
+const DONO_MULTI_NOMES = ['miah.00', 'willflix.00']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
 const ehDono = u => !!u && (DONO_MULTI.includes((u.email||'').toLowerCase()) || DONO_MULTI_NOMES.includes((u.displayName||'').toLowerCase()));
 const podeMulti = () => usuarios.some(ehDono);
 function ativaSlot(i){ ativo=i; auth=auths[i]; fs=fss[i]; try{ localStorage.setItem('kgm_slot', String(i)); }catch(e){} }
