@@ -1962,25 +1962,6 @@ function alternaAutoJuros(){
   toast(I.auto ? 'Resgate automático ligado: a cada 24h os juros caem na conta.' : 'Resgate automático desligado.');
 }
 setInterval(autoResgateJuros, 60000);
-// ---- Bônus semanal: a cada 7 dias completos desde o cadastro, a conta pessoal ganha R$ 50.000.000,00 ----
-// A data de cadastro vem do Firebase (usuario.metadata.creationTime). db.bonusSem guarda quantas semanas já foram pagas,
-// então cada semana cai uma única vez; se o app ficou fechado, as semanas atrasadas caem juntas na próxima abertura.
-const BONUS_SEMANAL = 50000000;
-function aplicaBonusSemanal(){
-  if(typeof usuario==='undefined' || !usuario || !usuario.metadata) return;
-  if(sincAtiva() && !sincPronto) return; // espera a sincronização para não pagar a mesma semana em dois aparelhos
-  const criado=Date.parse(usuario.metadata.creationTime||''); if(!criado) return;
-  const semanas=Math.floor((Date.now()-criado)/(7*DIA_MS)); db.bonusSem=db.bonusSem||0;
-  if(semanas<=db.bonusSem) return;
-  const de=db.bonusSem+1, ate=Math.min(semanas, db.bonusSem+500); let n=0;
-  for(let k=de;k<=ate;k++){ // um lançamento por semana, com id fixo: se dois aparelhos pagarem a mesma semana, ela só conta uma vez
-    if(db.mov.some(m=>m.id==='bonus:'+k)) continue;
-    db.saldo+=BONUS_SEMANAL; db.mov.unshift({id:'bonus:'+k, ts:Date.now(), desc:'Bônus semanal KGM Bank (semana '+k+')', v:BONUS_SEMANAL, data:hora()}); n++;
-  }
-  db.bonusSem=ate; salvar(); desenha();
-  if(n) toast('Bônus semanal: '+brl(n*BONUS_SEMANAL)+' caíram na sua conta.');
-}
-setInterval(aplicaBonusSemanal, 60000);
 // ---- Depósito de boas-vindas e recarga automática do saldo pessoal ----
 // Contas criadas a partir de BOAS_VINDAS_DESDE ganham R$ 800 milhões uma única vez (flag db.boasVindas + id fixo 'boasvindas' no extrato).
 // Sempre que o saldo pessoal ficar abaixo de RECARGA_MIN, ele é recarregado até RECARGA_ALVO (cada recarga tem id numerado: o mesmo
@@ -2550,7 +2531,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); aplicaBonusSemanal(); iniciaSync(); setTimeout(processaFolha, 2500);
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
