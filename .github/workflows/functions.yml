@@ -1,0 +1,23 @@
+name: Publicar função de notificação (Pix)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['functions/**']
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publicar no Firebase
+        run: |
+          if [ -z "$SA" ]; then echo "Falta o segredo FIREBASE_SERVICE_ACCOUNT. Veja o passo a passo."; exit 1; fi
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          (cd functions && npm install --omit=dev)
+          npx -y firebase-tools@13 deploy --only functions --project kgm-bank --non-interactive

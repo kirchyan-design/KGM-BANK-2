@@ -29,9 +29,13 @@ jobs:
           echo "PAGES_URL=https://${OWNER}.github.io/${REPO}/" >> "$GITHUB_ENV"
 
       - name: Criar projeto Android (Capacitor)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          # Notificações push: só entram no APK se o segredo GOOGLE_SERVICES_JSON existir no GitHub
+          if [ -n "$GSJ" ]; then npm install @capacitor/push-notifications@6; fi
           cat > capacitor.config.json <<JSON
           {
             "appId": "com.kgmbank.app",
@@ -41,6 +45,12 @@ jobs:
           }
           JSON
           npx cap add android
+          if [ -n "$GSJ" ]; then
+            if printf '%s' "$GSJ" | head -c1 | grep -q '{'; then printf '%s' "$GSJ" > android/app/google-services.json; else printf '%s' "$GSJ" | base64 -d > android/app/google-services.json; fi
+            grep -q '"project_id"' android/app/google-services.json || { echo "google-services.json inválido"; exit 1; }
+          else
+            echo "Sem GOOGLE_SERVICES_JSON: APK gerado sem notificações push."
+          fi
           npx cap sync android
 
       - name: Aplicar ícone do KGM Bank (fundo transparente)
@@ -123,6 +133,12 @@ jobs:
           sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' "$M"
           grep -q "WRITE_EXTERNAL_STORAGE" "$M" || { echo "Não consegui incluir a permissão de armazenamento"; exit 1; }
           grep -q "requestLegacyExternalStorage" "$M" || { echo "Não consegui ajustar o manifesto"; exit 1; }
+
+      - name: Permissão de notificações (Android 13+)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q "POST_NOTIFICATIONS" "$M" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' "$M"
+          grep -q "POST_NOTIFICATIONS" "$M" || { echo "Não consegui incluir a permissão de notificações"; exit 1; }
 
       - name: Compilar APK
         working-directory: android
