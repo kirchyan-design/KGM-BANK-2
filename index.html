@@ -19,6 +19,9 @@ main{max-width:480px;margin:auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .card h2{font-size:16px;margin:0 0 10px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical;min-height:96px}
+.estrelas{display:flex;gap:2px;margin:6px 0}.estrelas button{background:none;border:0;padding:0 3px;width:auto;font-size:30px;line-height:1;color:var(--line)}.estrelas button.on{color:#f5b301}
+.com-item{padding:10px 0;border-top:1px solid var(--line)}.com-item:first-child{border-top:0}.com-topo{display:flex;align-items:center;gap:8px}.com-topo b{overflow-wrap:anywhere}.com-topo small{color:var(--mut)}.com-nota{color:#f5b301;letter-spacing:1px}.com-txt{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--pix);color:var(--ink)}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -376,6 +379,19 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
     </div>
   </section>
 
+  <section id="tab-comentarios" hidden>
+    <div class="card"><h2>Comentários</h2>
+      <p class="msg" style="margin-top:0">Conte o que você está achando do KGM Bank. Sua opinião ajuda a melhorar o app.</p>
+      <label>Sua nota (opcional)</label>
+      <div class="estrelas" id="estrelas"><button type="button" onclick="setaNota(1)" aria-label="1 estrela">★</button><button type="button" onclick="setaNota(2)" aria-label="2 estrelas">★</button><button type="button" onclick="setaNota(3)" aria-label="3 estrelas">★</button><button type="button" onclick="setaNota(4)" aria-label="4 estrelas">★</button><button type="button" onclick="setaNota(5)" aria-label="5 estrelas">★</button></div>
+      <label for="comTexto">Seu comentário</label>
+      <textarea id="comTexto" maxlength="500" placeholder="O que você achou do app? O que podemos melhorar?" oninput="$('comContador').textContent=this.value.length+'/500'"></textarea>
+      <div class="msg" id="comContador" style="margin:2px 0 8px">0/500</div>
+      <button class="full" onclick="enviaComentario()">Publicar comentário</button>
+      <p class="msg" id="erroCom"></p>
+    </div>
+    <div class="card"><h2>O que os usuários estão dizendo</h2><div id="listaCom"><p class="msg">Carregando…</p></div></div>
+  </section>
   <section id="tab-contatos" hidden>
     <div class="card"><h2>Novo contato</h2>
       <label for="ctChave">E-mail do contato</label><input id="ctChave" type="text" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="E-mail, @usuário ou chave aleatória">
@@ -444,6 +460,7 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
+  <button class="di" onclick="irPara('comentarios')">Comentários</button>
   <button class="di baixa-app" hidden onclick="fechaMenuLat();baixarApp()">Baixar o app</button>
   <button class="di sair" onclick="fechaMenuLat();sair()">Sair</button>
   <div class="insta-menu"><small>Siga no Instagram</small>
@@ -452,6 +469,12 @@ html[data-tema="vinho"] textarea{background:var(--bg)}
     <a href="https://www.instagram.com/bla.ckstarmotors/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da Blackstar Motors, @bla.ckstarmotors"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg><span><b>@bla.ckstarmotors</b><small>Blackstar Motors</small></span></a>
   </div>
 </aside>
+<div id="avisoCom" class="ov" hidden><div class="sheet">
+  <h2>Novidade: aba Comentários</h2>
+  <p class="msg" style="margin:4px 0 12px">Queremos saber o que você está achando do KGM Bank! Na aba <b>Comentários</b> você deixa a sua opinião e vê o que outros usuários escreveram. Para abrir, toque nos três tracinhos do menu e depois em Comentários.</p>
+  <button class="full" onclick="fechaAvisoCom(true)">Ir para Comentários</button>
+  <button class="sec full" onclick="fechaAvisoCom(false)">Agora não</button>
+</div></div>
 <div id="pixConf" class="ov" hidden><div class="sheet">
   <h2 id="pixConfTitulo">Confira o destinatário</h2>
   <p class="msg" style="margin:4px 0 8px">Veja se os dados batem antes de enviar. Pix concluído não volta sozinho.</p>
@@ -557,12 +580,13 @@ function aplicaCreditos(){
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
 function aba(n){
-  ['inicio','pix','config','contatos','invest','cartao','empresa'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
-  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa';
+  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios';
   $('acoes').hidden = n!=='inicio';
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
   if(n==='empresa') desenhaEmpresa(true);
+  if(n==='comentarios') escutaComentarios(); else paraComentarios();
 }
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function achaMov(m,q){ // procura por nome de usuário, nome do contato, chave, e-mail, motivo e descrição
@@ -749,6 +773,46 @@ async function convertePixChavesKgm(){
   } finally { convertendoChaves=false; }
 }
 setInterval(convertePixChavesKgm, 15000);
+// ---- Aba Comentários: opiniões dos usuários sobre o app (coleção 'comentarios') ----
+let notaCom=0, unsubCom=null, ultimoComentario=0;
+function setaNota(n){ notaCom = notaCom===n ? 0 : n; document.querySelectorAll('#estrelas button').forEach((b,i)=>b.classList.toggle('on', i<notaCom)); }
+function paraComentarios(){ if(unsubCom){ unsubCom(); unsubCom=null; } }
+function escutaComentarios(){
+  if(unsubCom||!fs||!usuario) return;
+  unsubCom=fs.collection('comentarios').orderBy('ts','desc').limit(50).onSnapshot(snap=>{
+    desenhaComentarios(snap.docs.map(d=>Object.assign({id:d.id},d.data())));
+  },err=>{ $('listaCom').innerHTML='<p class="msg">Não foi possível carregar os comentários. '+((err&&err.code==='permission-denied')?'Publique as regras do arquivo firestore.rules no Firebase.':'Confira a internet e abra a aba de novo.')+'</p>'; paraComentarios(); });
+}
+function desenhaComentarios(l){
+  $('listaCom').innerHTML = l.length ? l.map(c=>{
+    const nome=c.nome?'@'+c.nome:'Usuário', n=Math.max(0,Math.min(5,Number(c.nota)||0)), meu=usuario&&c.uid===usuario.uid;
+    return '<div class="com-item"><div class="com-topo"><span class="avatar sm">'+esc(nome.charAt(c.nome?1:0).toUpperCase())+'</span><div><b>'+esc(nome)+'</b> <small>'+esc(new Date(c.ts||Date.now()).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</small>'+(n?'<div class="com-nota">'+'★'.repeat(n)+'<span style="opacity:.3">'+'★'.repeat(5-n)+'</span></div>':'')+'</div>'+(meu?'<span style="margin-left:auto"><button class="sec mini" onclick="apagaComentario(\''+esc(c.id)+'\')">Excluir</button></span>':'')+'</div><p class="com-txt">'+esc(c.texto||'')+'</p></div>';
+  }).join('') : '<p class="msg">Ainda não há comentários. Seja o primeiro!</p>';
+}
+async function enviaComentario(){
+  const e=$('erroCom'); e.textContent='';
+  const texto=($('comTexto').value||'').trim().slice(0,500);
+  if(!fs||!usuario) return e.textContent='Entre na sua conta para comentar.';
+  if(texto.length<3) return e.textContent='Escreva pelo menos 3 letras.';
+  if(Date.now()-ultimoComentario<30000) return e.textContent='Aguarde alguns segundos antes de enviar outro comentário.';
+  const d={uid:usuario.uid, nome:usuario.displayName||'', texto, ts:Date.now(), criado:firebase.firestore.FieldValue.serverTimestamp()};
+  if(notaCom>0) d.nota=notaCom;
+  try{ await fs.collection('comentarios').add(d); ultimoComentario=Date.now(); $('comTexto').value=''; $('comContador').textContent='0/500'; setaNota(notaCom); toast('Comentário publicado. Obrigado!'); }
+  catch(err){ e.textContent=(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.':'Não foi possível publicar agora. Confira a internet e tente de novo.'; }
+}
+async function apagaComentario(id){
+  if(!confirm('Excluir o seu comentário?')) return;
+  try{ await fs.collection('comentarios').doc(id).delete(); toast('Comentário excluído.'); }catch(err){ toast('Não foi possível excluir agora.'); }
+}
+// Caixa de aviso da aba Comentários: aparece uma única vez para cada usuário (o "já vi" fica na conta e sincroniza entre site e app).
+function verificaAvisoComentarios(){
+  if(typeof usuario==='undefined' || !usuario || db.avisoComentarios) return;
+  if(sincAtiva() && !sincPronto) return;
+  if(!$('avisoCom').hidden || document.querySelector('.ov:not([hidden])')) return; // não interrompe outra janela aberta
+  $('avisoCom').hidden=false;
+}
+function fechaAvisoCom(ir){ $('avisoCom').hidden=true; db.avisoComentarios=true; salvar(); if(ir) irPara('comentarios'); }
+setInterval(verificaAvisoComentarios, 3000);
 const novoIdMov = () => 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); verificaSaldoAuto(); }
 
@@ -1794,7 +1858,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaKgm(); cancelaSync(false); usuario=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -2098,7 +2162,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
