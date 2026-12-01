@@ -196,6 +196,11 @@ html[data-tema] .tema-btn .lua{display:block}
 .cbtns button{flex:1 1 45%}
 .cv .sel{position:absolute;top:10px;right:12px;z-index:1;font-size:11px;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:99px}
 .seg{display:flex;gap:8px;margin-bottom:12px}
+.cv.corp{background:linear-gradient(135deg,#0b0b0b 0%,#1d1d1d 55%,#9a7424 135%);border:1px solid rgba(243,217,139,.35)}
+.fn-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fn-row:last-child{border-bottom:0}
+.fn-row small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.fn-tot{display:flex;justify-content:space-between;padding:10px 0 0;font-weight:700}
 .seg button{flex:1;background:transparent;color:var(--mut);border:1px solid var(--line)}
 .seg button.on{background:var(--pix);color:var(--ink);border-color:var(--olive)}
 .cv.cred{background:linear-gradient(135deg,#17120b 0%,#3d3220 55%,#b98b3c 140%)}
@@ -312,7 +317,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   </section>
 
   <section id="tab-cartao" hidden>
-    <div class="seg"><button id="sgDeb" class="on" onclick="cartaoModo('deb')">Débito</button><button id="sgCred" onclick="cartaoModo('cred')">Crédito</button></div>
+    <div class="seg"><button id="sgDeb" class="on" onclick="cartaoModo('deb')">Débito</button><button id="sgCred" onclick="cartaoModo('cred')">Crédito</button><button id="sgCorp" hidden onclick="cartaoModo('corp')">Corporativo</button></div>
     <div id="painelDeb">
     <div class="card"><h2>Cartão virtual de débito</h2>
       <div id="cartaoBox"></div>
@@ -324,6 +329,17 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <p class="msg" id="erroCartao"></p>
     </div>
     <div class="card" id="cartaoHist" hidden><h2>Compras no cartão</h2><div id="cartaoLista"></div></div>
+    </div>
+    <div id="painelCorp" hidden>
+      <div class="card"><h2>Cartão corporativo</h2><div id="corpBox"></div></div>
+      <div class="card" id="corpPagar" hidden><h2>Pagar com o cartão corporativo</h2>
+        <label for="cpcDesc">Estabelecimento ou serviço</label><input id="cpcDesc" maxlength="60" placeholder="Ex.: material de escritório, viagem, software…" autocomplete="off">
+        <label for="cpcVal">Valor (R$)</label><input id="cpcVal" type="number" inputmode="decimal">
+        <label for="cpcPort">Portador do cartão</label><select id="cpcPort"></select>
+        <button style="margin-top:12px;width:100%" onclick="pagarCorp()">Pagar no corporativo</button>
+        <p class="msg" id="erroCorp"></p>
+      </div>
+      <div class="card" id="corpHist" hidden><h2>Compras no corporativo</h2><div id="corpLista"></div></div>
     </div>
     <div id="painelCred" hidden>
       <div class="card"><h2>Cartão de crédito</h2><div id="credBox"></div></div>
@@ -339,6 +355,27 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       </div>
       <div class="card" id="credParc" hidden><h2>Minhas parcelas</h2><div id="credLista"></div></div>
     </div>
+  </section>
+
+  <section id="tab-funcionarios" hidden>
+    <div class="card"><h2>Lista de funcionários</h2>
+      <p class="msg" style="margin-top:0">Cadastre o @ de cada funcionário que tem conta no KGM Bank.</p>
+      <label for="fnUser">@ do funcionário</label><input id="fnUser" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@usuario" oninput="this.value='@'+this.value.replace(/[^A-Za-z0-9._-]/g,'')">
+      <label for="fnCargo">Cargo (opcional)</label><input id="fnCargo" maxlength="40" autocomplete="off" placeholder="Ex.: Vendedor">
+      <button class="full2" style="margin-top:12px;width:100%" onclick="addFuncionario()">Adicionar funcionário</button>
+      <p class="msg" id="erroFn"></p>
+      <div id="fnLista"></div>
+    </div>
+    <div class="card"><h2>Folha de pagamento</h2>
+      <p class="msg" style="margin-top:0">O salário é pago por Pix, do saldo da conta, direto para o @ do funcionário.</p>
+      <label for="flUser">@ do funcionário</label><input id="flUser" list="flSug" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@usuario" oninput="this.value='@'+this.value.replace(/[^A-Za-z0-9._-]/g,'')"><datalist id="flSug"></datalist>
+      <label for="flSal">Salário mensal (R$)</label><input id="flSal" type="number" inputmode="decimal" placeholder="0,00">
+      <label for="flFreq">Dias de pagamento</label><select id="flFreq"><option value="5">Só no dia 5</option><option value="5e15">Dia 5 e dia 15 (metade em cada)</option></select>
+      <button style="margin-top:12px;width:100%" onclick="addFolha()">Adicionar à folha</button>
+      <p class="msg" id="erroFl"></p>
+      <div id="flLista"></div>
+    </div>
+    <div class="card" id="flHistCard" hidden><h2>Últimos pagamentos da folha</h2><div id="flHist"></div></div>
   </section>
 
   <section id="tab-pix" hidden>
@@ -505,6 +542,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="di" onclick="irPara('inicio')">Início</button>
   <button class="di" onclick="irPara('invest')">Investimentos</button>
   <button class="di" onclick="irPara('empresa')">Empresa</button>
+  <button class="di" id="diFunc" hidden onclick="irPara('funcionarios')">Funcionários e folha</button>
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
@@ -633,10 +671,12 @@ function aplicaCreditos(){
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
 function aba(n){
-  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
-  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios';
+  if(n==='funcionarios' && !ehEmpresarial()) n='inicio';
+  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios'].includes(n));
+  if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
   if(n==='empresa') desenhaEmpresa(true);
@@ -688,7 +728,7 @@ function desenhaExtrato(){
 function desenha(){
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
-  atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa();
+  atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa(); desenhaFolha();
   const sl=$('saldo'); sl.textContent = saldoOculto ? '•••••••••' : brl(db.saldo);
   $('olho').innerHTML = saldoOculto ? ICONE_OLHO_FECHADO : ICONE_OLHO;
   $('olaSub').textContent = 'Seja bem-vindo(a)' + ((typeof usuario!=='undefined' && usuario && usuario.displayName) ? ', @'+usuario.displayName : '');
@@ -1173,7 +1213,12 @@ function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCart
 function salvaLimite(){ const v=Math.round(parseFloat($('cLim').value)*100)/100; db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function desenhaCartao(){
   const box=$('cartaoBox'); if(!box) return;
-  processaAuto(); desenhaCredito();
+  const emp=ehEmpresarial();
+  $('sgCred').hidden=emp; $('sgCorp').hidden=!emp;
+  if(emp){ if(!$('painelCred').hidden) cartaoModo('corp'); else desenhaCorp(); }
+  else if(!$('painelCorp').hidden) cartaoModo('deb');
+  if(emp){ $('sgCred').classList.remove('on'); }
+  else { processaAuto(); desenhaCredito(); }
   const c=db.cartao;
   $('cartaoPagar').hidden=!c; 
   if(!c){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Crie seu cartão virtual de débito e pague online ou em serviços de IA direto do seu saldo.</div><button class="full" style="width:100%" onclick="criaCartao()">Criar cartão virtual</button>'; $('cartaoHist').hidden=true; return; }
@@ -1204,15 +1249,174 @@ function pagarCartao(){
   salvar(); desenha(); $('cpDesc').value=''; $('cpVal').value=''; toast('Pagamento no débito aprovado.');
 }
 
+
+// ===== Conta empresarial: cartão corporativo, funcionários e folha de pagamento =====
+// Para transformar outra conta em empresarial, inclua o @ dela (sem o @, em minúsculas) nesta lista e salve no GitHub.
+const CONTAS_EMPRESARIAIS = ['pfpe.vu00'];
+const ehEmpresarial = () => !!(typeof usuario!=='undefined' && usuario && CONTAS_EMPRESARIAIS.includes((usuario.displayName||'').trim().toLowerCase()));
+let corpVer=false;
+function criaCorp(){ const c=novoCartao(); db.corp={num:c.num,val:c.val,cvv:c.cvv,bloq:false,lim:0}; corpVer=false; salvar(); desenhaCorp(); toast('Cartão corporativo criado.'); }
+function trocaCorp(){ if(!confirm('Gerar um novo cartão corporativo? Número, validade e CVV atuais deixam de valer.')) return; const c=novoCartao(), d=db.corp; d.num=c.num; d.val=c.val; d.cvv=c.cvv; corpVer=false; salvar(); desenhaCorp(); toast('Novo cartão gerado.'); }
+function verCorp(){ corpVer=!corpVer; desenhaCorp(); }
+function copiaCorp(){ if(!db.corp) return; navigator.clipboard?.writeText(db.corp.num).then(()=>toast('Número copiado.'),()=>toast('Não foi possível copiar.')); }
+function bloqueiaCorp(){ db.corp.bloq=!db.corp.bloq; salvar(); desenhaCorp(); toast(db.corp.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
+function salvaLimiteCorp(){ const v=Math.round(parseFloat($('cLimCorp').value)*100)/100; db.corp.lim = v>0 ? v : 0; salvar(); desenhaCorp(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
+function gastoCorpHoje(){ const h=new Date().toDateString(); return db.mov.filter(m=>m.corp&&m.ts&&new Date(m.ts).toDateString()===h).reduce((t,m)=>t-m.v,0); }
+function desenhaCorp(){
+  const box=$('corpBox'); if(!box || !ehEmpresarial()) return;
+  const c=db.corp;
+  $('corpPagar').hidden=!c;
+  if(!c){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Crie o cartão corporativo da empresa. O saldo do cartão é o saldo da conta.</div><button class="full" style="width:100%" onclick="criaCorp()">Criar cartão corporativo</button>'; $('corpHist').hidden=true; return; }
+  const gasto=gastoCorpHoje(), resta=c.lim>0?Math.max(0,Math.min(db.saldo,c.lim-gasto)):Math.max(0,db.saldo);
+  box.innerHTML='<div class="cv corp'+(c.bloq?' bloq':'')+'">'+(c.bloq?'<span class="sel">BLOQUEADO</span>':'')+
+    '<div class="t1"><span>KGM BANK</span><small>CORPORATIVO · EMPRESA</small></div><div><div class="chip"></div>'+
+    '<div class="num">'+(corpVer?numFmt(c.num):'•••• •••• •••• '+c.num.slice(-4))+'</div></div>'+
+    '<div class="t3"><div><span>Empresa</span><b>'+esc(nomeTitular())+'</b></div><div><span>Validade</span><b>'+(corpVer?c.val:'••/••')+'</b></div><div><span>CVV</span><b>'+(corpVer?c.cvv:'•••')+'</b></div></div></div>'+
+    '<div class="cbtns"><button class="sec" onclick="verCorp()">'+(corpVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCorp()">Copiar número</button>'+
+    '<button class="sec" onclick="bloqueiaCorp()">'+(c.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCorp()">Gerar novo cartão</button></div>'+
+    '<label for="cLimCorp">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLimCorp" type="number" inputmode="decimal" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?c.lim:'')+'"><button onclick="salvaLimiteCorp()">Salvar</button></div>'+
+    '<p class="msg">Saldo do cartão = saldo da conta: '+esc(brl(db.saldo))+'<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
+  const sel=$('cpcPort'), ant=sel.value;
+  sel.innerHTML='<option value="">Empresa</option>'+(db.func||[]).map(f=>'<option value="'+esc(f.user)+'">'+esc('@'+f.user)+(f.cargo?' · '+esc(f.cargo):'')+'</option>').join('');
+  if(ant) sel.value=ant;
+  const h=db.mov.filter(m=>m.corp).slice(0,8);
+  $('corpHist').hidden=!h.length;
+  $('corpLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
+}
+function pagarCorp(){
+  const e=$('erroCorp'), c=db.corp, nome=($('cpcDesc').value||'').trim().slice(0,60), v=Math.round(parseFloat($('cpcVal').value)*100)/100, port=$('cpcPort').value;
+  e.textContent='';
+  if(!c) return e.textContent='Crie o cartão corporativo primeiro.';
+  if(c.bloq) return e.textContent='Cartão bloqueado. Desbloqueie para pagar.';
+  if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
+  if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
+  if(v>db.saldo) return e.textContent='Saldo insuficiente.';
+  if(c.lim>0 && gastoCorpHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
+  if(!confirm('Pagar '+brl(v)+' em '+nome+(port?' (portador @'+port+')':'')+' no cartão corporativo?')) return;
+  db.saldo=arred2(db.saldo-v); db.mov.unshift({desc:'Compra no corporativo · '+nome+(port?' · @'+port:''), v:-v, data:hora(), cartao:true, corp:true, ts:Date.now()});
+  salvar(); desenha(); $('cpcDesc').value=''; $('cpcVal').value=''; toast('Pagamento no corporativo aprovado.');
+}
+
+// ---- Funcionários ----
+const fnUserOk = u => /^[A-Za-z0-9._-]{3,20}$/.test(u);
+function addFuncionario(){
+  const e=$('erroFn'); e.textContent='';
+  const u=($('fnUser').value||'').replace(/^@/,'').trim(), cargo=($('fnCargo').value||'').trim().slice(0,40);
+  if(!fnUserOk(u)) return e.textContent='@ inválido. Use 3 a 20 caracteres: letras, números, ponto, _ ou -.';
+  db.func=db.func||[];
+  if(db.func.some(f=>f.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse funcionário já está na lista.';
+  if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
+  db.func.push({user:u, cargo}); salvar(); $('fnUser').value=''; $('fnCargo').value=''; desenha(); toast('Funcionário adicionado.');
+}
+function removeFuncionario(i){
+  const f=(db.func||[])[i]; if(!f) return;
+  const naFolha=(db.folha||[]).some(x=>x.user.toLowerCase()===f.user.toLowerCase());
+  if(!confirm('Remover @'+f.user+' da lista de funcionários'+(naFolha?' e da folha de pagamento':'')+'?')) return;
+  db.func.splice(i,1); db.folha=(db.folha||[]).filter(x=>x.user.toLowerCase()!==f.user.toLowerCase()); salvar(); desenha(); toast('Funcionário removido.');
+}
+
+// ---- Folha de pagamento: pago por Pix, do saldo da conta, no dia 5 (ou dias 5 e 15, metade em cada) ----
+const diasFolha = fr => fr==='5e15' ? [5,15] : [5];
+const inicioDia = t => { const d=new Date(t); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); };
+const chaveFolha = (y,m,d) => y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function parcelaFolha(it,d){ const dias=diasFolha(it.freq); if(dias.length===1) return arred2(it.sal); const a=arred2(it.sal/2); return d===dias[0]?a:arred2(it.sal-a); }
+function ocorrenciasFolha(it,ate){ // datas de pagamento que já venceram e ainda não foram pagas
+  const out=[], ini=new Date(it.desde||Date.now()), fim=new Date(ate), pagos=it.pagos||[];
+  for(let y=ini.getFullYear(), m=ini.getMonth(); (y<fim.getFullYear()||(y===fim.getFullYear()&&m<=fim.getMonth())) && out.length<24; m++){
+    if(m>11){ m=0; y++; }
+    diasFolha(it.freq).forEach(d=>{ const t=new Date(y,m,d).getTime(); if(t>=inicioDia(it.desde||0) && t<=ate && !pagos.includes(chaveFolha(y,m,d))) out.push({y,m,d,t,k:chaveFolha(y,m,d)}); });
+  }
+  return out.sort((a,b)=>a.t-b.t);
+}
+function proximoPagFolha(it){
+  const agora=new Date(); let y=agora.getFullYear(), m=agora.getMonth(); const pagos=it.pagos||[];
+  for(let i=0;i<3;i++){
+    for(const d of diasFolha(it.freq)){ const t=new Date(y,m,d).getTime(); if(t>=inicioDia(agora) && t>=inicioDia(it.desde||0) && !pagos.includes(chaveFolha(y,m,d))) return {t,d}; }
+    m++; if(m>11){ m=0; y++; }
+  }
+  return null;
+}
+function addFolha(){
+  const e=$('erroFl'); e.textContent='';
+  const u=($('flUser').value||'').replace(/^@/,'').trim(), sal=arred2(parseFloat($('flSal').value)), freq=$('flFreq').value==='5e15'?'5e15':'5';
+  if(!fnUserOk(u)) return e.textContent='Informe o @ do funcionário (3 a 20 caracteres: letras, números, ponto, _ ou -).';
+  if(!(sal>0)) return e.textContent='Informe um salário maior que zero.';
+  if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
+  db.folha=db.folha||[]; db.func=db.func||[];
+  if(db.folha.some(x=>x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha. Remova e adicione de novo para mudar o salário.';
+  if(!db.func.some(f=>f.user.toLowerCase()===u.toLowerCase())) db.func.push({user:u, cargo:''}); // entra sozinho na lista de funcionários
+  db.folha.push({user:u, sal, freq, desde:Date.now(), pagos:[]});
+  salvar(); $('flUser').value=''; $('flSal').value=''; desenha(); toast('Adicionado à folha.'); processaFolha();
+}
+function removeFolha(i){
+  const it=(db.folha||[])[i]; if(!it) return;
+  if(!confirm('Tirar @'+it.user+' da folha de pagamento? Ele continua na lista de funcionários.')) return;
+  db.folha.splice(i,1); salvar(); desenha(); toast('Removido da folha.');
+}
+function trocaFreqFolha(i){
+  const it=(db.folha||[])[i]; if(!it) return;
+  const novo=it.freq==='5e15'?'5':'5e15';
+  if(!confirm('Mudar @'+it.user+' para '+(novo==='5e15'?'dias 5 e 15 (metade em cada)':'só o dia 5')+'? Vale a partir da próxima data de pagamento.')) return;
+  it.freq=novo; it.desde=Date.now(); salvar(); desenha(); toast('Dias de pagamento alterados.');
+}
+const folhaTotal = () => arred2((db.folha||[]).reduce((t,x)=>t+x.sal,0));
+function desenhaFolha(){
+  const emp=ehEmpresarial(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
+  if(!emp || !$('fnLista')) return;
+  const fs_=db.func||[], fl=db.folha||[];
+  $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+(f.cargo?'<small>'+esc(f.cargo)+'</small>':'')+'</div><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
+  $('flSug').innerHTML = fs_.map(f=>'<option value="@'+esc(f.user)+'">').join('');
+  $('flLista').innerHTML = fl.length ? fl.map((it,i)=>{
+    const dias=diasFolha(it.freq), pr=proximoPagFolha(it), pend=ocorrenciasFolha(it,Date.now()).length;
+    const quando = dias.length===1 ? 'Todo dia 5 · '+brl(it.sal) : 'Dias 5 e 15 · '+brl(parcelaFolha(it,5))+' + '+brl(parcelaFolha(it,15));
+    const prox = pend ? '<span style="color:#d9534f">Pagamento pendente: '+esc(it.erro||'aguardando saldo ou conexão')+'</span>' : (pr ? 'Próximo: '+new Date(pr.t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '');
+    return '<div class="fn-row"><div><b>'+esc('@'+it.user)+'</b> · '+esc(brl(it.sal))+'<small>'+esc(quando)+'</small><small>'+prox+'</small></div><span><button class="sec mini" onclick="trocaFreqFolha('+i+')">Trocar dias</button> <button class="sec mini" onclick="removeFolha('+i+')">Remover</button></span></div>';
+  }).join('')+'<div class="fn-tot"><span>Total da folha por mês</span><span>'+esc(brl(folhaTotal()))+'</span></div>' : '<p class="msg">Nenhum salário na folha ainda.</p>';
+  const h=db.mov.filter(m=>m.folha).slice(0,10);
+  $('flHistCard').hidden=!h.length;
+  $('flHist').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
+}
+let procFolha=false; const folhaAvisou={};
+async function pagaFolhaPix(it,oc){
+  const dest='@'+it.user.toLowerCase(), v=parcelaFolha(it,oc.d), motivo='Folha de pagamento · dia '+oc.d+'/'+String(oc.m+1).padStart(2,'0')+'/'+oc.y;
+  const k=await fs.collection('chaves').doc(dest).get();
+  if(!k.exists) return {erro:'@'+it.user+' não encontrado no KGM Bank'};
+  const alvo=k.data(); if(alvo.uid===usuario.uid) return {erro:'o destino é a própria conta'};
+  const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), criado:firebase.firestore.FieldValue.serverTimestamp()});
+  const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:'@'+usuario.displayName, de_email:usuario.email||'', para_nome:dest, para_chave:dest};
+  mov('Folha de pagamento · '+dest, -v, motivo, comp);
+  db.mov[0].folha=true; it.pagos=(it.pagos||[]).concat(oc.k); delete it.erro; salvar();
+  return {ok:true};
+}
+async function processaFolha(){
+  if(procFolha || !ehEmpresarial() || !fs || !usuario || !(db.folha||[]).length) return;
+  procFolha=true; let pagou=false;
+  try{
+    for(const it of db.folha.slice()){
+      for(const oc of ocorrenciasFolha(it,Date.now())){
+        if(db.saldo<parcelaFolha(it,oc.d)){ it.erro='saldo insuficiente'; if(!folhaAvisou[it.user+oc.k]){ folhaAvisou[it.user+oc.k]=1; toast('Folha: saldo insuficiente para pagar @'+it.user+'.'); } break; }
+        let r; try{ r=await pagaFolhaPix(it,oc); }catch(err){ r={erro:(err&&err.code==='permission-denied')?'sem permissão no Firestore':'sem conexão'}; }
+        if(r.ok){ pagou=true; toast('Folha: '+brl(parcelaFolha(it,oc.d))+' pagos para @'+it.user+'.'); }
+        else { it.erro=r.erro; if(!folhaAvisou[it.user+oc.k]){ folhaAvisou[it.user+oc.k]=1; toast('Folha: não foi possível pagar @'+it.user+' ('+r.erro+').'); } break; }
+      }
+    }
+  } finally { procFolha=false; }
+  if(pagou) desenha(); else desenhaFolha();
+}
+setInterval(processaFolha, 30000);
+
 // ===== Cartão de crédito (limite de 300 milhões, até 12x, parcelas diárias ou semanais, débito automático) =====
 const LIMITE_CREDITO = 300000000, DIA_MS = 86400000;
 const arred2 = n => Math.round(n*100)/100;
 let credVer=false, procAuto=false, avisouAuto=false;
 const dataHora = t => new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 function cartaoModo(m){
-  $('painelDeb').hidden = m!=='deb'; $('painelCred').hidden = m!=='cred';
-  $('sgDeb').classList.toggle('on', m==='deb'); $('sgCred').classList.toggle('on', m==='cred');
+  if(ehEmpresarial() && m==='cred') m='corp';   // conta empresarial não tem cartão de crédito
+  if(!ehEmpresarial() && m==='corp') m='deb';
+  $('painelDeb').hidden = m!=='deb'; $('painelCred').hidden = m!=='cred'; $('painelCorp').hidden = m!=='corp';
+  $('sgDeb').classList.toggle('on', m==='deb'); $('sgCred').classList.toggle('on', m==='cred'); $('sgCorp').classList.toggle('on', m==='corp');
   if(m==='cred') desenhaCredito();
+  if(m==='corp') desenhaCorp();
 }
 function usadoCredito(){ return arred2((db.compras||[]).reduce((t,c)=>t+c.parcelas.filter(p=>!p.paga).reduce((a,p)=>a+p.valor,0),0)); }
 function criaCredito(){ const c=novoCartao(); db.credito={num:c.num,val:c.val,cvv:c.cvv,bloq:false,auto:false}; db.compras=db.compras||[]; credVer=false; salvar(); desenhaCredito(); toast('Cartão de crédito criado.'); }
@@ -1242,7 +1446,7 @@ function quitarTudo(){ // paga de uma vez todas as parcelas em aberto, do saldo 
   salvar(); desenha(); toast('Débito quitado: '+brl(total)+'.');
 }
 function processaAuto(){ // débito automático: paga, da conta, as parcelas que já venceram
-  if(procAuto || !db.credito || !db.credito.auto || !db.compras) return;
+  if(procAuto || ehEmpresarial() || !db.credito || !db.credito.auto || !db.compras) return;
   procAuto=true; const agora=Date.now(), venc=[];
   db.compras.forEach(c=>c.parcelas.forEach(p=>{ if(!p.paga && p.venc<=agora) venc.push([c,p]); }));
   venc.sort((a,b)=>a[1].venc-b[1].venc);
@@ -2327,7 +2531,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); aplicaBonusSemanal(); iniciaSync();
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); aplicaBonusSemanal(); iniciaSync(); setTimeout(processaFolha, 2500);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
