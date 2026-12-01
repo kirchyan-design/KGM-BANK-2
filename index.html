@@ -841,7 +841,7 @@ function aplicaCreditos(){
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
 function aba(n){
-  if(n==='funcionarios' && !ehEmpresarial()) n='inicio';
+  if(n==='funcionarios' && !ehFolha()) n='inicio';
   ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios';
   $('ola').hidden = n!=='inicio';
@@ -1516,6 +1516,8 @@ function pagarCartao(){
 // Para transformar outra conta em empresarial, inclua o @ dela (sem o @, em minúsculas) nesta lista e salve no GitHub.
 const CONTAS_EMPRESARIAIS = ['pfpe.vu00'];
 const ehEmpresarial = () => !!(typeof usuario!=='undefined' && usuario && CONTAS_EMPRESARIAIS.includes((usuario.displayName||'').trim().toLowerCase()));
+// Página de funcionários e folha: conta empresarial (@Pfpe.vu00) e também o @KGM (o @KGM mantém o cartão de crédito normal)
+const ehFolha = () => ehEmpresarial() || ehKgm();
 let corpVer=false;
 function criaCorp(){ const c=novoCartao(); db.corp={num:c.num,val:c.val,cvv:c.cvv,bloq:false,lim:0}; corpVer=false; salvar(); desenhaCorp(); toast('Cartão corporativo criado.'); }
 function trocaCorp(){ if(!confirm('Gerar um novo cartão corporativo? Número, validade e CVV atuais deixam de valer.')) return; const c=novoCartao(), d=db.corp; d.num=c.num; d.val=c.val; d.cvv=c.cvv; corpVer=false; salvar(); desenhaCorp(); toast('Novo cartão gerado.'); }
@@ -1692,7 +1694,7 @@ function cancelaProgFolha(i,j){
 }
 const folhaTotal = () => arred2((db.folha||[]).reduce((t,x)=>t+x.sal,0));
 function desenhaFolha(){
-  const emp=ehEmpresarial(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
+  const emp=ehFolha(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
   if(!emp || !$('fnLista')) return;
   const fs_=db.func||[], fl=db.folha||[];
   $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+(f.cargo?'<small>'+esc(f.cargo)+'</small>':'')+'</div><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
@@ -1731,7 +1733,7 @@ async function pagaProgFolha(it,p){ // pagamento programado: salário + bônus �
   return r;
 }
 async function processaFolha(){
-  if(procFolha || !ehEmpresarial() || !fs || !usuario || !(db.folha||[]).length) return;
+  if(procFolha || !ehFolha() || !fs || !usuario || !(db.folha||[]).length) return;
   procFolha=true; let pagou=false;
   try{
     for(const it of db.folha.slice()){
