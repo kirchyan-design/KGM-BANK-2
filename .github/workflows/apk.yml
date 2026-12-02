@@ -140,6 +140,44 @@ jobs:
           grep -q "POST_NOTIFICATIONS" "$M" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' "$M"
           grep -q "POST_NOTIFICATIONS" "$M" || { echo "Não consegui incluir a permissão de notificações"; exit 1; }
 
+      - name: Bloquear print de tela na aba Loja KGM (FLAG_SECURE)
+        run: |
+          D=android/app/src/main/java/com/kgmbank/app
+          test -d "$D" || { echo "Pasta do MainActivity não encontrada"; exit 1; }
+          cat > "$D/MainActivity.java" <<'JAVA'
+          package com.kgmbank.app;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              public class KgmSecure {
+                  @JavascriptInterface
+                  public void proteger(final boolean ligado) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              if (ligado) {
+                                  getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+                              } else {
+                                  getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                              }
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getBridge().getWebView().addJavascriptInterface(new KgmSecure(), "KgmSecure");
+              }
+          }
+          JAVA
+          grep -q "FLAG_SECURE" "$D/MainActivity.java"
+
       - name: Compilar APK
         working-directory: android
         run: ./gradlew assembleDebug
