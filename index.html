@@ -249,6 +249,12 @@ html[data-tema] textarea{background:var(--bg)}
 .upd-box ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
 .upd-box li{margin:4px 0}
 .upd-box .upd-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pres-img{display:block;width:100%;height:auto;border-radius:14px;margin:0 auto 12px}
+.pres-box{text-align:center;border-color:#c9a24b}
+.pres-box h2{font-size:20px;color:#c9a24b;letter-spacing:.3px}
+.pres-box .pres-sub{margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mut)}
+.pres-box p.pres-msg{margin:0 0 6px;font-size:14px;line-height:1.55}
+.pres-box .pres-ass{margin:10px 0 0;font-size:13px;font-style:italic;color:#c9a24b}
 .pc{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:6px 0}
 .pc small{display:block;color:var(--mut);font-size:12px}
 .pc b{display:block;font-size:16px;word-break:break-all}
@@ -436,6 +442,15 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     <div class="card" id="flHistCard" hidden><h2>Últimos pagamentos da folha</h2><div id="flHist"></div></div>
   </section>
 
+  <section id="tab-presentes" hidden>
+    <div class="card pres-box" style="text-align:center">
+      <h2 style="margin-top:0">Presentes KGM</h2>
+      <p class="pres-sub">KGM Bank &amp; Maison Bloom by Lary</p>
+      <img class="pres-img" src="presente-kgm-preview.png" alt="Caixa de donuts dourados da KGM Bank e da Maison Bloom by Lary" loading="lazy">
+      <p class="pres-msg">Um presente especial da KGM Bank e da Maison Bloom by Lary para você. Baixe a imagem em PNG quando quiser, guarde de lembrança ou compartilhe com quem você ama.</p>
+      <button class="full" style="margin-top:12px" onclick="baixaPresente()">Baixar presente (PNG)</button>
+    </div>
+  </section>
   <section id="tab-pix" hidden>
     <div class="card">
       <h2>Enviar Pix</h2>
@@ -609,6 +624,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="di" onclick="irPara('empresa')">Empresa</button>
   <button class="di" id="diFunc" hidden onclick="irPara('funcionarios')">Funcionários e folha</button>
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
+  <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
   <button class="di" onclick="irPara('comentarios')">Comentários</button>
@@ -659,6 +675,18 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <div style="display:flex;gap:10px;margin-top:14px"><button class="sec" style="flex:1" onclick="$('fotoEd').hidden=true">Cancelar</button><button style="flex:1" onclick="salvaEditor()">Salvar</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="upd-ov" id="presenteAviso" hidden role="dialog" aria-modal="true" aria-labelledby="presTit">
+  <div class="upd-box pres-box">
+    <p class="pres-sub">KGM Bank &amp; Maison Bloom by Lary</p>
+    <h2 id="presTit">Um presente para você</h2>
+    <img class="pres-img" src="presente-kgm-preview.png" alt="Caixa de donuts dourados da KGM Bank e da Maison Bloom by Lary">
+    <p class="pres-msg">Quando o brilho do KGM Bank encontra o encanto da Maison Bloom by Lary, nasce um presente feito com carinho para você.</p>
+    <p class="pres-msg">Obrigado por fazer parte da nossa história. Que seus dias tenham muita doçura, conquistas e prosperidade.</p>
+    <p class="pres-ass">Com carinho, KGM Bank &amp; Maison Bloom by Lary ✨</p>
+    <div class="upd-btns"><button onclick="baixaPresente()">Baixar presente (PNG)</button><button class="sec" onclick="fechaPresente()">Fechar</button></div>
+    <p class="msg" style="margin:8px 0 0;font-size:12px">Você encontra este presente quando quiser em Presentes KGM, no menu.</p>
+  </div>
+</div>
 <div class="upd-ov" id="updAviso" hidden role="dialog" aria-modal="true" aria-labelledby="updTit">
   <div class="upd-box">
     <h2 id="updTit">Nova versão do app disponível</h2>
@@ -868,10 +896,10 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block';
 
 function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
-  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios';
+  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios','presentes'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -2836,7 +2864,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
@@ -2910,7 +2938,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); setTimeout(avisaPresente, 1500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -2972,6 +3000,27 @@ function urlApk(){
   const m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split('/').filter(Boolean)[0];
   return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/raw/main/KGM-Bank.apk' : '';
 }
+// ---- Presente KGM Bank & Maison Bloom by Lary: aparece uma única vez para cada cliente (flag db.presenteKgm, sincronizada entre aparelhos) ----
+const PRESENTE_PNG='presente-kgm-maison-bloom.png';
+function avisaPresente(tent){
+  tent=tent||0;
+  if(typeof usuario==='undefined' || !usuario) return;
+  if(sincAtiva() && !sincPronto && tent<20) return setTimeout(()=>avisaPresente(tent+1),1000); // espera carregar os dados da conta
+  if(db.presenteKgm) return;
+  if(!$('updAviso').hidden) return setTimeout(()=>avisaPresente(tent),1500); // não abre por cima do aviso de atualização
+  db.presenteKgm=true; salvar();
+  $('presenteAviso').hidden=false;
+}
+function fechaPresente(){ $('presenteAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
+async function baixaPresente(){
+  try{
+    toast('Preparando a imagem…');
+    const blob=await (await fetch(PRESENTE_PNG)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,'presente-kgm-maison-bloom.png','image/png',{item:'o presente', titulo:'Presente KGM Bank e Maison Bloom by Lary', dialogo:'Salvar ou enviar o presente'});
+    if(r==='sem-plugin') mostraImagem(PRESENTE_PNG,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente. Por enquanto, segure o dedo sobre a imagem para salvar.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o presente. Tente de novo.'); }
+}
 // ---- Aviso de atualização do APK (só no app instalado) ----
 // Versão nativa do APK instalado, deduzida do que ele traz: 1 = antigo (sem notificações), 2 = com notificações push.
 // Para exigir uma versão nova no futuro: faça o APK novo trazer um recurso novo, reconheça-o aqui e aumente APK_VERSAO_NECESSARIA.
@@ -2982,6 +3031,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
+  if(!$('presenteAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
   let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
   if(ult===hojeChave()) return;
