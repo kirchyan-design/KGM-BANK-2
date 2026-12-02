@@ -697,7 +697,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <div class="upd-box pres-box">
     <p class="pres-sub">KGM Bank</p>
     <h2 id="mimoTit">Bem-vindo ao KGM Bank!</h2>
-    <img class="pres-img" src="mimo-kgm-preview.jpg" alt="Caixa de presente preta e dourada do KGM Bank">
+    <img class="pres-img" src="mimo-kgm-presente.png" alt="Caixa de presente preta e dourada do KGM Bank">
     <p class="pres-boas">É uma satisfação ter você conosco.</p>
     <p class="pres-msg">Seu depósito de boas-vindas já caiu na conta. Preparamos este mimo especial para começar bem a sua história com a gente.</p>
     <p class="pres-ass">Com carinho, KGM Bank ✨</p>
@@ -2980,7 +2980,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -3088,7 +3088,15 @@ function avisaMimo(){
   if(typeof usuario==='undefined' || !usuario || db.mimoKgm) return;
   if(!$('presenteAviso').hidden || !$('updAviso').hidden) return setTimeout(avisaMimo,1500); // espera os outros avisos fecharem
   db.mimoKgm=true; salvar(); desenhaMimo();
+  aba('inicio'); window.scrollTo(0,0); // abre na tela inicial
   $('mimoAviso').hidden=false;
+}
+// Conta @KGM: o mimo aparece uma única vez na próxima abertura do app
+function avisaMimoKgm(tent){
+  tent=tent||0;
+  if(typeof usuario==='undefined' || !usuario || !ehKgm()) return;
+  if(sincAtiva() && !sincPronto && tent<20) return setTimeout(()=>avisaMimoKgm(tent+1),1000);
+  avisaMimo();
 }
 function fechaMimo(){ $('mimoAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 function desenhaMimo(){ const c=$('presMimo'); if(c) c.hidden=!(db.mimoKgm || ehKgm()); }
