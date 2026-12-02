@@ -916,7 +916,7 @@ function aba(n){
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
   if(n==='empresa') desenhaEmpresa(true);
   if(n==='comentarios') escutaComentarios(); else paraComentarios();
-  if(n==='saldos') escutaSaldos(); else paraSaldos();
+  if(n==='saldos'||n==='contatos') escutaSaldos(); else paraSaldos();
 }
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function achaMov(m,q){ // procura por nome de usuário, nome do contato, chave, e-mail, motivo e descrição
@@ -1047,9 +1047,16 @@ function trocarChave(i){
 // ===== Lista de contatos =====
 let ctFoto=null;
 const avatarCt = c => { const f=(c.uid&&perfisCt[c.uid])||c.foto; return f ? '<img alt="" src="'+f+'">' : '<span>'+esc((c.nome.trim()[0]||'?').toUpperCase())+'</span>'; };
+// Só @KGM: saldo em tempo real de cada contato (vem de saldos/{uid}, atualizado por escutaSaldos)
+function saldoDoContato(c){
+  if(!ehKgm()) return '';
+  const nm=semAcento(String(c.nome||'').replace(/^@/,'')), ch=semAcento(String(c.chave||'').replace(/^@/,''));
+  const x=(typeof saldosCache!=='undefined'?saldosCache:[]).find(r=>(c.uid&&r.uid===c.uid)||semAcento(r.user)===nm||semAcento(r.user)===ch);
+  return x ? '<small style="color:var(--ok,#2e9e5b);font-weight:700">Saldo: '+esc(brl(Number(x.saldo)||0))+'</small>' : '<small>Saldo: ainda não disponível</small>';
+}
 function desenhaContatos(){
   const l=db.contatos||[];
-  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small></div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button> <button class="sec mini" onclick="removeContato(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
+  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button> <button class="sec mini" onclick="removeContato(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
   $('stripCt').innerHTML = l.map((c,i)=>`<button class="ctb" onclick="usarContato(${i})"><span class="avatar sm">${avatarCt(c)}</span><small>${esc(c.nome)}</small></button>`).join('');
   $('stripCt').hidden = $('lblCt').hidden = !l.length;
 }
@@ -3028,7 +3035,7 @@ function publicaSaldo2(){
 function paraSaldos(){ if(unsubSaldos){ unsubSaldos(); unsubSaldos=null; } }
 function escutaSaldos(){
   if(unsubSaldos || !fs || !usuario || !ehKgm()) return;
-  unsubSaldos=fs.collection('saldos').onSnapshot(snap=>{ saldosCache=snap.docs.map(d=>d.data()); desenhaSaldos(); },
+  unsubSaldos=fs.collection('saldos').onSnapshot(snap=>{ saldosCache=snap.docs.map(d=>d.data()); desenhaSaldos(); desenhaContatos(); },
     err=>{ unsubSaldos=null; $('listaSaldos').innerHTML='<p class="msg">Não foi possível carregar os saldos. '+((err&&err.code==='permission-denied')?'Publique as regras do arquivo firestore.rules no Firebase.':'Confira a internet e tente de novo.')+'</p>'; });
 }
 function desenhaSaldos(){
