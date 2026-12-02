@@ -72,6 +72,14 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/chaves/$('@kgm'))
         && get(/databases/$(database)/documents/chaves/$('@kgm')).data.uid == request.auth.uid;
     }
+    // Folha do @Pfpe.vu00: só a conta @Pfpe.vu00 registra quem está na folha; qualquer conta logada consulta o próprio registro.
+    match /folhaMembros/{user} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && exists(/databases/$(database)/documents/chaves/$('@pfpe.vu00'))
+        && get(/databases/$(database)/documents/chaves/$('@pfpe.vu00')).data.uid == request.auth.uid
+        && request.resource.data.de_uid == request.auth.uid;
+    }
     match /saldos/{uid} {
       allow read: if ehContaKgm();
       allow create, update: if request.auth != null

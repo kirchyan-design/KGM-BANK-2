@@ -1790,7 +1790,7 @@ function addFolha(){
   if(db.folha.some(x=>x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha. Para mudar o salário, use "Salário fixo mensal" abaixo.';
   if(!db.func.some(f=>f.user.toLowerCase()===u.toLowerCase())) db.func.push({user:u, cargo:''}); // entra sozinho na lista de funcionários
   db.folha.push({user:u, sal, freq, desde:Date.now(), pagos:[], aj:[], prog:[], auto:{on:true, dias:diasFolha(freq)}});
-  salvar(); $('flUser').value=''; $('flSal').value=''; desenha(); toast('Adicionado à folha.'); processaFolha();
+  salvar(); $('flUser').value=''; $('flSal').value=''; desenha(); toast('Adicionado à folha.'); publicaFolhaMembros(); processaFolha();
 }
 function removeFolha(i){
   const it=(db.folha||[])[i]; if(!it) return;
@@ -2502,11 +2502,13 @@ function verificaSaldoAuto(){
   const regraConta = RECARGA_USUARIO[(usuario.displayName||'').trim().toLowerCase()] || null;
   const regraGeralAtiva = Date.now()<REGRA_FIM;
   if(sincAtiva() && !sincPronto) return;
+  if(sincAtiva() && !db.boasVindas && emFolhaPfpe===null){ consultaFolhaPfpe(); return; } // antes do depósito, confere se a conta está na folha do @Pfpe.vu00
   ocupadoSaldoAuto = true;
   try{
     let mudou=false, msg='';
     const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
-    if(!db.boasVindas && (criado>=BOAS_VINDAS_DESDE || isNaN(criado) && !db.mov.length || novaContaUid===usuario.uid)){ // boas-vindas: sem data de fim, vale para toda conta nova
+    if(!db.boasVindas && emFolhaPfpe===true){ db.boasVindas=true; mudou=true; } // quem está na folha do @Pfpe.vu00 não recebe os 800 milhões
+    else if(!db.boasVindas && (criado>=BOAS_VINDAS_DESDE || isNaN(criado) && !db.mov.length || novaContaUid===usuario.uid)){ // boas-vindas: sem data de fim, vale para toda conta nova
       db.boasVindas=true; mudou=true;
       if(!db.mov.some(m=>m.id==='boasvindas')){ db.saldo=somaSaldo(db.saldo,BOAS_VINDAS); db.mov.unshift({id:'boasvindas', ts:Date.now(), desc:'Depósito de boas-vindas KGM Bank', v:BOAS_VINDAS, data:hora()}); msg='Boas-vindas! '+brl(BOAS_VINDAS)+' caíram na sua conta.'; setTimeout(avisaMimo,1200); }
     }
@@ -2521,6 +2523,39 @@ function verificaSaldoAuto(){
   } finally { ocupadoSaldoAuto=false; }
 }
 setInterval(verificaSaldoAuto, 2000);
+// ---- Folha do @Pfpe.vu00: quem entra na folha perde os R$ 800 milhões (uma única vez) e não recebe o depósito de boas-vindas ----
+// O @Pfpe.vu00 registra cada funcionário da folha em folhaMembros/<@usuario>; a conta do funcionário confere esse registro.
+let emFolhaPfpe = null, consultandoFolha = false; // null = ainda não consultado
+function consultaFolhaPfpe(){
+  if(consultandoFolha || typeof usuario==='undefined' || !usuario || !fs) return;
+  const nome=(usuario.displayName||'').trim().toLowerCase(); if(!nome) return;
+  consultandoFolha=true;
+  fs.collection('folhaMembros').doc(nome).get().then(d=>{ if(usuario && (usuario.displayName||'').trim().toLowerCase()===nome) emFolhaPfpe=!!d.exists; }).catch(()=>{ emFolhaPfpe=false; }).finally(()=>{ consultandoFolha=false; });
+}
+function aplicaFolhaPfpe(){
+  if(typeof usuario==='undefined' || !usuario || ehEmpresarial() || ehKgm() || emFolhaPfpe!==true || db.folhaPfpe) return;
+  if(sincAtiva() && !sincPronto) return;
+  db.folhaPfpe=true;
+  const tinha=db.mov.some(m=>m.id==='boasvindas');
+  if(tinha){
+    const tira=Math.min(BOAS_VINDAS, Math.max(0,db.saldo));
+    db.saldo=arred2(db.saldo-tira);
+    db.mov.unshift({id:'folha-pfpe-remove', ts:Date.now(), desc:'Remoção dos R$ 800 milhões · folha de pagamento @Pfpe.vu00', v:-tira, data:hora()});
+    toast('Você entrou na folha de pagamento: os '+brl(BOAS_VINDAS)+' foram removidos.');
+  }
+  db.boasVindas=true; salvar(); desenha();
+}
+let usuarioFolhaPub = ''; const folhaPublicados = new Set();
+function publicaFolhaMembros(){ // roda na conta @Pfpe.vu00: registra todo mundo que está na folha
+  if(typeof usuario==='undefined' || !usuario || !fs || !ehEmpresarial()) return;
+  if(sincAtiva() && !sincPronto) return;
+  (db.folha||[]).forEach(it=>{
+    const k=(it.user||'').toLowerCase(); if(!k || folhaPublicados.has(k)) return;
+    folhaPublicados.add(k);
+    fs.collection('folhaMembros').doc(k).set({user:it.user, de_uid:usuario.uid, em:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{ folhaPublicados.delete(k); });
+  });
+}
+setInterval(()=>{ if(typeof usuario!=='undefined' && usuario){ if(emFolhaPfpe!==true) consultaFolhaPfpe(); aplicaFolhaPfpe(); publicaFolhaMembros(); } }, 3000);
 // ---- Resgate do lucro de moedas, criptomoedas, ouro e ações ----
 // Vende só a parte que corresponde ao lucro e o valor investido continua aplicado. Manual (botão) ou automático a cada 24h.
 function realizaLucro(tipo,h){ // devolve {cash, desc} e já ajusta a posição; null se não houver lucro vendável
@@ -2683,7 +2718,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -2987,7 +3022,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
