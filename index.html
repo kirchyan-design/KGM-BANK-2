@@ -442,6 +442,14 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     <div class="card" id="flHistCard" hidden><h2>Últimos pagamentos da folha</h2><div id="flHist"></div></div>
   </section>
 
+  <section id="tab-saldos" hidden>
+    <div class="card"><h2>Saldos dos usuários</h2>
+      <p class="msg" style="margin-top:0">Atualiza na hora, sempre que o saldo de alguém mudar. Aparecem as contas que já abriram a versão atual do app.</p>
+      <div id="saldosResumo" class="fn-tot" style="padding:0 0 10px"></div>
+      <input id="buscaSaldo" type="search" placeholder="Buscar @usuário" autocomplete="off" oninput="desenhaSaldos()">
+      <div id="listaSaldos" style="margin-top:8px"><p class="msg">Carregando…</p></div>
+    </div>
+  </section>
   <section id="tab-presentes" hidden>
     <div class="card pres-box" style="text-align:center">
       <h2 style="margin-top:0">Presentes KGM</h2>
@@ -623,6 +631,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="di" onclick="irPara('invest')">Investimentos</button>
   <button class="di" onclick="irPara('empresa')">Empresa</button>
   <button class="di" id="diFunc" hidden onclick="irPara('funcionarios')">Funcionários e folha</button>
+  <button class="di" id="diSaldos" hidden onclick="irPara('saldos')">Saldos dos usuários</button>
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
@@ -838,6 +847,7 @@ const salvar = () => {
     try { delete db.fotoBase; delete db.fotoAj; grava(); } catch(e2){}
   }
   if(sincPronto && !aplicandoNuvem) agendaSync();
+  if(typeof publicaSaldo==='function') publicaSaldo();
 };
 const hora = () => new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 // ZERAR SALDOS: para zerar o saldo de todos os aparelhos de novo, troque esta data por outra (ex.: '2026-12-01') e salve no GitHub.
@@ -896,15 +906,17 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block';
 
 function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios','presentes'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
-  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes';
+  if(n==='saldos' && !ehKgm()) n='inicio';
+  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios','presentes','saldos'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='saldos';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','saldos'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
   if(n==='empresa') desenhaEmpresa(true);
   if(n==='comentarios') escutaComentarios(); else paraComentarios();
+  if(n==='saldos') escutaSaldos(); else paraSaldos();
 }
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function achaMov(m,q){ // procura por nome de usuário, nome do contato, chave, e-mail, motivo e descrição
@@ -1762,6 +1774,7 @@ function cancelaProgFolha(i,j){
 }
 const folhaTotal = () => arred2((db.folha||[]).reduce((t,x)=>t+x.sal,0));
 function desenhaFolha(){
+  const ds=$('diSaldos'); if(ds) ds.hidden=!ehKgm();
   const emp=ehFolha(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
   if(!emp || !$('fnLista')) return;
   migraFolhaDia20();
@@ -2938,7 +2951,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); setTimeout(avisaPresente, 1500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -2999,6 +3012,35 @@ window.addEventListener('beforeinstallprompt',ev=>{ ev.preventDefault(); eventoI
 function urlApk(){
   const m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split('/').filter(Boolean)[0];
   return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/raw/main/KGM-Bank.apk' : '';
+}
+// ---- Saldos em tempo real (só @KGM): cada conta publica apenas o próprio saldo em saldos/{uid}; só o @KGM consegue ler ----
+var saldoPub='', tSaldoPub=null, unsubSaldos=null, saldosCache=[];
+function publicaSaldo(){ try{ publicaSaldo2(); }catch(e){} }
+function publicaSaldo2(){
+  if(!fs || !usuario || !usuario.displayName || typeof db.saldo!=='number') return;
+  const chave=usuario.uid+'|'+usuario.displayName+'|'+db.saldo; if(chave===saldoPub) return;
+  clearTimeout(tSaldoPub);
+  tSaldoPub=setTimeout(()=>{
+    if(!fs || !usuario) return; const u=usuario, c=u.uid+'|'+u.displayName+'|'+db.saldo;
+    fs.collection('saldos').doc(u.uid).set({uid:u.uid, user:u.displayName, saldo:db.saldo, atualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{ saldoPub=c; }).catch(()=>{});
+  },1200);
+}
+function paraSaldos(){ if(unsubSaldos){ unsubSaldos(); unsubSaldos=null; } }
+function escutaSaldos(){
+  if(unsubSaldos || !fs || !usuario || !ehKgm()) return;
+  unsubSaldos=fs.collection('saldos').onSnapshot(snap=>{ saldosCache=snap.docs.map(d=>d.data()); desenhaSaldos(); },
+    err=>{ unsubSaldos=null; $('listaSaldos').innerHTML='<p class="msg">Não foi possível carregar os saldos. '+((err&&err.code==='permission-denied')?'Publique as regras do arquivo firestore.rules no Firebase.':'Confira a internet e tente de novo.')+'</p>'; });
+}
+function desenhaSaldos(){
+  const q=semAcento(($('buscaSaldo').value||'').replace(/^@/,''));
+  const todos=saldosCache.slice().sort((a,b)=>(b.saldo||0)-(a.saldo||0));
+  const total=arred2(todos.reduce((t,x)=>t+(Number(x.saldo)||0),0));
+  const l=q ? todos.filter(x=>semAcento(x.user).indexOf(q)>=0) : todos;
+  $('saldosResumo').innerHTML='<span>'+todos.length+' conta'+(todos.length===1?'':'s')+'</span><span>Total '+esc(brl(total))+'</span>';
+  $('listaSaldos').innerHTML = l.length ? l.map(x=>{
+    const ms=x.atualizado && x.atualizado.toMillis ? x.atualizado.toMillis() : 0;
+    return '<div class="fn-row"><div><b>'+esc('@'+x.user)+'</b>'+(ms?'<small>Atualizado em '+esc(new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'</div><b>'+esc(brl(Number(x.saldo)||0))+'</b></div>';
+  }).join('') : '<p class="msg">'+(todos.length?'Nenhuma conta com esse nome.':'Nenhuma conta publicou o saldo ainda. Elas aparecem quando abrirem a versão atual do app.')+'</p>';
 }
 // ---- Presente KGM Bank & Maison Bloom by Lary: aparece uma única vez para cada cliente (flag db.presenteKgm, sincronizada entre aparelhos) ----
 const PRESENTE_PNG='presente-kgm-maison-bloom.png';

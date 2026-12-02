@@ -65,5 +65,21 @@ service cloud.firestore {
     match /tokens/{uid} {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Saldos em tempo real: cada conta grava só o próprio saldo; só a conta @KGM consegue ler todos.
+    function ehContaKgm(){
+      return request.auth != null
+        && exists(/databases/$(database)/documents/chaves/$('@kgm'))
+        && get(/databases/$(database)/documents/chaves/$('@kgm')).data.uid == request.auth.uid;
+    }
+    match /saldos/{uid} {
+      allow read: if ehContaKgm();
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.user is string
+        && request.resource.data.user.size() <= 40
+        && request.resource.data.saldo is number;
+    }
   }
 }
