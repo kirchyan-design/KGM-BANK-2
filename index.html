@@ -242,6 +242,13 @@ html[data-tema] textarea{background:var(--bg)}
 .emp-res .row b{flex:1;min-width:0;text-align:right;font-size:14px;white-space:normal;overflow-wrap:anywhere}
 .emp-obs{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
 .baixa-app[hidden],.atualiza-app[hidden]{display:none!important}
+.upd-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:18px}
+.upd-ov[hidden]{display:none!important}
+.upd-box{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px}
+.upd-box h2{margin:0 0 6px;font-size:18px}
+.upd-box ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
+.upd-box li{margin:4px 0}
+.upd-box .upd-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .pc{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:6px 0}
 .pc small{display:block;color:var(--mut);font-size:12px}
 .pc b{display:block;font-size:16px;word-break:break-all}
@@ -649,6 +656,21 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <div style="display:flex;gap:10px;margin-top:14px"><button class="sec" style="flex:1" onclick="$('fotoEd').hidden=true">Cancelar</button><button style="flex:1" onclick="salvaEditor()">Salvar</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="upd-ov" id="updAviso" hidden role="dialog" aria-modal="true" aria-labelledby="updTit">
+  <div class="upd-box">
+    <h2 id="updTit">Nova versão do app disponível</h2>
+    <p class="msg" style="margin:0">Atualize o app para receber as novidades, como as notificações de Pix recebido. Seus dados e seu login continuam como estão.</p>
+    <b style="display:block;margin-top:12px;font-size:14px">Como atualizar</b>
+    <ol>
+      <li>Toque em <b>Baixar atualização</b>. O arquivo <b>KGM-Bank.apk</b> será baixado pelo navegador.</li>
+      <li>Quando terminar, toque no aviso de download ou abra o arquivo na pasta <b>Downloads</b>.</li>
+      <li>Se o Android pedir, permita <b>instalar apps desta fonte</b> e volte.</li>
+      <li>Toque em <b>Atualizar</b> (ou <b>Instalar</b>) e depois em <b>Abrir</b>.</li>
+    </ol>
+    <p class="msg">Este aviso aparece uma vez por dia até você instalar a nova versão.</p>
+    <div class="upd-btns"><button onclick="baixaAtualizacaoApk()">Baixar atualização</button><button class="sec" onclick="fechaAvisoApk()">Agora não</button></div>
+  </div>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -2863,7 +2885,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500);
+  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -2925,11 +2947,27 @@ function urlApk(){
   const m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split('/').filter(Boolean)[0];
   return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/raw/main/KGM-Bank.apk' : '';
 }
+// ---- Aviso de atualização do APK (só no app instalado) ----
+// Versão nativa do APK instalado, deduzida do que ele traz: 1 = antigo (sem notificações), 2 = com notificações push.
+// Para exigir uma versão nova no futuro: faça o APK novo trazer um recurso novo, reconheça-o aqui e aumente APK_VERSAO_NECESSARIA.
+const pushPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) || null;
+const APK_VERSAO_NECESSARIA = 2;
+const apkVersaoInstalada = () => pushPlugin() ? 2 : 1;
+const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'') && !!urlApk() && apkVersaoInstalada() < APK_VERSAO_NECESSARIA;
+const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
+  const ov=$('updAviso'); if(!ov) return;
+  if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
+  let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
+  if(ult===hojeChave()) return;
+  ov.hidden=false;
+}
+function fechaAvisoApk(){ try{ localStorage.setItem('kgm_apk_aviso', hojeChave()); }catch(e){} $('updAviso').hidden=true; }
+function baixaAtualizacaoApk(){ fechaAvisoApk(); baixarApp(); }
 function mostraBaixarApp(){
   const jaInstalado = ehApp() || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   document.querySelectorAll('.baixa-app').forEach(el=>{ el.hidden=!!jaInstalado; });
-  const noApk=ehApp() && /Android/i.test(navigator.userAgent||'') && !!urlApk(); // dentro do APK: botão para baixar a versão nova
-  document.querySelectorAll('.atualiza-app').forEach(el=>{ el.hidden=!noApk; });
+  document.querySelectorAll('.atualiza-app').forEach(el=>{ el.hidden=!apkDesatualizado(); }); // some quando o APK novo for instalado
 }
 async function baixarApp(){
   const ua=navigator.userAgent||'', android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua), apk=urlApk();
@@ -2985,7 +3023,6 @@ async function esqueciSenha(){
 // ===== Notificações push (Pix recebido e novas atualizações), mesmo com o app fechado — só no app instalado (APK) =====
 // O aparelho registra um token do Firebase Cloud Messaging; o servidor (functions/index.js e o GitHub) envia o aviso.
 let pushToken='', pushOuvindo=false;
-const pushPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) || null;
 async function salvaPushToken(){
   if(!pushToken || !fs || !usuario) return;
   try{ await fs.collection('tokens').doc(usuario.uid).set({uid:usuario.uid, tokens:firebase.firestore.FieldValue.arrayUnion(pushToken), atualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }catch(e){}
