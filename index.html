@@ -255,6 +255,17 @@ html[data-tema] textarea{background:var(--bg)}
 .pres-box .pres-sub{margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mut)}
 .pres-box p.pres-msg{margin:0 0 6px;font-size:14px;line-height:1.55}
 .pres-box .pres-ass{margin:10px 0 0;font-size:13px;font-style:italic;color:#c9a24b}
+/* Loja KGM: sem seleção, sem arrastar, sem menu de segurar o dedo */
+#tab-loja,#tab-loja *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#tab-loja img{pointer-events:none;-webkit-user-drag:none}
+.loja-item{margin-top:12px;text-align:center}
+.loja-item h3{margin:6px 0 2px;font-size:16px}
+.loja-img{background:#fff;border-radius:14px;padding:8px;margin-bottom:8px}
+.loja-img img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:0 auto}
+.loja-preco{font-size:18px;font-weight:700;color:#c9a24b;margin:4px 0 10px}
+.loja-ok{display:inline-block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#c9a24b;border:1px solid #c9a24b;border-radius:99px;padding:2px 10px;margin-bottom:8px}
+#tab-loja.oculta .loja-lista{visibility:hidden}
+@media print{#tab-loja{display:none!important}}
 .pres-item+.pres-item{margin-top:14px}
 .pres-boas{margin:0 0 8px;font-size:15px;font-weight:600;color:#c9a24b}
 .pc{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:6px 0}
@@ -468,6 +479,15 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <button class="full" style="margin-top:12px" onclick="baixaMimo()">Baixar mimo (PNG)</button>
     </div>
   </section>
+  <section id="tab-loja" hidden>
+    <div class="card pres-box" style="text-align:center">
+      <h2 style="margin-top:0">Loja KGM</h2>
+      <p class="pres-sub">KGM Bank</p>
+      <p class="pres-msg">Pague com o saldo da sua conta. O valor cai direto na conta @KGM e o download do produto é liberado na hora, depois do pagamento.</p>
+      <p class="pres-msg" style="font-size:12px;opacity:.8">Nesta aba, print de tela e cópia da imagem são bloqueados.</p>
+    </div>
+    <div class="loja-lista" id="lojaLista"></div>
+  </section>
   <section id="tab-pix" hidden>
     <div class="card">
       <h2>Enviar Pix</h2>
@@ -643,6 +663,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="di" id="diSaldos" hidden onclick="irPara('saldos')">Saldos dos usuários</button>
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
+  <button class="di" onclick="irPara('loja')">Loja KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
   <button class="di" onclick="irPara('comentarios')">Comentários</button>
@@ -928,11 +949,12 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block';
 function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && !ehKgm()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios','presentes','saldos'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios','presentes','loja','saldos'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
-  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='saldos';
+  if(typeof protegeLoja==='function') protegeLoja(n==='loja'); if(n==='loja') desenhaLoja();
+  $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','saldos'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','loja','saldos'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -2906,7 +2928,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
@@ -3082,6 +3104,77 @@ function avisaPresente(tent){
   db.presenteKgm=true; salvar();
   $('presenteAviso').hidden=false;
 }
+// ---- Loja KGM: o pagamento (Pix interno) cai na conta @KGM e só depois o download é liberado (db.loja = produtos já pagos, sincronizado) ----
+const LOJA=[
+  {id:'camisa-fem', nome:'Camisa KGM Bank feminina', preco:15000, amostra:'loja-camisa-fem-amostra.png', arq:'loja-camisa-fem.png'},
+  {id:'camisa-masc', nome:'Camisa KGM Bank masculina', preco:15000, amostra:'loja-camisa-masc-amostra.png', arq:'loja-camisa-masc.png'},
+  {id:'caneta', nome:'Caneta KGM Bank', preco:10000, amostra:'loja-caneta-amostra.png', arq:'loja-caneta.png'},
+  {id:'xicara', nome:'Xícara KGM Bank', preco:5000, amostra:'loja-xicara-amostra.png', arq:'loja-xicara.png'}
+];
+const lojaPago = p => ehKgm() || (db.loja||[]).includes(p.id);
+function desenhaLoja(){
+  const el=$('lojaLista'); if(!el) return;
+  el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
+    return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:p.amostra)+'"></div>'
+      +'<h3>'+esc(p.nome)+'</h3>'
+      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'
+          :'<div class="loja-preco">'+brl(p.preco)+'</div><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
+      +'</div>'; }).join('');
+}
+let ocupadoLoja=false;
+async function comprarLoja(id){
+  const p=LOJA.find(x=>x.id===id); if(!p || lojaPago(p) || ocupadoLoja) return;
+  if(!fs||!usuario) return toast('Entre na sua conta para comprar.');
+  if(p.preco>db.saldo) return toast('Saldo insuficiente.');
+  ocupadoLoja=true;
+  try{
+    toast('Conferindo a loja…');
+    const k=await fs.collection('chaves').doc('@kgm').get();
+    if(!k.exists) return toast('Loja indisponível no momento. Tente de novo mais tarde.');
+    const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), motivo='Loja KGM: '+p.nome;
+    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:'Pagar e liberar download', forma:'Saldo da conta (Pix para @KGM)'}))) return;
+    if(p.preco>db.saldo) return toast('Saldo insuficiente.');
+    const ref=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()});
+    const comp={id:ref.id, tipo:'enviado', valor:p.preco, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:'@kgm', para_chave:'@kgm'};
+    db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id);
+    mov('Compra na Loja KGM: '+p.nome, -p.preco, motivo, comp);
+    desenhaLoja(); toast('Pagamento feito. Download liberado!');
+  }catch(err){
+    toast((err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique o firestore.rules no Firebase.' : 'Não foi possível pagar agora. Confira a internet e tente de novo.');
+  }finally{ ocupadoLoja=false; }
+}
+async function baixaLoja(id){
+  const p=LOJA.find(x=>x.id===id); if(!p || !lojaPago(p)) return toast('Faça o pagamento para liberar o download.');
+  try{
+    toast('Preparando a imagem…');
+    const blob=await (await fetch(p.arq)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,p.arq,'image/png',{item:'o produto', titulo:p.nome, dialogo:'Salvar o produto'});
+    if(r==='sem-plugin') mostraImagem(p.arq,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar. Tente de novo.'); }
+}
+// Proteção contra print/cópia na aba Loja. No APK, o Android bloqueia o print de verdade (FLAG_SECURE, ver workflow do APK).
+// No navegador/site não existe bloqueio total: aqui só escondemos a imagem nos atalhos de captura, ao trocar de janela e ao imprimir.
+const lojaAberta = () => { const t=$('tab-loja'); return !!t && !t.hidden; };
+function protegeLoja(on){ try{ if(window.KgmSecure && window.KgmSecure.proteger) window.KgmSecure.proteger(!!on); }catch(e){} if(!on) lojaOculta(false); }
+function lojaOculta(v){ const t=$('tab-loja'); if(t) t.classList.toggle('oculta', !!v); }
+(function(){
+  const dentro = e => !!(e.target && e.target.closest && e.target.closest('#tab-loja'));
+  ['contextmenu','dragstart','selectstart','copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{ if(lojaAberta() && (dentro(e)||ev==='copy'||ev==='cut')) e.preventDefault(); }));
+  const limpaClip=()=>{ try{ navigator.clipboard && navigator.clipboard.writeText(' '); }catch(e){} };
+  document.addEventListener('keydown',e=>{
+    if(!lojaAberta()) return;
+    const k=(e.key||'').toLowerCase();
+    const cap = k==='printscreen' || k==='snapshot' || ((e.ctrlKey||e.metaKey) && (k==='p'||k==='s')) || (e.metaKey && e.shiftKey && ['3','4','5'].includes(k)) || (e.key==='S'&&e.shiftKey&&e.metaKey);
+    if(cap){ e.preventDefault(); lojaOculta(true); limpaClip(); setTimeout(()=>{ if(!document.hidden) lojaOculta(false); },1500); }
+  },true);
+  document.addEventListener('keyup',e=>{ if(lojaAberta() && ((e.key||'').toLowerCase()==='printscreen')){ lojaOculta(true); limpaClip(); setTimeout(()=>lojaOculta(false),1500); } },true);
+  document.addEventListener('visibilitychange',()=>{ if(lojaAberta()) lojaOculta(document.hidden); });
+  window.addEventListener('blur',()=>{ if(lojaAberta()) lojaOculta(true); });
+  window.addEventListener('focus',()=>{ if(lojaAberta()) lojaOculta(false); });
+  window.addEventListener('beforeprint',()=>{ if(lojaAberta()) lojaOculta(true); });
+  window.addEventListener('afterprint',()=>lojaOculta(false));
+})();
 // ---- Mimo de boas-vindas KGM: aparece uma única vez, só para conta nova, no momento em que o depósito de boas-vindas cai (flag db.mimoKgm, sincronizada) ----
 const MIMO_PNG='mimo-kgm-presente.png';
 function avisaMimo(){
