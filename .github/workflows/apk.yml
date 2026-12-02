@@ -161,3 +161,17 @@ jobs:
           body: APK mais recente do KGM Bank. Instale por cima do app antigo, sem desinstalar.
           files: KGM-Bank.apk
           make_latest: true
+
+      - name: Guardar o APK no repositório (botão "Baixar o app" do site e do app)
+        continue-on-error: true
+        run: |
+          cp KGM-Bank.apk "$RUNNER_TEMP/KGM-Bank.apk"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git fetch origin main
+          git checkout -f -B main origin/main
+          cp "$RUNNER_TEMP/KGM-Bank.apk" KGM-Bank.apk
+          git add KGM-Bank.apk
+          git diff --cached --quiet && { echo "APK sem mudanças"; exit 0; }
+          git commit -m "APK atualizado (build ${GITHUB_RUN_NUMBER})"
+          git push origin HEAD:main
