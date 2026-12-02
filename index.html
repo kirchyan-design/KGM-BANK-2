@@ -473,6 +473,18 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     </div>
   </section>
   <section id="tab-presentes" hidden>
+    <div class="card" id="envioPres" hidden>
+      <h2 style="margin-top:0">Enviar presente (@KGM)</h2>
+      <label for="epImg">Imagem</label>
+      <select id="epImg"><option value="mimo">Mimo de boas-vindas</option><option value="presente">Presente KGM &amp; Maison Bloom by Lary</option></select>
+      <label for="epPara">Para (um ou mais @, separados por vírgula)</label>
+      <input id="epPara" placeholder="ex.: maria, joao.silva" autocomplete="off" autocapitalize="none">
+      <label for="epFrase">Frase (opcional, até 200 letras)</label>
+      <textarea id="epFrase" rows="3" maxlength="200" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+      <button class="full" id="epBtn" onclick="enviaPresenteKgm()">Enviar presente</button>
+      <p class="msg" id="epMsg"></p>
+      <p class="msg" style="font-size:12px">Quando a pessoa abrir o app, o presente aparece na tela inicial dela, uma única vez.</p>
+    </div>
     <div class="card pres-box" style="text-align:center">
       <h2 style="margin-top:0">Presentes KGM</h2>
       <p class="pres-sub">KGM Bank &amp; Maison Bloom by Lary</p>
@@ -766,6 +778,16 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     <p class="pres-ass">Tudo aqui é dinheiro virtual simulado ✨</p>
     <div class="upd-btns"><button onclick="fechaTour()">Começar</button></div>
     <p class="msg" style="margin:8px 0 0;font-size:12px">Esta mensagem aparece só uma vez.</p>
+  </div>
+</div>
+<div class="upd-ov" id="presKgmAviso" hidden role="dialog" aria-modal="true" aria-labelledby="pkTit">
+  <div class="upd-box pres-box">
+    <p class="pres-sub">KGM Bank</p>
+    <h2 id="pkTit">Você recebeu um presente</h2>
+    <img class="pres-img" id="pkImg" src="mimo-kgm-presente.png" alt="Presente do KGM Bank">
+    <p class="pres-msg" id="pkFrase" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+    <p class="pres-ass">Com carinho, KGM Bank ✨</p>
+    <div class="upd-btns"><button onclick="baixaPresKgm()">Baixar presente (PNG)</button><button class="sec" onclick="fechaPresKgm()">Fechar</button></div>
   </div>
 </div>
 <div class="upd-ov" id="presenteAviso" hidden role="dialog" aria-modal="true" aria-labelledby="presTit">
@@ -2718,7 +2740,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -3096,7 +3118,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -3358,6 +3380,65 @@ async function baixaPresente(){
     if(r==='sem-plugin') mostraImagem(PRESENTE_PNG,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente. Por enquanto, segure o dedo sobre a imagem para salvar.');
   }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o presente. Tente de novo.'); }
 }
+// ---- Presente enviado pelo @KGM: PNG + frase; aparece na tela inicial do convidado ao abrir o app (coleção presentesKgm) ----
+const PRES_IMGS = { mimo:{png:'mimo-kgm-presente.png', arq:'mimo-kgm-bank.png', tit:'Mimo KGM Bank'}, presente:{png:'presente-kgm-maison-bloom.png', arq:'presente-kgm-maison-bloom.png', tit:'Presente KGM Bank e Maison Bloom by Lary'} };
+async function enviaPresenteKgm(){
+  const msg=$('epMsg'); msg.textContent='';
+  if(!ehKgm() || !fs) return;
+  const img=$('epImg').value in PRES_IMGS ? $('epImg').value : 'mimo', frase=($('epFrase').value||'').trim().slice(0,200);
+  const nomes=[...new Set(($('epPara').value||'').split(/[,;\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean))];
+  if(!nomes.length) return msg.textContent='Informe o @ de quem vai receber.';
+  if(nomes.length>30) return msg.textContent='No máximo 30 pessoas por envio.';
+  if(nomes.some(n=>!fnUserOk(n))) return msg.textContent='Há um @ inválido (3 a 20 caracteres: letras, números, ponto, _ ou -).';
+  const btn=$('epBtn'); btn.disabled=true; msg.textContent='Enviando…';
+  const ok=[], falha=[];
+  for(const n of nomes){
+    try{
+      const k=await fs.collection('chaves').doc('@'+n.toLowerCase()).get();
+      if(!k.exists || !k.data().uid){ falha.push('@'+n+' (não encontrado)'); continue; }
+      await fs.collection('presentesKgm').add({para_uid:k.data().uid, para_user:n.toLowerCase(), img, frase, de_uid:usuario.uid, visto:false, ts:firebase.firestore.FieldValue.serverTimestamp()});
+      ok.push('@'+n);
+    }catch(e){ falha.push('@'+n+' (erro ao enviar)'); }
+  }
+  btn.disabled=false;
+  msg.textContent=(ok.length?'Enviado para '+ok.join(', ')+'. ':'')+(falha.length?'Não enviado: '+falha.join(', ')+'.':'');
+  if(ok.length && !falha.length){ $('epPara').value=''; $('epFrase').value=''; }
+}
+function desenhaEnvioPres(){ const c=$('envioPres'); if(c) c.hidden=!ehKgm(); }
+let cancelaPresKgm=null, filaPresKgm=[], presKgmAtual=null;
+function escutaPresentesKgm(){
+  if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; }
+  if(!fs||!usuario) return;
+  cancelaPresKgm=fs.collection('presentesKgm').where('para_uid','==',usuario.uid).where('visto','==',false).onSnapshot(snap=>{
+    snap.docChanges().forEach(ch=>{ if(ch.type==='added' && !filaPresKgm.some(x=>x.id===ch.doc.id) && !(presKgmAtual&&presKgmAtual.id===ch.doc.id)) filaPresKgm.push({id:ch.doc.id, ref:ch.doc.ref, d:ch.doc.data()}); });
+  }, ()=>{});
+}
+function mostraPresKgm(){
+  if(presKgmAtual || !filaPresKgm.length || typeof usuario==='undefined' || !usuario) return;
+  if(sincAtiva() && !sincPronto) return;
+  if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
+  presKgmAtual=filaPresKgm.shift();
+  const im=PRES_IMGS[presKgmAtual.d.img]||PRES_IMGS.mimo;
+  $('pkImg').src=im.png; $('pkFrase').textContent=presKgmAtual.d.frase||''; $('pkFrase').hidden=!presKgmAtual.d.frase;
+  aba('inicio'); window.scrollTo(0,0);
+  $('presKgmAviso').hidden=false;
+}
+function fechaPresKgm(){
+  $('presKgmAviso').hidden=true;
+  if(presKgmAtual){ presKgmAtual.ref.update({visto:true}).catch(()=>{}); presKgmAtual=null; }
+  setTimeout(avisaAtualizacaoApk,300);
+}
+async function baixaPresKgm(){
+  const im=PRES_IMGS[(presKgmAtual&&presKgmAtual.d.img)]||PRES_IMGS.mimo;
+  try{
+    toast('Preparando a imagem…');
+    const blob=await (await fetch(im.png)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,im.arq,'image/png',{item:'o presente', titulo:im.tit, dialogo:'Salvar ou enviar o presente'});
+    if(r==='sem-plugin') mostraImagem(im.png,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente. Por enquanto, segure o dedo sobre a imagem para salvar.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o presente. Tente de novo.'); }
+}
+setInterval(()=>{ mostraPresKgm(); desenhaEnvioPres(); }, 2500);
 // ---- Aviso de atualização do APK (só no app instalado) ----
 // Versão nativa do APK instalado, deduzida do que ele traz: 1 = antigo (sem notificações), 2 = com notificações push.
 // Para exigir uma versão nova no futuro: faça o APK novo trazer um recurso novo, reconheça-o aqui e aumente APK_VERSAO_NECESSARIA.
@@ -3368,7 +3449,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
-  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
+  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
   let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
   if(ult===hojeChave()) return;

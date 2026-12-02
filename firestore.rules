@@ -80,6 +80,21 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/chaves/$('@pfpe.vu00')).data.uid == request.auth.uid
         && request.resource.data.de_uid == request.auth.uid;
     }
+    // Presentes enviados pelo @KGM (PNG + frase): só o @KGM cria; o convidado lê o próprio presente e só marca como visto.
+    match /presentesKgm/{id} {
+      allow create: if ehContaKgm()
+        && request.resource.data.de_uid == request.auth.uid
+        && request.resource.data.visto == false
+        && request.resource.data.img in ['mimo', 'presente']
+        && request.resource.data.frase is string
+        && request.resource.data.frase.size() <= 200;
+      allow read: if request.auth != null
+        && (resource.data.para_uid == request.auth.uid || ehContaKgm());
+      allow update: if request.auth != null
+        && resource.data.para_uid == request.auth.uid
+        && request.resource.data.visto == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto']);
+    }
     match /saldos/{uid} {
       allow read: if ehContaKgm();
       allow create, update: if request.auth != null
