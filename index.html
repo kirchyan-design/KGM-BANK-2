@@ -255,6 +255,8 @@ html[data-tema] textarea{background:var(--bg)}
 .pres-box .pres-sub{margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mut)}
 .pres-box p.pres-msg{margin:0 0 6px;font-size:14px;line-height:1.55}
 .pres-box .pres-ass{margin:10px 0 0;font-size:13px;font-style:italic;color:#c9a24b}
+.pres-item+.pres-item{margin-top:14px}
+.pres-boas{margin:0 0 8px;font-size:15px;font-weight:600;color:#c9a24b}
 .pc{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:6px 0}
 .pc small{display:block;color:var(--mut);font-size:12px}
 .pc b{display:block;font-size:16px;word-break:break-all}
@@ -457,6 +459,13 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <img class="pres-img" src="presente-kgm-preview.png" alt="Caixa de donuts dourados da KGM Bank e da Maison Bloom by Lary" loading="lazy">
       <p class="pres-msg">Um presente especial da KGM Bank e da Maison Bloom by Lary para você. Baixe a imagem em PNG quando quiser, guarde de lembrança ou compartilhe com quem você ama.</p>
       <button class="full" style="margin-top:12px" onclick="baixaPresente()">Baixar presente (PNG)</button>
+    </div>
+    <div class="card pres-box pres-item" id="presMimo" style="text-align:center" hidden>
+      <h2 style="margin-top:0">Mimo de boas-vindas</h2>
+      <p class="pres-sub">KGM Bank</p>
+      <img class="pres-img" src="mimo-kgm-preview.jpg" alt="Caixa de presente preta e dourada do KGM Bank com caderno, canetas, relógio, vinho, chocolates, vela e caneca" loading="lazy">
+      <p class="pres-msg">É uma satisfação ter você conosco. Seja muito bem-vindo ao KGM Bank! Este mimo é um agradecimento por fazer parte da nossa casa.</p>
+      <button class="full" style="margin-top:12px" onclick="baixaMimo()">Baixar mimo (PNG)</button>
     </div>
   </section>
   <section id="tab-pix" hidden>
@@ -684,6 +693,18 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <div style="display:flex;gap:10px;margin-top:14px"><button class="sec" style="flex:1" onclick="$('fotoEd').hidden=true">Cancelar</button><button style="flex:1" onclick="salvaEditor()">Salvar</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="upd-ov" id="mimoAviso" hidden role="dialog" aria-modal="true" aria-labelledby="mimoTit">
+  <div class="upd-box pres-box">
+    <p class="pres-sub">KGM Bank</p>
+    <h2 id="mimoTit">Bem-vindo ao KGM Bank!</h2>
+    <img class="pres-img" src="mimo-kgm-preview.jpg" alt="Caixa de presente preta e dourada do KGM Bank">
+    <p class="pres-boas">É uma satisfação ter você conosco.</p>
+    <p class="pres-msg">Seu depósito de boas-vindas já caiu na conta. Preparamos este mimo especial para começar bem a sua história com a gente.</p>
+    <p class="pres-ass">Com carinho, KGM Bank ✨</p>
+    <div class="upd-btns"><button onclick="baixaMimo()">Baixar mimo (PNG)</button><button class="sec" onclick="fechaMimo()">Fechar</button></div>
+    <p class="msg" style="margin:8px 0 0;font-size:12px">Você encontra este mimo quando quiser em Presentes KGM, no menu.</p>
+  </div>
+</div>
 <div class="upd-ov" id="presenteAviso" hidden role="dialog" aria-modal="true" aria-labelledby="presTit">
   <div class="upd-box pres-box">
     <p class="pres-sub">KGM Bank &amp; Maison Bloom by Lary</p>
@@ -908,6 +929,7 @@ function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && !ehKgm()) n='inicio';
   ['inicio','pix','config','contatos','invest','cartao','empresa','comentarios','funcionarios','presentes','saldos'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   $('hero').hidden = n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='saldos';
   $('ola').hidden = n!=='inicio';
   $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','saldos'].includes(n));
@@ -2405,7 +2427,7 @@ function verificaSaldoAuto(){
     const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
     if(regraGeralAtiva && criado>=BOAS_VINDAS_DESDE && !db.boasVindas){
       db.boasVindas=true; mudou=true;
-      if(!db.mov.some(m=>m.id==='boasvindas')){ db.saldo=somaSaldo(db.saldo,BOAS_VINDAS); db.mov.unshift({id:'boasvindas', ts:Date.now(), desc:'Depósito de boas-vindas KGM Bank', v:BOAS_VINDAS, data:hora()}); msg='Boas-vindas! '+brl(BOAS_VINDAS)+' caíram na sua conta.'; }
+      if(!db.mov.some(m=>m.id==='boasvindas')){ db.saldo=somaSaldo(db.saldo,BOAS_VINDAS); db.mov.unshift({id:'boasvindas', ts:Date.now(), desc:'Depósito de boas-vindas KGM Bank', v:BOAS_VINDAS, data:hora()}); msg='Boas-vindas! '+brl(BOAS_VINDAS)+' caíram na sua conta.'; setTimeout(avisaMimo,1200); }
     }
     const regra = regraConta || (regraGeralAtiva ? {min:RECARGA_MIN, alvo:RECARGA_ALVO} : null);
     if(regra && db.saldo<regra.min){
@@ -2884,7 +2906,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
@@ -3060,6 +3082,25 @@ function avisaPresente(tent){
   db.presenteKgm=true; salvar();
   $('presenteAviso').hidden=false;
 }
+// ---- Mimo de boas-vindas KGM: aparece uma única vez, só para conta nova, no momento em que o depósito de boas-vindas cai (flag db.mimoKgm, sincronizada) ----
+const MIMO_PNG='mimo-kgm-presente.png';
+function avisaMimo(){
+  if(typeof usuario==='undefined' || !usuario || db.mimoKgm) return;
+  if(!$('presenteAviso').hidden || !$('updAviso').hidden) return setTimeout(avisaMimo,1500); // espera os outros avisos fecharem
+  db.mimoKgm=true; salvar(); desenhaMimo();
+  $('mimoAviso').hidden=false;
+}
+function fechaMimo(){ $('mimoAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
+function desenhaMimo(){ const c=$('presMimo'); if(c) c.hidden=!(db.mimoKgm || ehKgm()); }
+async function baixaMimo(){
+  try{
+    toast('Preparando a imagem…');
+    const blob=await (await fetch(MIMO_PNG)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,'mimo-kgm-bank.png','image/png',{item:'o mimo', titulo:'Mimo de boas-vindas KGM Bank', dialogo:'Salvar ou enviar o mimo'});
+    if(r==='sem-plugin') mostraImagem(MIMO_PNG,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente. Por enquanto, segure o dedo sobre a imagem para salvar.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o mimo. Tente de novo.'); }
+}
 function fechaPresente(){ $('presenteAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 async function baixaPresente(){
   try{
@@ -3080,7 +3121,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
-  if(!$('presenteAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
+  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
   let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
   if(ult===hojeChave()) return;
