@@ -2339,24 +2339,29 @@ setInterval(autoResgateJuros, 60000);
 // disparo visto por dois aparelhos conta uma vez). Só roda depois da sincronização.
 const BOAS_VINDAS = 800000000, RECARGA_MIN = 200000000, RECARGA_ALVO = 800000000, BOAS_VINDAS_DESDE = Date.parse('2026-11-30T00:00:00-03:00'),
   REGRA_FIM = Date.parse('2026-11-30T20:00:00-03:00'); // as duas regras (boas-vindas e recarga) terminam em 30/11/2026 às 20h (Brasília)
+// Recarga automática permanente (sem data de fim) para contas específicas: quando o saldo fica abaixo de "min", volta para "alvo".
+const RECARGA_USUARIO = { katsumi: { min: 200000000, alvo: 800000000 } };
 let ocupadoSaldoAuto = false;
 function verificaSaldoAuto(){
   if(typeof usuario==='undefined' || !usuario || ocupadoSaldoAuto) return;
-  if(Date.now()>=REGRA_FIM) return; // regra encerrada: sem novas boas-vindas nem recargas
+  const regraConta = RECARGA_USUARIO[(usuario.displayName||'').trim().toLowerCase()] || null;
+  const regraGeralAtiva = Date.now()<REGRA_FIM;
+  if(!regraGeralAtiva && !regraConta) return; // regra geral encerrada e esta conta não tem recarga própria
   if(sincAtiva() && !sincPronto) return;
   ocupadoSaldoAuto = true;
   try{
     let mudou=false, msg='';
     const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
-    if(criado>=BOAS_VINDAS_DESDE && !db.boasVindas){
+    if(regraGeralAtiva && criado>=BOAS_VINDAS_DESDE && !db.boasVindas){
       db.boasVindas=true; mudou=true;
       if(!db.mov.some(m=>m.id==='boasvindas')){ db.saldo=somaSaldo(db.saldo,BOAS_VINDAS); db.mov.unshift({id:'boasvindas', ts:Date.now(), desc:'Depósito de boas-vindas KGM Bank', v:BOAS_VINDAS, data:hora()}); msg='Boas-vindas! '+brl(BOAS_VINDAS)+' caíram na sua conta.'; }
     }
-    if(db.saldo<RECARGA_MIN){
-      const n=(db.recargaN||0)+1, v=Math.round((RECARGA_ALVO-db.saldo)*100)/100;
-      db.recargaN=n; db.saldo=RECARGA_ALVO; mudou=true;
+    const regra = regraConta || (regraGeralAtiva ? {min:RECARGA_MIN, alvo:RECARGA_ALVO} : null);
+    if(regra && db.saldo<regra.min){
+      const n=(db.recargaN||0)+1, v=Math.round((regra.alvo-db.saldo)*100)/100;
+      db.recargaN=n; db.saldo=regra.alvo; mudou=true;
       db.mov.unshift({id:'recarga:'+n, ts:Date.now(), desc:'Recarga automática KGM Bank', v, data:hora()});
-      msg='Recarga automática: seu saldo voltou para '+brl(RECARGA_ALVO)+'.';
+      msg='Recarga automática: seu saldo voltou para '+brl(regra.alvo)+'.';
     }
     if(mudou){ salvar(); desenha(); if(msg) toast(msg); }
   } finally { ocupadoSaldoAuto=false; }
