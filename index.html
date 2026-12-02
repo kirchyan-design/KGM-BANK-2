@@ -691,6 +691,19 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="full" onclick="fechaAvisoCom(true)">Ir para Comentários</button>
   <button class="sec full" onclick="fechaAvisoCom(false)">Agora não</button>
 </div></div>
+<div id="lojaPag" class="ov" hidden><div class="sheet">
+  <h2 id="lojaPagTit">Forma de pagamento</h2>
+  <p class="msg" id="lojaPagVal" style="margin:4px 0 8px"></p>
+  <label for="lojaPagForma">Pagar com</label>
+  <select id="lojaPagForma" onchange="lojaPagAtualiza()"><option value="saldo">Saldo da conta (à vista)</option><option value="credito">Cartão de crédito (parcelado)</option></select>
+  <div id="lojaPagCred" hidden>
+    <label for="lojaPagN">Parcelas</label><select id="lojaPagN" onchange="lojaPagAtualiza()"></select>
+    <label for="lojaPagFreq">Vencimento das parcelas</label><select id="lojaPagFreq"><option value="semanal">Semanal (a cada 7 dias)</option><option value="diario">Diário (a cada 1 dia)</option></select>
+  </div>
+  <p class="msg" id="lojaPagInfo" style="margin:8px 0"></p>
+  <button class="full" id="lojaPagOk">Continuar</button>
+  <button class="sec full" id="lojaPagNo">Cancelar</button>
+</div></div>
 <div id="pixConf" class="ov" hidden><div class="sheet">
   <h2 id="pixConfTitulo">Confira o destinatário</h2>
   <p class="msg" style="margin:4px 0 8px">Veja se os dados batem antes de enviar. Pix concluído não volta sozinho.</p>
@@ -3118,26 +3131,65 @@ function desenhaLoja(){
     return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:p.amostra)+'"></div>'
       +'<h3>'+esc(p.nome)+'</h3>'
       +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'
-          :'<div class="loja-preco">'+brl(p.preco)+'</div><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
+          :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
       +'</div>'; }).join('');
 }
-let ocupadoLoja=false;
+let ocupadoLoja=false, lojaPagProd=null;
+function lojaPagAtualiza(){
+  const p=lojaPagProd; if(!p) return;
+  const cred=$('lojaPagForma').value==='credito'; $('lojaPagCred').hidden=!cred;
+  const n=parseInt($('lojaPagN').value)||1, info=$('lojaPagInfo');
+  if(!cred){ info.textContent='Saldo atual: '+brl(db.saldo)+(p.preco>db.saldo?' · insuficiente':''); return; }
+  if(!db.credito){ info.textContent='Você ainda não tem cartão de crédito. Crie em Cartões.'; return; }
+  if(db.credito.bloq){ info.textContent='Cartão bloqueado. Desbloqueie em Cartões para comprar.'; return; }
+  const disp=Math.max(0,arred2(LIMITE_CREDITO-usadoCredito()));
+  info.textContent=n+'x de '+brl(arred2(p.preco/n))+' sem juros · limite disponível: '+brl(disp);
+}
+function escolheFormaLoja(p){ // devolve {forma:'saldo'} ou {forma:'credito', n, freq}; null se cancelar
+  lojaPagProd=p;
+  $('lojaPagTit').textContent=p.nome; $('lojaPagVal').textContent='Valor: '+brl(p.preco);
+  const sel=$('lojaPagN'); sel.innerHTML=''; for(let k=1;k<=12;k++) sel.add(new Option(k+'x de '+brl(arred2(p.preco/k))+(k===1?' (à vista no crédito)':' sem juros'),k));
+  $('lojaPagForma').value='saldo'; lojaPagAtualiza(); $('lojaPag').hidden=false;
+  return new Promise(res=>{
+    const fim=r=>{ $('lojaPag').hidden=true; $('lojaPagOk').onclick=$('lojaPagNo').onclick=$('lojaPag').onclick=null; lojaPagProd=null; res(r); };
+    $('lojaPagOk').onclick=()=>{ const cred=$('lojaPagForma').value==='credito'; fim(cred?{forma:'credito', n:parseInt($('lojaPagN').value)||1, freq:$('lojaPagFreq').value==='diario'?'diario':'semanal'}:{forma:'saldo'}); };
+    $('lojaPagNo').onclick=()=>fim(null);
+    $('lojaPag').onclick=ev=>{ if(ev.target===$('lojaPag')) fim(null); };
+  });
+}
 async function comprarLoja(id){
   const p=LOJA.find(x=>x.id===id); if(!p || lojaPago(p) || ocupadoLoja) return;
   if(!fs||!usuario) return toast('Entre na sua conta para comprar.');
-  if(p.preco>db.saldo) return toast('Saldo insuficiente.');
+  const f=await escolheFormaLoja(p); if(!f) return;
+  const cred=f.forma==='credito', n=cred?Math.min(12,Math.max(1,f.n)):1, freq=f.freq||'semanal';
+  if(cred){
+    if(!db.credito) return toast('Crie o cartão de crédito na aba Cartões para parcelar.');
+    if(db.credito.bloq) return toast('Cartão bloqueado. Desbloqueie para comprar.');
+    const disp=arred2(LIMITE_CREDITO-usadoCredito()); if(p.preco>disp) return toast('Acima do limite disponível ('+brl(disp)+').');
+  } else if(p.preco>db.saldo) return toast('Saldo insuficiente.');
   ocupadoLoja=true;
   try{
     toast('Conferindo a loja…');
     const k=await fs.collection('chaves').doc('@kgm').get();
     if(!k.exists) return toast('Loja indisponível no momento. Tente de novo mais tarde.');
-    const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), motivo='Loja KGM: '+p.nome;
-    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:'Pagar e liberar download', forma:'Saldo da conta (Pix para @KGM)'}))) return;
-    if(p.preco>db.saldo) return toast('Saldo insuficiente.');
-    const ref=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()});
-    const comp={id:ref.id, tipo:'enviado', valor:p.preco, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:'@kgm', para_chave:'@kgm'};
+    const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), motivo=cred?('Loja KGM: '+p.nome+' · cartão de crédito '+n+'x'):('Loja KGM: '+p.nome);
+    const formaTxt=cred?('Cartão de crédito · '+n+'x de '+brl(arred2(p.preco/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+'), sem juros'):'Saldo da conta (Pix para @KGM)';
+    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:'Pagar e liberar download', forma:formaTxt}))) return;
+    if(cred){ const disp=arred2(LIMITE_CREDITO-usadoCredito()); if(!db.credito||db.credito.bloq||p.preco>disp) return toast('Cartão indisponível ou sem limite.'); }
+    else if(p.preco>db.saldo) return toast('Saldo insuficiente.');
+    const dados={para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()};
+    if(cred){ dados.forma='credito'; dados.n=n; dados.freq=freq; }
+    const ref=await fs.collection('pix').add(dados);
+    const agora=Date.now();
+    const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:p.preco, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:'@kgm', para_chave:'@kgm'};
     db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id);
-    mov('Compra na Loja KGM: '+p.nome, -p.preco, motivo, comp);
+    if(cred){
+      comp.n=n; comp.freq=freq;
+      const per=freq==='diario'?DIA_MS:7*DIA_MS, base=Math.floor(p.preco/n*100)/100, parcelas=[];
+      for(let q=1;q<=n;q++) parcelas.push({k:q, valor:q===n?arred2(p.preco-base*(n-1)):base, venc:agora+q*per, paga:false});
+      db.compras=db.compras||[]; db.compras.unshift({id:ref.id, desc:'Loja KGM: '+p.nome, total:p.preco, n, freq, ts:agora, parcelas, comp});
+      salvar(); desenha();
+    } else mov('Compra na Loja KGM: '+p.nome, -p.preco, motivo, comp);
     desenhaLoja(); toast('Pagamento feito. Download liberado!');
   }catch(err){
     toast((err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique o firestore.rules no Firebase.' : 'Não foi possível pagar agora. Confira a internet e tente de novo.');
