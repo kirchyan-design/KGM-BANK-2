@@ -2,7 +2,7 @@
 Banco virtual (demonstração).
 
 - Qualquer alteração em `main` publica o site e o app se atualiza sozinho (ou puxando a tela para baixo).
-- APK: aba Actions > "Gerar APK" > Run workflow. O APK fica em Releases ("KGM Bank - APK mais recente") e instala por cima do antigo.
+- APK: aba Actions > "Gerar APK" > Run workflow. O APK novo é guardado no próprio repositório (arquivo KGM-Bank.apk) e em Releases. O botão "Baixar o app" do site e o "Atualizar o app" dentro do app baixam esse arquivo. Instala por cima do antigo.
 - Não apague o arquivo `kgm-signing.keystore`: é ele que permite instalar por cima.
 
 - Duas contas no mesmo app: só os e-mails da lista `DONO_MULTI` (no `index.html`) veem, no menu lateral, "Contas neste aparelho" com o botão "Adicionar outra conta" e a troca com um toque.

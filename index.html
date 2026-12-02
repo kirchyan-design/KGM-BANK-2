@@ -241,7 +241,7 @@ html[data-tema] textarea{background:var(--bg)}
 .emp-res .row span{color:var(--mut);font-size:13px;flex:none;padding-top:1px}
 .emp-res .row b{flex:1;min-width:0;text-align:right;font-size:14px;white-space:normal;overflow-wrap:anywhere}
 .emp-obs{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--ink);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
-.baixa-app[hidden]{display:none!important}
+.baixa-app[hidden],.atualiza-app[hidden]{display:none!important}
 .pc{padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:6px 0}
 .pc small{display:block;color:var(--mut);font-size:12px}
 .pc b{display:block;font-size:16px;word-break:break-all}
@@ -606,6 +606,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
   <button class="di" onclick="irPara('comentarios')">Comentários</button>
   <button class="di baixa-app" hidden onclick="fechaMenuLat();baixarApp()">Baixar o app</button>
+  <button class="di atualiza-app" hidden onclick="fechaMenuLat();baixarApp()">Atualizar o app (baixar APK)</button>
   <button class="di sair" onclick="fechaMenuLat();sair()">Sair</button>
   <div class="insta-menu"><small>Siga no Instagram</small>
     <a href="https://www.instagram.com/lyamkerrigam/" target="_blank" rel="noopener noreferrer" aria-label="Instagram do CEO do KGM Bank, @lyamkerrigam"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg><span><b>@lyamkerrigam</b><small>CEO do KGM Bank</small></span></a>
@@ -2916,21 +2917,23 @@ function mostraLogin(msg){
 }
 const ehApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 // ---- Download do app (só aparece na página web) ----
-// O APK é gerado pelo workflow "Gerar APK" e fica num link fixo nas Releases do GitHub (tag apk-latest).
+// O APK (KGM-Bank.apk) fica na raiz do repositório e o workflow "Gerar APK" o atualiza sozinho a cada versão nova.
 // O endereço do repositório é deduzido do endereço da página (usuario.github.io/repositorio/).
 let eventoInstalar=null;
 window.addEventListener('beforeinstallprompt',ev=>{ ev.preventDefault(); eventoInstalar=ev; });
 function urlApk(){
   const m=location.hostname.match(/^([^.]+)\.github\.io$/i), r=location.pathname.split('/').filter(Boolean)[0];
-  return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/releases/download/apk-latest/KGM-Bank.apk' : '';
+  return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/raw/main/KGM-Bank.apk' : '';
 }
 function mostraBaixarApp(){
   const jaInstalado = ehApp() || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   document.querySelectorAll('.baixa-app').forEach(el=>{ el.hidden=!!jaInstalado; });
+  const noApk=ehApp() && /Android/i.test(navigator.userAgent||'') && !!urlApk(); // dentro do APK: botão para baixar a versão nova
+  document.querySelectorAll('.atualiza-app').forEach(el=>{ el.hidden=!noApk; });
 }
 async function baixarApp(){
   const ua=navigator.userAgent||'', android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua), apk=urlApk();
-  if(android && apk){ toast('Baixando o APK. Ao terminar, abra o arquivo para instalar.'); location.href=apk; return; }
+  if(android && apk){ toast('Baixando o APK. Ao terminar, abra o arquivo para instalar por cima do app atual.'); location.href=apk; return; }
   if(eventoInstalar){ eventoInstalar.prompt(); try{ await eventoInstalar.userChoice; }catch(e){} eventoInstalar=null; return; }
   if(ios){ alert('Para instalar no iPhone/iPad:\n1. Abra esta página no Safari.\n2. Toque em Compartilhar.\n3. Toque em "Adicionar à Tela de Início".'); return; }
   if(apk && confirm('Para instalar pelo navegador, use o menu dele e escolha "Instalar app" (ou "Adicionar à tela inicial").\n\nQuer baixar o APK do Android mesmo assim?')){ location.href=apk; return; }
