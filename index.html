@@ -38,6 +38,7 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:16px}
 nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--olive)}
 .toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:448px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:10px;display:none;z-index:9}
 .msg{font-size:13px;color:var(--mut);margin-top:8px}
+.aviso-sim{font-size:11.5px;color:var(--mut);opacity:.75;text-align:center;margin:8px 0 2px;letter-spacing:.01em}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) 16px 24px}
 #login .box{max-width:400px;margin:auto;padding-top:24px}
 #login .marca img{width:132px;height:132px;object-fit:cover}
@@ -368,6 +369,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
     <div class="hero saldo-card" id="hero" role="button" tabindex="0" onclick="alternaSaldo()" onkeydown="if(event.key==='Enter')alternaSaldo()" aria-label="Mostrar ou esconder o saldo"><span class="sc-ic"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h2"/></svg></span><div class="sc-txt"><span class="lbl">Seu saldo</span><div class="saldo" id="saldo"></div></div><span class="sc-olho" id="olho"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div>
 
   <section id="tab-inicio">
+    <p class="aviso-sim" role="note">ⓘ Dinheiro virtual simulado — nada aqui é real.</p>
     <div class="sec-cab"><h2>Movimentações recentes</h2><button class="link" id="verTodas" onclick="alternaExtratoCompleto()">Ver todas ›</button></div>
     <div class="card mv-card" id="recentes"></div>
     <div class="card" id="extratoCompleto" hidden><h2>Extrato</h2><input id="buscaMov" type="search" placeholder="Buscar por @usuário, nome ou chave" autocomplete="off" oninput="desenhaExtrato()" style="margin-bottom:6px"><div id="extrato"></div></div>
