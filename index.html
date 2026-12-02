@@ -1600,8 +1600,22 @@ function removeFuncionario(i){
   db.func.splice(i,1); db.folha=(db.folha||[]).filter(x=>x.user.toLowerCase()!==f.user.toLowerCase()); salvar(); desenha(); toast('Funcionário removido.');
 }
 
-// ---- Folha de pagamento: pago por Pix, do saldo da conta, no dia 5 (ou dias 5 e 15, metade em cada) ----
-const diasFolha = fr => fr==='5e15' ? [5,15] : [5];
+// ---- Folha de pagamento: pago por Pix, do saldo da conta, no dia 5 (ou em dois dias, metade em cada: 5 e 15; na conta @Pfpe.vu00, 5 e 20) ----
+const diaFolha2 = () => ehEmpresarial() ? 20 : 15;
+const diasFolha = fr => fr==='5e15' ? [5,diaFolha2()] : [5];
+function migraFolhaDia20(){ // @Pfpe.vu00: o 2º pagamento passa do dia 15 para o dia 20 sem cobrar os dias 20 de meses que já passaram
+  if(!ehEmpresarial() || db.folhaDia20) return;
+  const hoje=inicioDia(Date.now());
+  (db.folha||[]).forEach(it=>{
+    if(it.freq!=='5e15') return;
+    it.pagos=it.pagos||[]; const ini=new Date(it.desde||Date.now()), fim=new Date();
+    for(let y=ini.getFullYear(), m=ini.getMonth(); y<fim.getFullYear()||(y===fim.getFullYear()&&m<=fim.getMonth()); m++){
+      if(m>11){ m=0; y++; }
+      if(new Date(y,m,20).getTime()<hoje){ const k=chaveFolha(y,m,20); if(!it.pagos.includes(k)) it.pagos.push(k); }
+    }
+  });
+  db.folhaDia20=true; salvar();
+}
 const inicioDia = t => { const d=new Date(t); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); };
 const chaveFolha = (y,m,d) => y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
 function parcelaFolha(it,d){ const dias=diasFolha(it.freq); if(dias.length===1) return arred2(it.sal); const a=arred2(it.sal/2); return d===dias[0]?a:arred2(it.sal-a); }
@@ -1641,7 +1655,7 @@ function removeFolha(i){
 function trocaFreqFolha(i){
   const it=(db.folha||[])[i]; if(!it) return;
   const novo=it.freq==='5e15'?'5':'5e15';
-  if(!confirm('Mudar @'+it.user+' para '+(novo==='5e15'?'dias 5 e 15 (metade em cada)':'só o dia 5')+'? Vale a partir da próxima data de pagamento.')) return;
+  if(!confirm('Mudar @'+it.user+' para '+(novo==='5e15'?'dias 5 e '+diaFolha2()+' (metade em cada)':'só o dia 5')+'? Vale a partir da próxima data de pagamento.')) return;
   it.freq=novo; it.desde=Date.now(); salvar(); desenha(); toast('Dias de pagamento alterados.');
 }
 // ---- Bônus/descontos, pagamento com um clique, salário editável e pagamento programado ----
@@ -1719,6 +1733,8 @@ const folhaTotal = () => arred2((db.folha||[]).reduce((t,x)=>t+x.sal,0));
 function desenhaFolha(){
   const emp=ehFolha(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
   if(!emp || !$('fnLista')) return;
+  migraFolhaDia20();
+  const of_=$('flFreq'); if(of_){ of_.options[1].textContent='Dia 5 e dia '+diaFolha2()+' (metade em cada)'; if(ehEmpresarial() && !of_.dataset.ini){ of_.value='5e15'; of_.dataset.ini='1'; } }
   const fs_=db.func||[], fl=db.folha||[];
   $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+(f.cargo?'<small>'+esc(f.cargo)+'</small>':'')+'</div><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
   $('flSug').innerHTML = fs_.map(f=>'<option value="@'+esc(f.user)+'">').join('');
@@ -1727,7 +1743,7 @@ function desenhaFolha(){
   if(fl.some(x=>x.user===selAnt)) $('flGer').value=selAnt; else if(!selAnt||!fl.some(x=>x.user===selAnt)) selecionaFolhaGer();
   $('flLista').innerHTML = fl.length ? fl.map((it,i)=>{
     const dias=diasFolha(it.freq), pr=proximoPagFolha(it), pend=ocorrenciasFolha(it,Date.now()).length+(it.prog||[]).filter(p=>p.t<=Date.now()).length;
-    const quando = dias.length===1 ? 'Todo dia 5 · '+brl(it.sal) : 'Dias 5 e 15 · '+brl(parcelaFolha(it,5))+' + '+brl(parcelaFolha(it,15));
+    const quando = dias.length===1 ? 'Todo dia 5 · '+brl(it.sal) : 'Dias 5 e '+diaFolha2()+' · '+brl(parcelaFolha(it,5))+' + '+brl(parcelaFolha(it,diaFolha2()));
     const prox = pend ? '<span style="color:#d9534f">Pagamento pendente: '+esc(it.erro||'aguardando saldo ou conexão')+'</span>' : (pr ? 'Próximo: '+new Date(pr.t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '');
     const aj=(it.aj||[]).map((a,j)=>'<div class="fl-tag"><span>'+(a.tipo==='desc'?'− Desconto ':'+ Bônus ')+'<b>'+esc(brl(a.v))+'</b>'+(a.desc?' · '+esc(a.desc):'')+'</span><button class="sec mini" onclick="removeAjFolha('+i+','+j+')" aria-label="Remover">✕</button></div>').join('');
     const pg=(it.prog||[]).map((p,j)=>'<div class="fl-tag"><span>Programado: <b>'+esc(new Date(p.t).toLocaleDateString('pt-BR'))+'</b></span><button class="sec mini" onclick="cancelaProgFolha('+i+','+j+')">Cancelar</button></div>').join('');
@@ -1757,6 +1773,7 @@ async function pagaProgFolha(it,p){ // pagamento programado: salário + bônus �
 }
 async function processaFolha(){
   if(procFolha || !ehFolha() || !fs || !usuario || !(db.folha||[]).length) return;
+  migraFolhaDia20();
   procFolha=true; let pagou=false;
   try{
     for(const it of db.folha.slice()){
