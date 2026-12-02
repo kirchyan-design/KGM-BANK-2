@@ -85,7 +85,7 @@ service cloud.firestore {
       allow create: if ehContaKgm()
         && request.resource.data.de_uid == request.auth.uid
         && request.resource.data.visto == false
-        && request.resource.data.img in ['mimo', 'presente']
+        && request.resource.data.img in ['mimo', 'presente', 'camisa-fem', 'camisa-masc', 'caneta', 'xicara']
         && request.resource.data.frase is string
         && request.resource.data.frase.size() <= 200;
       allow read: if request.auth != null

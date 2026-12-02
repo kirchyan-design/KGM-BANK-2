@@ -712,6 +712,17 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="full" onclick="fechaAvisoCom(true)">Ir para Comentários</button>
   <button class="sec full" onclick="fechaAvisoCom(false)">Agora não</button>
 </div></div>
+<div id="lojaEnvio" class="ov" hidden onclick="if(event.target===this)fechaEnvioLoja()"><div class="sheet">
+  <h2 id="leTit" style="margin-top:0">Enviar presente</h2>
+  <label for="lePara">Para (um ou mais @, separados por vírgula)</label>
+  <input id="lePara" placeholder="ex.: maria, joao.silva" autocomplete="off" autocapitalize="none">
+  <label for="leFrase">Frase (opcional, até 200 letras)</label>
+  <textarea id="leFrase" rows="3" maxlength="200" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+  <button class="full" id="leBtn" onclick="enviaEnvioLoja()">Enviar presente</button>
+  <button class="sec full" onclick="fechaEnvioLoja()">Fechar</button>
+  <p class="msg" id="leMsg"></p>
+  <p class="msg" style="font-size:12px">A pessoa recebe o produto na tela inicial e ele fica liberado para download na Loja dela.</p>
+</div></div>
 <div id="lojaPag" class="ov" hidden><div class="sheet">
   <h2 id="lojaPagTit">Forma de pagamento</h2>
   <p class="msg" id="lojaPagVal" style="margin:4px 0 8px"></p>
@@ -3233,7 +3244,7 @@ function desenhaLoja(){
   el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
     return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:p.amostra)+'"></div>'
       +'<h3>'+esc(p.nome)+'</h3>'
-      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'
+      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
           :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
       +'</div>'; }).join('');
 }
@@ -3382,15 +3393,15 @@ async function baixaPresente(){
 }
 // ---- Presente enviado pelo @KGM: PNG + frase; aparece na tela inicial do convidado ao abrir o app (coleção presentesKgm) ----
 const PRES_IMGS = { mimo:{png:'mimo-kgm-presente.png', arq:'mimo-kgm-bank.png', tit:'Mimo KGM Bank'}, presente:{png:'presente-kgm-maison-bloom.png', arq:'presente-kgm-maison-bloom.png', tit:'Presente KGM Bank e Maison Bloom by Lary'} };
-async function enviaPresenteKgm(){
-  const msg=$('epMsg'); msg.textContent='';
-  if(!ehKgm() || !fs) return;
-  const img=$('epImg').value in PRES_IMGS ? $('epImg').value : 'mimo', frase=($('epFrase').value||'').trim().slice(0,200);
-  const nomes=[...new Set(($('epPara').value||'').split(/[,;\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean))];
-  if(!nomes.length) return msg.textContent='Informe o @ de quem vai receber.';
-  if(nomes.length>30) return msg.textContent='No máximo 30 pessoas por envio.';
-  if(nomes.some(n=>!fnUserOk(n))) return msg.textContent='Há um @ inválido (3 a 20 caracteres: letras, números, ponto, _ ou -).';
-  const btn=$('epBtn'); btn.disabled=true; msg.textContent='Enviando…';
+const presInfo = k => PRES_IMGS[k] || (()=>{ const p=LOJA.find(x=>x.id===k); return p?{png:p.arq, arq:p.arq, tit:p.nome, loja:p.id}:PRES_IMGS.mimo; })();
+function lerDestinos(txt){ return [...new Set((txt||'').split(/[,;\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean))]; }
+async function enviaPresentePara(img, nomes, frase, msg, btn){ // grava um presente para cada @ (img: 'mimo', 'presente' ou o id de um produto da loja)
+  msg.textContent='';
+  if(!ehKgm() || !fs) return false;
+  if(!nomes.length){ msg.textContent='Informe o @ de quem vai receber.'; return false; }
+  if(nomes.length>30){ msg.textContent='No máximo 30 pessoas por envio.'; return false; }
+  if(nomes.some(n=>!fnUserOk(n))){ msg.textContent='Há um @ inválido (3 a 20 caracteres: letras, números, ponto, _ ou -).'; return false; }
+  btn.disabled=true; msg.textContent='Enviando…';
   const ok=[], falha=[];
   for(const n of nomes){
     try{
@@ -3402,9 +3413,24 @@ async function enviaPresenteKgm(){
   }
   btn.disabled=false;
   msg.textContent=(ok.length?'Enviado para '+ok.join(', ')+'. ':'')+(falha.length?'Não enviado: '+falha.join(', ')+'.':'');
-  if(ok.length && !falha.length){ $('epPara').value=''; $('epFrase').value=''; }
+  return ok.length>0 && !falha.length;
 }
-function desenhaEnvioPres(){ const c=$('envioPres'); if(c) c.hidden=!ehKgm(); }
+async function enviaPresenteKgm(){
+  const img=presInfo($('epImg').value)? $('epImg').value : 'mimo', frase=($('epFrase').value||'').trim().slice(0,200);
+  if(await enviaPresentePara(img, lerDestinos($('epPara').value), frase, $('epMsg'), $('epBtn'))){ $('epPara').value=''; $('epFrase').value=''; }
+}
+let lojaEnvioId=null;
+function abreEnvioLoja(id){
+  const p=LOJA.find(x=>x.id===id); if(!p || !ehKgm()) return;
+  lojaEnvioId=id; $('leTit').textContent='Enviar '+p.nome; $('lePara').value=''; $('leFrase').value=''; $('leMsg').textContent=''; $('lojaEnvio').hidden=false;
+}
+function fechaEnvioLoja(){ $('lojaEnvio').hidden=true; lojaEnvioId=null; }
+async function enviaEnvioLoja(){
+  if(!lojaEnvioId) return;
+  const ok=await enviaPresentePara(lojaEnvioId, lerDestinos($('lePara').value), ($('leFrase').value||'').trim().slice(0,200), $('leMsg'), $('leBtn'));
+  if(ok){ $('lePara').value=''; $('leFrase').value=''; }
+}
+function desenhaEnvioPres(){ const c=$('envioPres'); if(c) c.hidden=!ehKgm(); const sel=$('epImg'); if(sel && sel.options.length<3 && typeof LOJA!=='undefined') LOJA.forEach(p=>sel.add(new Option('Loja: '+p.nome,p.id))); }
 let cancelaPresKgm=null, filaPresKgm=[], presKgmAtual=null;
 function escutaPresentesKgm(){
   if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; }
@@ -3418,7 +3444,8 @@ function mostraPresKgm(){
   if(sincAtiva() && !sincPronto) return;
   if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
   presKgmAtual=filaPresKgm.shift();
-  const im=PRES_IMGS[presKgmAtual.d.img]||PRES_IMGS.mimo;
+  const im=presInfo(presKgmAtual.d.img);
+  if(im.loja && !(db.loja||[]).includes(im.loja)){ db.loja=(db.loja||[]).concat(im.loja); salvar(); desenhaLoja(); } // o produto presenteado passa a ser da conta (download liberado na Loja)
   $('pkImg').src=im.png; $('pkFrase').textContent=presKgmAtual.d.frase||''; $('pkFrase').hidden=!presKgmAtual.d.frase;
   aba('inicio'); window.scrollTo(0,0);
   $('presKgmAviso').hidden=false;
@@ -3429,7 +3456,7 @@ function fechaPresKgm(){
   setTimeout(avisaAtualizacaoApk,300);
 }
 async function baixaPresKgm(){
-  const im=PRES_IMGS[(presKgmAtual&&presKgmAtual.d.img)]||PRES_IMGS.mimo;
+  const im=presInfo(presKgmAtual&&presKgmAtual.d.img);
   try{
     toast('Preparando a imagem…');
     const blob=await (await fetch(im.png)).blob();
