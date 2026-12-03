@@ -2807,21 +2807,27 @@ let auth = null, fs = null, usuario = null, cancelaPix = null;
 // e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
 const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com', 'kirchyan.mega5@gmail.com']; // e-mails que podem usar duas contas
 const SEGUNDA_SUGERIDA = {'paolabarnett2026@gmail.com':'kirchyan.mega5@gmail.com'}; // ao tocar em "Adicionar outra conta", o e-mail já vem preenchido (falta só a senha)
-let auths = [null,null], fss = [null,null], usuarios = [undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
-try{ ativo = localStorage.getItem('kgm_slot')==='1' ? 1 : 0; }catch(e){}
-const DONO_MULTI_NOMES = ['miah.00', 'willflix.00']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
+const MAX_SLOTS = 3; // sessões possíveis (a 3ª só vale para quem tem limite 3)
+let auths = [null,null,null], fss = [null,null,null], usuarios = [undefined,undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
+try{ const sv=parseInt(localStorage.getItem('kgm_slot')); ativo = sv>=0 && sv<MAX_SLOTS ? sv : 0; }catch(e){}
+const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
 const ehDono = u => !!u && (DONO_MULTI.includes((u.email||'').toLowerCase()) || DONO_MULTI_NOMES.includes((u.displayName||'').toLowerCase()));
 const podeMulti = () => usuarios.some(ehDono);
+const LIMITE_3_NOMES = ['zailahillay']; // @usuários (sem o @) que podem ter 3 contas no total; os demais donos têm 2
+const limiteContas = () => usuarios.some(u=>u && LIMITE_3_NOMES.includes((u.displayName||'').toLowerCase())) ? 3 : 2;
+const qtdContas = () => usuarios.filter(Boolean).length;
+const slotLivre = () => { const n=limiteContas(); for(let i=0;i<n;i++) if(!usuarios[i]) return i; return -1; };
+const outraConta = () => usuarios.findIndex((u,i)=>u && i!==ativo);
 function ativaSlot(i){ ativo=i; auth=auths[i]; fs=fss[i]; try{ localStorage.setItem('kgm_slot', String(i)); }catch(e){} }
 const nomeDe = u => u.displayName ? '@'+u.displayName : (u.email||'Conta');
 function fotoDe(u){ try{ const d=JSON.parse(localStorage.getItem('kgm_'+u.uid)); return (d && d.foto) || ''; }catch(e){ return ''; } }
 function desenhaContas(){
   const box=$('contasBox'); if(!box) return;
   if(!podeMulti()){ box.hidden=true; box.innerHTML=''; return; }
-  const itens=[0,1].map(i=>{ const u=usuarios[i]; if(!u) return ''; const f=fotoDe(u);
+  const itens=usuarios.map((u,i)=>{ if(!u) return ''; const f=fotoDe(u);
     return '<button class="conta'+(i===ativo?' on':'')+'" onclick="trocaConta('+i+')"><span class="avatar sm">'+(f?'<img alt="" src="'+esc(f)+'">':SVG_PESSOA)+'</span><span class="ct"><b>'+esc(nomeDe(u))+'</b><small>'+esc(u.email||'')+'</small></span>'+(i===ativo?'<i class="ck">✓</i>':'<i class="tr">Trocar</i>')+'</button>';
   }).join('');
-  const add = (usuarios[0] && usuarios[1]) ? '' : '<button class="di" onclick="adicionarConta()">+ Adicionar outra conta</button>';
+  const add = slotLivre()<0 ? '' : '<button class="di" onclick="adicionarConta()">+ Adicionar outra conta</button>';
   box.innerHTML='<div class="cl">Contas neste aparelho</div>'+itens+add; box.hidden=false;
 }
 function trocaConta(i){
@@ -2832,8 +2838,8 @@ function trocaConta(i){
 function adicionarConta(){
   fechaMenuLat();
   if(!podeMulti()) return toast('Este recurso não está disponível para esta conta.');
-  const o=1-ativo;
-  if(usuarios[o]) return trocaConta(o);
+  const o=slotLivre();
+  if(o<0) return toast('Limite de '+limiteContas()+' contas neste aparelho atingido.');
   if(!auths[o]) return toast('Não foi possível adicionar outra conta neste aparelho.');
   slotAnterior=ativo; adicionando=true; ativaSlot(o);
   const ant=usuarios[slotAnterior];
@@ -2845,15 +2851,15 @@ function cancelaAdicionar(){
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
   if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
-  const o=1-ativo;
-  if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
+  const o=outraConta();
+  if(o>=0){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
 }
 function aoMudarAuth(i,u){
   usuarios[i]=u||null;
   if(i===ativo){
     if(u){
-      if(adicionando && usuarios[slotAnterior] && usuarios[slotAnterior].uid===u.uid){ auths[i].signOut(); mostraLogin('Essa conta já está neste aparelho.'); return; }
+      if(adicionando && usuarios.some((x,j)=>j!==i && x && x.uid===u.uid)){ auths[i].signOut(); mostraLogin('Essa conta já está neste aparelho.'); return; }
       iniciaApp(u);
     } else if(!adicionando) semAtiva();
   } else if(u && !usuarios[ativo] && !adicionando){ ativaSlot(i); iniciaApp(u); }
@@ -3771,7 +3777,7 @@ async function removePushToken(){ // ao sair da conta, este aparelho deixa de re
   await Promise.race([fim, new Promise(r=>setTimeout(r,2000))]);
 }
 function sair(){
-  const outra = podeMulti() && usuarios[1-ativo];
+  const outra = podeMulti() && outraConta()>=0;
   if(confirm(outra ? 'Sair desta conta? Você continua na outra conta.' : 'Sair da conta?')) removePushToken().catch(()=>{}).then(()=>auth.signOut());
 }
 
@@ -3784,11 +3790,11 @@ if(!configurado){
   firebase.initializeApp(FIREBASE_CONFIG);
   auths[0] = firebase.auth();
   try{ fss[0] = firebase.firestore(); }catch(e){}
-  try{ // segunda sessão (só usada pelo e-mail dono do recurso)
-    const seg = firebase.initializeApp(FIREBASE_CONFIG,'conta2');
-    auths[1] = seg.auth();
-    try{ fss[1] = seg.firestore(); }catch(e){}
-  }catch(e){}
+  [1,2].forEach(i=>{ try{ // sessões extras (só usadas pelos donos do recurso)
+    const seg = firebase.initializeApp(FIREBASE_CONFIG,'conta'+(i+1));
+    auths[i] = seg.auth();
+    try{ fss[i] = seg.firestore(); }catch(e){}
+  }catch(e){} });
   auths.forEach(a=>{ if(a) a.languageCode = 'pt-BR'; });
   if(!auths[ativo]) ativo = 0;
   ativaSlot(ativo);
