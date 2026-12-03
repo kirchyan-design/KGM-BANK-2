@@ -2613,13 +2613,14 @@ const BOAS_VINDAS = 800000000, RECARGA_MIN = 200000000, RECARGA_ALVO = 800000000
   REGRA_FIM = Date.parse('2026-11-30T20:00:00-03:00'); // só a recarga geral termina em 30/11/2026 às 20h (Brasília); o depósito de boas-vindas é permanente
 // Recarga automática permanente (sem data de fim) para contas específicas: quando o saldo fica abaixo de "min", volta para "alvo".
 const RECARGA_USUARIO = { katsumi: { min: 200000000, alvo: 800000000 } };
+const novasContas = new Set(); // contas criadas em lote pelas "Contas prontas"
 let ocupadoSaldoAuto = false, novaContaUid = null; // novaContaUid: conta criada agora neste aparelho
 // Conta NOVA = cadastro feito agora: criada neste aparelho nesta sessão, ou com data de criação de poucos minutos atrás (ex.: reabriu o app logo após criar).
 // Conta antiga, ou sem data de criação confiável, nunca é nova.
 const JANELA_CONTA_NOVA = 15*60*1000;
 function contaNova(){
   if(typeof usuario==='undefined' || !usuario) return false;
-  if(novaContaUid===usuario.uid) return true;
+  if(novaContaUid===usuario.uid || novasContas.has(usuario.uid)) return true;
   const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
   return !isNaN(criado) && Date.now()-criado>=0 && Date.now()-criado<=JANELA_CONTA_NOVA;
 }
@@ -2828,7 +2829,50 @@ function desenhaContas(){
     return '<button class="conta'+(i===ativo?' on':'')+'" onclick="trocaConta('+i+')"><span class="avatar sm">'+(f?'<img alt="" src="'+esc(f)+'">':SVG_PESSOA)+'</span><span class="ct"><b>'+esc(nomeDe(u))+'</b><small>'+esc(u.email||'')+'</small></span>'+(i===ativo?'<i class="ck">✓</i>':'<i class="tr">Trocar</i>')+'</button>';
   }).join('');
   const add = slotLivre()<0 ? '' : '<button class="di" onclick="adicionarConta()">+ Adicionar outra conta</button>';
-  box.innerHTML='<div class="cl">Contas neste aparelho</div>'+itens+add; box.hidden=false;
+  const pron = usuarios.some(u=>u && CONTAS_PRONTAS_DONOS.includes((u.displayName||'').toLowerCase())) ? '<button class="di" id="btnProntas" onclick="criaContasProntas()">+ Criar contas prontas ('+CONTAS_PRONTAS.length+')</button>' : '';
+  box.innerHTML='<div class="cl">Contas neste aparelho</div>'+itens+add+pron; box.hidden=false;
+}
+// ===== Contas prontas (só @katsumi): cria e adiciona, de uma vez, as contas da lista abaixo, sem trocar a conta ativa =====
+// Cada conta usa o e-mail <nome>@contas.kgmbank.app e a mesma senha, digitada uma única vez na hora (a senha não fica salva no app).
+// Se a conta já existir, apenas entra nela. Depois de criadas, é só tocar em "Trocar" para usar cada uma.
+const CONTAS_PRONTAS_DONOS = ['katsumi'];
+const CONTAS_PRONTAS = ['dynastykazuhiko','imvu.fendivu','fenty_imvu','dolcegabbana.vu','imvu_moschino_club','mundovermelho.louboutinvu','supremy.ia'];
+let criandoProntas=false;
+async function criaContasProntas(){
+  if(criandoProntas) return;
+  if(!usuarios.some(u=>u && CONTAS_PRONTAS_DONOS.includes((u.displayName||'').toLowerCase()))) return toast('Este recurso não está disponível para esta conta.');
+  const faltam=CONTAS_PRONTAS.filter(n=>!usuarios.some(u=>u && (u.displayName||'').toLowerCase()===n));
+  if(!faltam.length) return toast('Todas as contas prontas já estão neste aparelho.');
+  const livres=[]; for(let i=0;i<limiteContas();i++) if(!usuarios[i] && auths[i]) livres.push(i);
+  if(livres.length<faltam.length) return toast('Faltam vagas: precisa de '+faltam.length+' e há '+livres.length+' livres neste aparelho.');
+  const pw=prompt('Crie uma senha (mínimo 6 caracteres) para as '+faltam.length+' contas:\n'+faltam.map(n=>'@'+n).join('\n')+'\n\nAnote a senha: ela vale para todas.\nSe alguma conta já existir, use a senha dela.','');
+  if(pw===null) return;
+  if(pw.length<6) return toast('A senha precisa ter pelo menos 6 caracteres.');
+  criandoProntas=true; const b=$('btnProntas'); if(b) b.disabled=true;
+  const ok=[], falha=[];
+  for(let k=0;k<faltam.length;k++){
+    const n=faltam[k], o=livres[k], email=n.toLowerCase()+'@contas.kgmbank.app';
+    toast('Criando @'+n+' ('+(k+1)+' de '+faltam.length+')…');
+    try{
+      let cred, nova=false;
+      try{ cred=await auths[o].signInWithEmailAndPassword(email,pw); }
+      catch(e){
+        if(e && (e.code==='auth/user-not-found' || e.code==='auth/invalid-credential')){ cred=await auths[o].createUserWithEmailAndPassword(email,pw); nova=true; }
+        else throw e;
+      }
+      const u=cred.user; if(nova) novasContas.add(u.uid);
+      const fsAnt=fs; fs=fss[o]; let nomeOk2=false;
+      try{ nomeOk2 = !fs || await reivindicaNome(n,null,u); }catch(e){ nomeOk2=false; } finally{ fs=fsAnt; }
+      if(!nomeOk2){ falha.push('@'+n+' (nome já usado por outra conta)'); await auths[o].signOut(); continue; }
+      await u.updateProfile({displayName:n});
+      usuarios[o]=auths[o].currentUser||u; ok.push('@'+n);
+    }catch(e){
+      falha.push('@'+n+' ('+(e && e.code==='auth/email-already-in-use' ? 'e-mail já existe com outra senha' : e && e.code==='auth/wrong-password' ? 'senha incorreta' : 'erro ao criar')+')');
+      try{ await auths[o].signOut(); }catch(x){}
+    }
+  }
+  criandoProntas=false; desenhaContas();
+  toast((ok.length?ok.length+' conta(s) pronta(s) e adicionada(s). ':'')+(falha.length?'Não criadas: '+falha.join(', ')+'.':''));
 }
 function trocaConta(i){
   fechaMenuLat();
