@@ -2768,7 +2768,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -3146,7 +3146,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -3255,13 +3255,37 @@ const LOJA=[
   {id:'caneta', nome:'Caneta KGM Bank', preco:10000, amostra:'loja-caneta-amostra.png', arq:'loja-caneta.png'},
   {id:'xicara', nome:'Xícara KGM Bank', preco:5000, amostra:'loja-xicara-amostra.png', arq:'loja-xicara.png'}
 ];
+LOJA.forEach(p=>{ p.precoBase=p.preco; });
+// Preços editáveis pelo @KGM: ficam em lojaPrecos/<id> no Firestore e valem para todos os usuários; sem registro, vale o preço original.
+let cancelaPrecosLoja=null;
+function escutaPrecosLoja(){
+  if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; }
+  if(!fs||!usuario) return;
+  cancelaPrecosLoja=fs.collection('lojaPrecos').onSnapshot(snap=>{
+    const novos={}; snap.docs.forEach(d=>{ const v=d.data().preco; if(typeof v==='number' && v>0) novos[d.id]=v; });
+    LOJA.forEach(p=>{ p.preco = novos[p.id]!==undefined ? novos[p.id] : p.precoBase; });
+    desenhaLoja();
+  }, ()=>{});
+}
+async function editaPrecoLoja(id){
+  const p=LOJA.find(x=>x.id===id); if(!p || !ehKgm() || !fs) return;
+  const t=prompt('Novo preço de "'+p.nome+'" (em R$).\nPreço atual: '+brl(p.preco)+'\nDigite 0 para voltar ao preço original ('+brl(p.precoBase)+').', String(p.preco).replace('.',','));
+  if(t===null) return;
+  const m=parseMoney(t); if(!m.ok) return toast('Valor inválido.');
+  const v=arred2(m.v);
+  try{
+    if(v===0) await fs.collection('lojaPrecos').doc(id).delete();
+    else await fs.collection('lojaPrecos').doc(id).set({preco:v, de_uid:usuario.uid, ts:firebase.firestore.FieldValue.serverTimestamp()});
+    toast(v===0?'Preço original restaurado.':'Preço atualizado para '+brl(v)+'.');
+  }catch(e){ toast('Não foi possível salvar o preço. Publique as regras do Firestore.'); }
+}
 const lojaPago = p => ehKgm() || (db.loja||[]).includes(p.id);
 function desenhaLoja(){
   const el=$('lojaLista'); if(!el) return;
   el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
     return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:p.amostra)+'"></div>'
       +'<h3>'+esc(p.nome)+'</h3>'
-      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
+      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<div class="loja-preco" style="margin-top:8px">'+brl(p.preco)+'</div><button class="sec full" style="margin-top:8px" onclick="editaPrecoLoja(\''+p.id+'\')">Editar preço</button><button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
           :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
       +'</div>'; }).join('');
 }

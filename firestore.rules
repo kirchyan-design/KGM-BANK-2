@@ -95,6 +95,16 @@ service cloud.firestore {
         && request.resource.data.visto == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto']);
     }
+    // Preços da Loja KGM: qualquer conta logada lê; só o @KGM define ou apaga o preço de um produto.
+    match /lojaPrecos/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if ehContaKgm()
+        && id in ['camisa-fem', 'camisa-masc', 'caneta', 'xicara']
+        && request.resource.data.preco is number
+        && request.resource.data.preco > 0
+        && request.resource.data.preco <= 1000000000000;
+      allow delete: if ehContaKgm();
+    }
     match /saldos/{uid} {
       allow read: if ehContaKgm();
       allow create, update: if request.auth != null
