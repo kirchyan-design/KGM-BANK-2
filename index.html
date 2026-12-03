@@ -742,6 +742,34 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <p class="msg" id="leMsg"></p>
   <p class="msg" style="font-size:12px">A pessoa recebe o produto na tela inicial e ele fica liberado para download na Loja dela.</p>
 </div></div>
+<div id="ctPres" class="ov" hidden onclick="if(event.target===this)fechaEnvioContato()"><div class="sheet">
+  <h2 id="cpTit" style="margin-top:0">Enviar presente</h2>
+  <label for="cpImg">Presente</label>
+  <select id="cpImg"></select>
+  <label for="cpFrase">Frase (opcional, até 200 letras)</label>
+  <textarea id="cpFrase" rows="3" maxlength="200" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+  <button class="full" id="cpBtn" onclick="enviaEnvioContato()">Enviar presente</button>
+  <button class="sec full" onclick="fechaEnvioContato()">Fechar</button>
+  <p class="msg" id="cpMsg"></p>
+  <p class="msg" style="font-size:12px">Escolha um mimo ou um produto da loja. A pessoa recebe na tela inicial ao abrir o app.</p>
+</div></div>
+<div class="upd-ov" id="novLojaAviso" hidden role="dialog" aria-modal="true" aria-labelledby="nlTit">
+  <div class="upd-box pres-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaNovLoja()">✕</button>
+    <p class="pres-sub">Quadro de avisos</p>
+    <h2 id="nlTit">Novidades na Loja KGM</h2>
+    <p class="pres-msg">A Loja KGM está de cara nova. Veja o que você encontra por lá:</p>
+    <ul class="tour-lista">
+      <li><b>Produtos exclusivos</b>Camisas feminina e masculina, caneta e xícara KGM Bank, em arte PNG para baixar.</li>
+      <li><b>Pague do seu jeito</b>Use o saldo da conta ou o cartão de crédito, em até 12x sem juros.</li>
+      <li><b>Receba presentes</b>Produtos da loja e mimos podem chegar como presente na sua tela inicial, e ficam liberados para download.</li>
+      <li><b>Tudo guardado</b>O que você compra ou ganha fica na sua Loja para baixar quando quiser.</li>
+    </ul>
+    <p class="pres-ass">Aproveite as novidades ✨</p>
+    <div class="upd-btns"><button onclick="fechaNovLoja(true)">Ir para a Loja</button><button class="sec" onclick="fechaNovLoja()">Fechar</button></div>
+    <p class="msg" style="margin:8px 0 0;font-size:12px">Este aviso aparece só uma vez.</p>
+  </div>
+</div>
 <div id="lojaPag" class="ov" hidden><div class="sheet">
   <h2 id="lojaPagTit">Forma de pagamento</h2>
   <p class="msg" id="lojaPagVal" style="margin:4px 0 8px"></p>
@@ -1199,7 +1227,7 @@ function saldoDoContato(c){
 }
 function desenhaContatos(){
   const l=db.contatos||[];
-  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button> <button class="sec mini" onclick="removeContato(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
+  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
   $('stripCt').innerHTML = l.map((c,i)=>`<button class="ctb" onclick="usarContato(${i})"><span class="avatar sm">${avatarCt(c)}</span><small>${esc(c.nome)}</small></button>`).join('');
   $('stripCt').hidden = $('lblCt').hidden = !l.length;
 }
@@ -3120,7 +3148,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios); r.novLoja=!!(r.novLoja||outro.novLoja);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
@@ -3515,6 +3543,34 @@ function avisaTour(){
 }
 function fechaTour(){ $('tourAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 setInterval(avisaTour, 2500);
+// ---- Contatos do @KGM: ENVIAR PRESENTES (mimo, presente ou produto da loja) direto para o contato ----
+let ctPresIdx=null;
+function abreEnvioContato(i){
+  const c=(db.contatos||[])[i]; if(!c || !ehKgm()) return;
+  ctPresIdx=i;
+  const sel=$('cpImg'); sel.innerHTML='';
+  sel.add(new Option('Mimo de boas-vindas','mimo')); sel.add(new Option('Presente KGM & Maison Bloom by Lary','presente'));
+  LOJA.forEach(p=>sel.add(new Option('Loja: '+p.nome,p.id)));
+  $('cpTit').textContent='Enviar presente para '+c.nome; $('cpFrase').value=''; $('cpMsg').textContent=''; $('ctPres').hidden=false;
+}
+function fechaEnvioContato(){ $('ctPres').hidden=true; ctPresIdx=null; }
+async function enviaEnvioContato(){
+  const c=(db.contatos||[])[ctPresIdx]; if(!c) return;
+  const nome=String(c.chave||'').replace(/^@/,'');
+  const ok=await enviaPresentePara($('cpImg').value, [nome], ($('cpFrase').value||'').trim().slice(0,200), $('cpMsg'), $('cpBtn'));
+  if(ok) $('cpFrase').value='';
+}
+// ---- Quadro de novidades da Loja KGM: abre uma única vez por conta (flag db.novLoja, sincronizada) ----
+function avisaNovLoja(){
+  if(typeof usuario==='undefined' || !usuario || db.novLoja) return;
+  if(sincAtiva() && !sincPronto) return;
+  if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
+  if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
+  db.novLoja=true; salvar();
+  $('novLojaAviso').hidden=false;
+}
+function fechaNovLoja(ir){ $('novLojaAviso').hidden=true; if(ir){ aba('loja'); window.scrollTo(0,0); } setTimeout(avisaAtualizacaoApk,300); }
+setInterval(avisaNovLoja, 3000);
 function fechaMimo(){ $('mimoAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 function desenhaMimo(){ const c=$('presMimo'); if(c) c.hidden=!(db.mimoKgm || ehKgm()); }
 async function baixaMimo(){
@@ -3621,7 +3677,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
-  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
+  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
   let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
   if(ult===hojeChave()) return;
