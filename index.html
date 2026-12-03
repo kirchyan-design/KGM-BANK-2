@@ -509,6 +509,19 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <p class="pres-msg">Pague com o saldo da sua conta. O valor cai direto na conta @KGM e o download do produto é liberado na hora, depois do pagamento.</p>
       <p class="pres-msg" style="font-size:12px;opacity:.8">Nesta aba, print de tela e cópia da imagem são bloqueados.</p>
     </div>
+    <div class="card" id="lojaNovo" hidden>
+      <h2 style="margin-top:0">Cadastrar produto (@KGM)</h2>
+      <label for="lnNome">Nome do produto</label>
+      <input id="lnNome" maxlength="40" placeholder="ex.: Boné KGM Bank" autocomplete="off">
+      <label for="lnPreco">Preço (R$)</label>
+      <input id="lnPreco" type="text" inputmode="decimal" data-money autocomplete="off">
+      <label for="lnArq">Imagem do produto (PNG)</label>
+      <input id="lnArq" type="file" accept="image/png,image/*" onchange="lojaNovoPrevia(this)">
+      <img id="lnPrev" alt="" hidden style="display:block;max-width:100%;max-height:200px;margin:10px auto 0;border-radius:12px">
+      <button class="full" id="lnBtn" style="margin-top:12px" onclick="cadastraProdutoLoja()">Cadastrar produto</button>
+      <p class="msg" id="lnMsg"></p>
+      <p class="msg" style="font-size:12px">Quem ainda não comprou vê só uma amostra reduzida com marca d'água; o PNG original é liberado depois do pagamento.</p>
+    </div>
     <div class="loja-lista" id="lojaLista"></div>
   </section>
   <section id="tab-pix" hidden>
@@ -2768,7 +2781,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); cancelaSync(false); usuario=null; emFolhaPfpe=null;
   const o=1-ativo;
   if(usuarios[o]){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -3146,7 +3159,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaProdutosLoja(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -3263,9 +3276,63 @@ function escutaPrecosLoja(){
   if(!fs||!usuario) return;
   cancelaPrecosLoja=fs.collection('lojaPrecos').onSnapshot(snap=>{
     const novos={}; snap.docs.forEach(d=>{ const v=d.data().preco; if(typeof v==='number' && v>0) novos[d.id]=v; });
-    LOJA.forEach(p=>{ p.preco = novos[p.id]!==undefined ? novos[p.id] : p.precoBase; });
+    LOJA.forEach(p=>{ if(!p.custom) p.preco = novos[p.id]!==undefined ? novos[p.id] : p.precoBase; });
     desenhaLoja();
   }, ()=>{});
+}
+// ---- Produtos cadastrados pelo @KGM (coleção lojaProdutos): nome, preço, PNG (reduzido) e amostra com marca d'água ----
+let cancelaProdLoja=null, lnArquivo=null;
+function escutaProdutosLoja(){
+  if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; }
+  if(!fs||!usuario) return;
+  cancelaProdLoja=fs.collection('lojaProdutos').onSnapshot(snap=>{
+    for(let i=LOJA.length-1;i>=0;i--) if(LOJA[i].custom) LOJA.splice(i,1);
+    snap.docs.map(d=>({id:d.id, ...d.data()})).filter(d=>d.nome && d.img && typeof d.preco==='number' && d.preco>0).sort((a,b)=>(a.ts&&a.ts.seconds||0)-(b.ts&&b.ts.seconds||0)).forEach(d=>{
+      LOJA.push({id:d.id, nome:d.nome, preco:d.preco, precoBase:d.preco, amostra:d.amostra||d.img, arq:d.img, arqNome:d.id+'.png', custom:true});
+    });
+    desenhaLoja();
+  }, ()=>{});
+}
+const lerImg = file => new Promise((ok,er)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); ok(im); }; im.onerror=()=>{ URL.revokeObjectURL(u); er(new Error('imagem')); }; im.src=u; });
+function lojaNovoPrevia(inp){
+  lnArquivo=inp.files&&inp.files[0]||null; const pv=$('lnPrev');
+  if(!lnArquivo){ pv.hidden=true; return; }
+  pv.src=URL.createObjectURL(lnArquivo); pv.hidden=false;
+}
+async function preparaImagensProduto(file){ // devolve {img, amostra}: PNG reduzido (cabe no limite do banco) e amostra borrada com marca d'água
+  const im=await lerImg(file); let esc1=Math.min(1, 900/Math.max(im.width,im.height)), img='';
+  for(let t=0;t<8;t++){
+    const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*esc1)); c.height=Math.max(1,Math.round(im.height*esc1));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height); img=c.toDataURL('image/png');
+    if(img.length<=800000) break; esc1*=0.75; img='';
+  }
+  if(!img) throw new Error('grande');
+  const w=Math.min(1, 320/Math.max(im.width,im.height)), c2=document.createElement('canvas'); c2.width=Math.max(1,Math.round(im.width*w)); c2.height=Math.max(1,Math.round(im.height*w));
+  const g=c2.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c2.width,c2.height); try{ g.filter='blur(3px)'; }catch(e){} g.drawImage(im,0,0,c2.width,c2.height); try{ g.filter='none'; }catch(e){}
+  g.save(); g.translate(c2.width/2,c2.height/2); g.rotate(-Math.PI/6); g.fillStyle='rgba(0,0,0,.35)'; g.font='bold '+Math.round(c2.width/7)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('AMOSTRA KGM',0,0); g.restore();
+  return {img, amostra:c2.toDataURL('image/jpeg',0.6)};
+}
+async function cadastraProdutoLoja(){
+  const msg=$('lnMsg'); msg.textContent='';
+  if(!ehKgm() || !fs) return;
+  const nome=($('lnNome').value||'').trim().slice(0,40), pr=parseMoney($('lnPreco').value);
+  if(!nome) return msg.textContent='Informe o nome do produto.';
+  if(!pr.ok || !(pr.v>0)) return msg.textContent='Informe um preço maior que zero.';
+  if(!lnArquivo) return msg.textContent='Escolha a imagem PNG do produto.';
+  const btn=$('lnBtn'); btn.disabled=true; msg.textContent='Enviando…';
+  try{
+    const {img,amostra}=await preparaImagensProduto(lnArquivo);
+    const id='p-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    await fs.collection('lojaProdutos').doc(id).set({nome, preco:arred2(pr.v), img, amostra, de_uid:usuario.uid, ts:firebase.firestore.FieldValue.serverTimestamp()});
+    $('lnNome').value=''; $('lnPreco').value=''; $('lnArq').value=''; $('lnPrev').hidden=true; lnArquivo=null;
+    msg.textContent='Produto cadastrado. Ele já aparece na loja de todos.';
+  }catch(e){ msg.textContent = e&&e.message==='grande' ? 'Imagem muito pesada. Use uma imagem menor.' : e&&e.message==='imagem' ? 'Não consegui abrir essa imagem. Use um PNG válido.' : 'Não foi possível cadastrar. Publique as regras do Firestore.'; }
+  btn.disabled=false;
+}
+async function removeProdutoLoja(id){
+  const p=LOJA.find(x=>x.id===id); if(!p || !p.custom || !ehKgm() || !fs) return;
+  if(!confirm('Remover "'+p.nome+'" da loja? Quem já comprou continua com o produto na conta, mas ele some da loja.')) return;
+  try{ await fs.collection('lojaProdutos').doc(id).delete(); toast('Produto removido.'); }catch(e){ toast('Não foi possível remover.'); }
 }
 async function editaPrecoLoja(id){
   const p=LOJA.find(x=>x.id===id); if(!p || !ehKgm() || !fs) return;
@@ -3274,7 +3341,8 @@ async function editaPrecoLoja(id){
   const m=parseMoney(t); if(!m.ok) return toast('Valor inválido.');
   const v=arred2(m.v);
   try{
-    if(v===0) await fs.collection('lojaPrecos').doc(id).delete();
+    if(p.custom){ if(v===0) return toast('Para um produto novo, informe o preço desejado.'); await fs.collection('lojaProdutos').doc(id).update({preco:v}); }
+    else if(v===0) await fs.collection('lojaPrecos').doc(id).delete();
     else await fs.collection('lojaPrecos').doc(id).set({preco:v, de_uid:usuario.uid, ts:firebase.firestore.FieldValue.serverTimestamp()});
     toast(v===0?'Preço original restaurado.':'Preço atualizado para '+brl(v)+'.');
   }catch(e){ toast('Não foi possível salvar o preço. Publique as regras do Firestore.'); }
@@ -3282,10 +3350,11 @@ async function editaPrecoLoja(id){
 const lojaPago = p => ehKgm() || (db.loja||[]).includes(p.id);
 function desenhaLoja(){
   const el=$('lojaLista'); if(!el) return;
+  const nv=$('lojaNovo'); if(nv) nv.hidden=!ehKgm();
   el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
     return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:p.amostra)+'"></div>'
       +'<h3>'+esc(p.nome)+'</h3>'
-      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<div class="loja-preco" style="margin-top:8px">'+brl(p.preco)+'</div><button class="sec full" style="margin-top:8px" onclick="editaPrecoLoja(\''+p.id+'\')">Editar preço</button><button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
+      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<div class="loja-preco" style="margin-top:8px">'+brl(p.preco)+'</div><button class="sec full" style="margin-top:8px" onclick="editaPrecoLoja(\''+p.id+'\')">Editar preço</button>'+(p.custom?'<button class="sec full" style="margin-top:8px" onclick="removeProdutoLoja(\''+p.id+'\')">Remover da loja</button>':'')+'<button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
           :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
       +'</div>'; }).join('');
 }
@@ -3356,7 +3425,7 @@ async function baixaLoja(id){
     toast('Preparando a imagem…');
     const blob=await (await fetch(p.arq)).blob();
     const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
-    const r=await entregaArquivo(b64,p.arq,'image/png',{item:'o produto', titulo:p.nome, dialogo:'Salvar o produto'});
+    const r=await entregaArquivo(b64,p.arqNome||p.arq,'image/png',{item:'o produto', titulo:p.nome, dialogo:'Salvar o produto'});
     if(r==='sem-plugin') mostraImagem(p.arq,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente.');
   }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar. Tente de novo.'); }
 }
@@ -3434,7 +3503,7 @@ async function baixaPresente(){
 }
 // ---- Presente enviado pelo @KGM: PNG + frase; aparece na tela inicial do convidado ao abrir o app (coleção presentesKgm) ----
 const PRES_IMGS = { mimo:{png:'mimo-kgm-presente.png', arq:'mimo-kgm-bank.png', tit:'Mimo KGM Bank'}, presente:{png:'presente-kgm-maison-bloom.png', arq:'presente-kgm-maison-bloom.png', tit:'Presente KGM Bank e Maison Bloom by Lary'} };
-const presInfo = k => PRES_IMGS[k] || (()=>{ const p=LOJA.find(x=>x.id===k); return p?{png:p.arq, arq:p.arq, tit:p.nome, loja:p.id}:PRES_IMGS.mimo; })();
+const presInfo = k => PRES_IMGS[k] || (()=>{ const p=LOJA.find(x=>x.id===k); return p?{png:p.arq, arq:p.arqNome||p.arq, tit:p.nome, loja:p.id}:PRES_IMGS.mimo; })();
 function lerDestinos(txt){ return [...new Set((txt||'').split(/[,;\s]+/).map(x=>x.replace(/^@/,'').trim()).filter(Boolean))]; }
 async function enviaPresentePara(img, nomes, frase, msg, btn){ // grava um presente para cada @ (img: 'mimo', 'presente' ou o id de um produto da loja)
   msg.textContent='';

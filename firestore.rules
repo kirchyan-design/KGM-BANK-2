@@ -85,7 +85,8 @@ service cloud.firestore {
       allow create: if ehContaKgm()
         && request.resource.data.de_uid == request.auth.uid
         && request.resource.data.visto == false
-        && request.resource.data.img in ['mimo', 'presente', 'camisa-fem', 'camisa-masc', 'caneta', 'xicara']
+        && request.resource.data.img is string
+        && request.resource.data.img.size() <= 60
         && request.resource.data.frase is string
         && request.resource.data.frase.size() <= 200;
       allow read: if request.auth != null
@@ -103,6 +104,22 @@ service cloud.firestore {
         && request.resource.data.preco is number
         && request.resource.data.preco > 0
         && request.resource.data.preco <= 1000000000000;
+      allow delete: if ehContaKgm();
+    }
+    // Produtos da Loja KGM cadastrados pelo @KGM (nome, preço, PNG reduzido e amostra): qualquer conta logada lê; só o @KGM cria, edita e apaga.
+    match /lojaProdutos/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if ehContaKgm()
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 1
+        && request.resource.data.nome.size() <= 40
+        && request.resource.data.preco is number
+        && request.resource.data.preco > 0
+        && request.resource.data.preco <= 1000000000000
+        && request.resource.data.img is string
+        && request.resource.data.img.size() <= 900000
+        && request.resource.data.amostra is string
+        && request.resource.data.amostra.size() <= 100000;
       allow delete: if ehContaKgm();
     }
     match /saldos/{uid} {
