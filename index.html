@@ -355,12 +355,12 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <input id="lEmail" type="email" inputmode="email" autocomplete="email" placeholder="seuemail@exemplo.com">
       <label for="lSenha">Senha</label>
       <input id="lSenha" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
-      <label for="lNome">Nome de usuário <span style="color:var(--mut)">(só para criar conta)</span></label>
+      <label for="lNome" id="lNomeLbl">Nome de usuário <span style="color:var(--mut)">(só para criar conta)</span></label>
       <input id="lNome" autocomplete="nickname" maxlength="20" placeholder="ex.: kirchyan">
       <button class="full" onclick="entrar(false)">Entrar</button>
       <button class="sec full" onclick="entrar(true)">Criar conta</button>
       <p class="msg" id="lMsg"></p>
-      <p style="text-align:center;margin:10px 0 0"><a href="#" onclick="esqueciSenha();return false">Esqueci minha senha</a></p>
+      <p id="lEsqueci" style="text-align:center;margin:10px 0 0"><a href="#" onclick="esqueciSenha();return false">Esqueci minha senha</a></p>
       <div class="baixa-app" hidden><button class="sec full" onclick="baixarApp()">Baixar o app KGM Bank</button><p class="msg" style="margin:6px 0 0;text-align:center">Android: baixa o APK. iPhone e computador: instala pelo navegador.</p></div>
       <p id="lCancelar" hidden style="text-align:center;margin:10px 0 0"><a href="#" onclick="cancelaAdicionar();return false">Cancelar e voltar para a minha conta</a></p>
     </div>
@@ -2829,7 +2829,7 @@ function desenhaContas(){
     return '<button class="conta'+(i===ativo?' on':'')+'" onclick="trocaConta('+i+')"><span class="avatar sm">'+(f?'<img alt="" src="'+esc(f)+'">':SVG_PESSOA)+'</span><span class="ct"><b>'+esc(nomeDe(u))+'</b><small>'+esc(u.email||'')+'</small></span>'+(i===ativo?'<i class="ck">✓</i>':'<i class="tr">Trocar</i>')+'</button>';
   }).join('');
   const add = slotLivre()<0 ? '' : '<button class="di" onclick="adicionarConta()">+ Adicionar outra conta</button>';
-  const pron = usuarios.some(u=>u && CONTAS_PRONTAS_DONOS.includes((u.displayName||'').toLowerCase())) ? '<button class="di" id="btnProntas" onclick="criaContasProntas()">+ Criar contas prontas ('+CONTAS_PRONTAS.length+')</button>' : '';
+  const pron = usuarios.some(u=>u && CONTAS_PRONTAS_DONOS.includes((u.displayName||'').toLowerCase())) ? '<button class="di" id="btnProntas" onclick="criaContasProntas()">+ Criar contas prontas ('+CONTAS_PRONTAS.length+')</button><button class="di" onclick="criaContaPorUsuario()">+ Criar conta pelo @</button>' : '';
   box.innerHTML='<div class="cl">Contas neste aparelho</div>'+itens+add+pron; box.hidden=false;
 }
 // ===== Contas prontas (só @katsumi): cria e adiciona, de uma vez, as contas da lista abaixo, sem trocar a conta ativa =====
@@ -2851,28 +2851,52 @@ async function criaContasProntas(){
   criandoProntas=true; const b=$('btnProntas'); if(b) b.disabled=true;
   const ok=[], falha=[];
   for(let k=0;k<faltam.length;k++){
-    const n=faltam[k], o=livres[k], email=n.toLowerCase()+'@contas.kgmbank.app';
-    toast('Criando @'+n+' ('+(k+1)+' de '+faltam.length+')…');
-    try{
-      let cred, nova=false;
-      try{ cred=await auths[o].signInWithEmailAndPassword(email,pw); }
-      catch(e){
-        if(e && (e.code==='auth/user-not-found' || e.code==='auth/invalid-credential')){ cred=await auths[o].createUserWithEmailAndPassword(email,pw); nova=true; }
-        else throw e;
-      }
-      const u=cred.user; if(nova) novasContas.add(u.uid);
-      const fsAnt=fs; fs=fss[o]; let nomeOk2=false;
-      try{ nomeOk2 = !fs || await reivindicaNome(n,null,u); }catch(e){ nomeOk2=false; } finally{ fs=fsAnt; }
-      if(!nomeOk2){ falha.push('@'+n+' (nome já usado por outra conta)'); await auths[o].signOut(); continue; }
-      await u.updateProfile({displayName:n});
-      usuarios[o]=auths[o].currentUser||u; ok.push('@'+n);
-    }catch(e){
-      falha.push('@'+n+' ('+(e && e.code==='auth/email-already-in-use' ? 'e-mail já existe com outra senha' : e && e.code==='auth/wrong-password' ? 'senha incorreta' : 'erro ao criar')+')');
-      try{ await auths[o].signOut(); }catch(x){}
-    }
+    toast('Criando @'+faltam[k]+' ('+(k+1)+' de '+faltam.length+')…');
+    const r=await criaContaNoSlot(faltam[k], pw, livres[k]);
+    if(r===true) ok.push('@'+faltam[k]); else falha.push('@'+faltam[k]+' ('+r+')');
   }
   criandoProntas=false; desenhaContas();
   toast((ok.length?ok.length+' conta(s) pronta(s) e adicionada(s). ':'')+(falha.length?'Não criadas: '+falha.join(', ')+'.':''));
+}
+// Cria (ou entra, se já existir) a conta @n no slot o, sem trocar a conta ativa. Devolve true ou o motivo da falha.
+async function criaContaNoSlot(n, pw, o){
+  const email=n.toLowerCase()+'@contas.kgmbank.app';
+  try{
+    let cred, nova=false;
+    try{ cred=await auths[o].signInWithEmailAndPassword(email,pw); }
+    catch(e){
+      if(e && (e.code==='auth/user-not-found' || e.code==='auth/invalid-credential')){ cred=await auths[o].createUserWithEmailAndPassword(email,pw); nova=true; }
+      else throw e;
+    }
+    const u=cred.user; if(nova) novasContas.add(u.uid);
+    const fsAnt=fs; fs=fss[o]; let livre=false;
+    try{ livre = !fs || await reivindicaNome(n,null,u); }catch(e){ livre=false; } finally{ fs=fsAnt; }
+    if(!livre){ await auths[o].signOut(); return 'nome já usado por outra conta'; }
+    await u.updateProfile({displayName:n});
+    usuarios[o]=auths[o].currentUser||u;
+    return true;
+  }catch(e){
+    try{ await auths[o].signOut(); }catch(x){}
+    return e && e.code==='auth/email-already-in-use' ? 'e-mail já existe com outra senha' : e && e.code==='auth/wrong-password' ? 'senha incorreta' : 'erro ao criar';
+  }
+}
+// Criar uma conta nova digitando só o @ (sem e-mail), direto no menu de contas
+async function criaContaPorUsuario(){
+  if(criandoProntas) return;
+  if(!usuarios.some(u=>u && CONTAS_PRONTAS_DONOS.includes((u.displayName||'').toLowerCase()))) return toast('Este recurso não está disponível para esta conta.');
+  const o=slotLivre(); if(o<0 || !auths[o]) return toast('Limite de '+limiteContas()+' contas neste aparelho atingido.');
+  const t=prompt('Digite o @ da nova conta (3 a 20 caracteres: letras, números, ponto, _ ou -):','');
+  if(t===null) return;
+  const n=t.trim().replace(/^@/,'');
+  if(!nomeOk(n)) return toast('@ inválido. Use 3 a 20 caracteres: letras, números, ponto, _ ou -.');
+  if(usuarios.some(u=>u && (u.displayName||'').toLowerCase()===n.toLowerCase())) return toast('Esse @ já está neste aparelho.');
+  const pw=prompt('Crie uma senha (mínimo 6 caracteres) para @'+n+'.\nAnote a senha. Se a conta já existir, use a senha dela.','');
+  if(pw===null) return;
+  if(pw.length<6) return toast('A senha precisa ter pelo menos 6 caracteres.');
+  criandoProntas=true; toast('Criando @'+n+'…');
+  const r=await criaContaNoSlot(n, pw, o);
+  criandoProntas=false; desenhaContas();
+  toast(r===true ? '@'+n+' criada e adicionada. Toque em "Trocar" para usar.' : 'Não foi possível criar @'+n+': '+r+'.');
 }
 function trocaConta(i){
   fechaMenuLat();
@@ -3317,8 +3341,14 @@ async function defineNome(){
     await usuario.updateProfile({displayName:n}); mostraConta(); desenha(); toast('Nome de usuário salvo.');
   }catch(e){ toast('Não foi possível salvar agora. Tente de novo.'); }
 }
+// Só o app da @katsumi, ao adicionar outra conta: sem e-mail, só @usuário e senha (o e-mail interno é montado pelo app)
+const modoSemEmail = () => ehApp() && adicionando && !!usuarios[slotAnterior] && CONTAS_PRONTAS_DONOS.includes((usuarios[slotAnterior].displayName||'').toLowerCase());
 function mostraLogin(msg){
   ajustaLoginWeb();
+  const se=modoSemEmail();
+  $('lEmail').hidden=$('lEmailLbl').hidden=$('lEsqueci').hidden=se;
+  $('lNomeLbl').innerHTML = se ? 'Nome de usuário (@)' : 'Nome de usuário <span style="color:var(--mut)">(só para criar conta)</span>';
+  if(se) $('lNome').value=($('lNome').value||'').replace(/^@/,'');
   $('lSenha').value=''; $('lMsg').textContent = msg||'';
   $('lTitulo').textContent = adicionando ? 'Adicionar outra conta' : 'Entre na sua conta';
   $('lCancelar').hidden = !adicionando;
@@ -3764,8 +3794,10 @@ function ajustaLoginWeb(){ // na página da internet o campo aceita e-mail ou no
 }
 async function entrar(criar){
   let e=$('lEmail').value.trim(); const s=$('lSenha').value, m=$('lMsg'), nome=$('lNome').value.trim();
-  const porUsuario = !criar && !ehApp() && !emailOk(e); // só na página da internet: entrar com o nome de usuário
-  if(!porUsuario && !emailOk(e)) return m.textContent='Digite um e-mail válido.';
+  const semEmail = modoSemEmail();
+  if(semEmail){ const n=nome.replace(/^@/,''); if(!nomeOk(n)) return m.textContent='Digite o nome de usuário (3 a 20 caracteres: letras, números, ponto, _ ou -).'; e=n.toLowerCase()+'@contas.kgmbank.app'; }
+  const porUsuario = !semEmail && !criar && !ehApp() && !emailOk(e); // só na página da internet: entrar com o nome de usuário
+  if(!porUsuario && !semEmail && !emailOk(e)) return m.textContent='Digite um e-mail válido.';
   if(porUsuario && !nomeOk(e.replace(/^@/,''))) return m.textContent='Digite um e-mail ou nome de usuário válido.';
   if(s.length<6) return m.textContent='A senha precisa ter pelo menos 6 caracteres.';
   if(porUsuario){
@@ -3775,10 +3807,10 @@ async function entrar(criar){
     if(!r) return m.textContent='Nome de usuário não encontrado.';
     e=r;
   }
-  if(criar && !nomeOk(nome)) return m.textContent='Escolha um nome de usuário de 3 a 20 caracteres (letras, números, ponto, _ ou -).';
+  if(criar && !nomeOk(nome.replace(/^@/,''))) return m.textContent='Escolha um nome de usuário de 3 a 20 caracteres (letras, números, ponto, _ ou -).';
   m.textContent='Aguarde…';
   try{
-    if(criar){ const c=await auth.createUserWithEmailAndPassword(e,s); novaContaUid=c.user.uid; try{ await escolheNomeUnico(nome,c.user); }catch(x){} mostraConta(); desenha(); }
+    if(criar){ const c=await auth.createUserWithEmailAndPassword(e,s); novaContaUid=c.user.uid; try{ await escolheNomeUnico(nome.replace(/^@/,''),c.user); }catch(x){} mostraConta(); desenha(); }
     else await auth.signInWithEmailAndPassword(e,s);
     if(m.textContent==='Aguarde…') m.textContent='';
   }
