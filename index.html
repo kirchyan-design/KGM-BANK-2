@@ -245,6 +245,8 @@ html[data-tema] textarea{background:var(--bg)}
 .baixa-app[hidden],.atualiza-app[hidden]{display:none!important}
 .upd-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:18px}
 .upd-ov[hidden]{display:none!important}
+.fx{position:sticky;top:0;float:right;z-index:2;width:34px;height:34px;margin:-6px -6px 0 8px;padding:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fx:hover,.fx:focus-visible{background:var(--olive)}
 .upd-box{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px}
 .upd-box h2{margin:0 0 6px;font-size:18px}
 .upd-box ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
@@ -707,6 +709,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <button class="sec full" onclick="fechaNotificacoes()">Fechar</button>
 </div></div>
 <div id="avisoCom" class="ov" hidden><div class="sheet">
+  <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaAvisoCom(false)">✕</button>
   <h2>Novidade: aba Comentários</h2>
   <p class="msg" style="margin:4px 0 12px">Queremos saber o que você está achando do KGM Bank! Na aba <b>Comentários</b> você deixa a sua opinião e vê o que outros usuários escreveram. Para abrir, toque nos três tracinhos do menu e depois em Comentários.</p>
   <button class="full" onclick="fechaAvisoCom(true)">Ir para Comentários</button>
@@ -761,6 +764,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
 <div class="toast" id="toast"></div>
 <div class="upd-ov" id="mimoAviso" hidden role="dialog" aria-modal="true" aria-labelledby="mimoTit">
   <div class="upd-box pres-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaMimo()">✕</button>
     <p class="pres-sub">KGM Bank</p>
     <h2 id="mimoTit">Bem-vindo ao KGM Bank!</h2>
     <img class="pres-img" src="mimo-kgm-presente.png" alt="Caixa de presente preta e dourada do KGM Bank">
@@ -773,6 +777,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
 </div>
 <div class="upd-ov" id="tourAviso" hidden role="dialog" aria-modal="true" aria-labelledby="tourTit">
   <div class="upd-box pres-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaTour()">✕</button>
     <p class="pres-sub">KGM Bank</p>
     <h2 id="tourTit">Tudo que o KGM Bank oferece</h2>
     <p class="pres-msg">Um banco simulado completo, com dinheiro virtual. Veja o que você pode fazer:</p>
@@ -793,6 +798,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
 </div>
 <div class="upd-ov" id="presKgmAviso" hidden role="dialog" aria-modal="true" aria-labelledby="pkTit">
   <div class="upd-box pres-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaPresKgm()">✕</button>
     <p class="pres-sub">KGM Bank</p>
     <h2 id="pkTit">Você recebeu um presente</h2>
     <img class="pres-img" id="pkImg" src="mimo-kgm-presente.png" alt="Presente do KGM Bank">
@@ -803,6 +809,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
 </div>
 <div class="upd-ov" id="presenteAviso" hidden role="dialog" aria-modal="true" aria-labelledby="presTit">
   <div class="upd-box pres-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaPresente()">✕</button>
     <p class="pres-sub">KGM Bank &amp; Maison Bloom by Lary</p>
     <h2 id="presTit">Um presente para você</h2>
     <img class="pres-img" src="presente-kgm-preview.png" alt="Caixa de donuts dourados da KGM Bank e da Maison Bloom by Lary">
@@ -815,6 +822,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
 </div>
 <div class="upd-ov" id="updAviso" hidden role="dialog" aria-modal="true" aria-labelledby="updTit">
   <div class="upd-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaAvisoApk()">✕</button>
     <h2 id="updTit">Nova versão do app disponível</h2>
     <p class="msg" style="margin:0">Atualize o app para receber as novidades, como as notificações de Pix recebido. Seus dados e seu login continuam como estão.</p>
     <b style="display:block;margin-top:12px;font-size:14px">Como atualizar</b>
