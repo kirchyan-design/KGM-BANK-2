@@ -3449,7 +3449,7 @@ function lojaNovoPrevia(inp){
   if(!lnArquivo){ pv.hidden=true; return; }
   pv.src=URL.createObjectURL(lnArquivo); pv.hidden=false;
 }
-async function preparaImagensProduto(file){ // devolve {img, amostra}: PNG reduzido (cabe no limite do banco) e amostra borrada com marca d'água
+async function preparaImagensProduto(file){ // devolve {img, amostra}: PNG reduzido (cabe no limite do banco) e amostra nítida com marca d'água
   const im=await lerImg(file); let esc1=Math.min(1, 900/Math.max(im.width,im.height)), img='';
   for(let t=0;t<8;t++){
     const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*esc1)); c.height=Math.max(1,Math.round(im.height*esc1));
@@ -3457,10 +3457,17 @@ async function preparaImagensProduto(file){ // devolve {img, amostra}: PNG reduz
     if(img.length<=800000) break; esc1*=0.75; img='';
   }
   if(!img) throw new Error('grande');
-  const w=Math.min(1, 320/Math.max(im.width,im.height)), c2=document.createElement('canvas'); c2.width=Math.max(1,Math.round(im.width*w)); c2.height=Math.max(1,Math.round(im.height*w));
-  const g=c2.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c2.width,c2.height); try{ g.filter='blur(3px)'; }catch(e){} g.drawImage(im,0,0,c2.width,c2.height); try{ g.filter='none'; }catch(e){}
-  g.save(); g.translate(c2.width/2,c2.height/2); g.rotate(-Math.PI/6); g.fillStyle='rgba(0,0,0,.35)'; g.font='bold '+Math.round(c2.width/7)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('AMOSTRA KGM',0,0); g.restore();
-  return {img, amostra:c2.toDataURL('image/jpeg',0.6)};
+  // amostra nítida (sem desfoque) com marca d'água; reduz tamanho/qualidade só até caber no limite do banco (100000 letras)
+  let am='', w=Math.min(1, 560/Math.max(im.width,im.height));
+  for(let t=0;t<8 && !am;t++){
+    const c2=document.createElement('canvas'); c2.width=Math.max(1,Math.round(im.width*w)); c2.height=Math.max(1,Math.round(im.height*w));
+    const g=c2.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#fff'; g.fillRect(0,0,c2.width,c2.height); g.drawImage(im,0,0,c2.width,c2.height);
+    g.save(); g.translate(c2.width/2,c2.height/2); g.rotate(-Math.PI/6); g.fillStyle='rgba(0,0,0,.35)'; g.font='bold '+Math.round(c2.width/7)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('AMOSTRA KGM',0,0); g.restore();
+    for(const q of [0.85,0.75,0.65]){ const u=c2.toDataURL('image/jpeg',q); if(u.length<=95000){ am=u; break; } }
+    w*=0.85;
+  }
+  if(!am) throw new Error('grande');
+  return {img, amostra:am};
 }
 async function cadastraProdutoLoja(){
   const msg=$('lnMsg'); msg.textContent='';
