@@ -245,6 +245,7 @@ html[data-tema] textarea{background:var(--bg)}
 .baixa-app[hidden],.atualiza-app[hidden]{display:none!important}
 .upd-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:18px}
 .upd-ov[hidden]{display:none!important}
+.dias-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.dias-grid button{padding:9px 0;border-radius:8px;background:var(--line);color:var(--ink);font-size:13px;font-weight:600}.dias-grid button.on{background:var(--pix);box-shadow:0 0 0 2px var(--olive2) inset}
 .fx{position:sticky;top:0;float:right;z-index:2;width:34px;height:34px;margin:-6px -6px 0 8px;padding:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .fx:hover,.fx:focus-visible{background:var(--olive)}
 .upd-box{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px}
@@ -443,7 +444,8 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <div class="fl-sec" id="flAutoSec"><h3>Automatizar pagamentos</h3>
         <label for="flAutoOn">Pagamento automático</label><select id="flAutoOn"><option value="0">Desligado</option><option value="1">Ligado</option></select>
         <label for="flAutoDias">Dias do mês</label><input id="flAutoDias" type="text" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="Ex.: 5, 20">
-        <p class="msg" style="margin:4px 0 0">Ligado, o salário (com bônus e descontos) é pago sozinho todo mês nesses dias, por Pix, do saldo da conta, com o app aberto. Use de 1 a 4 dias entre 1 e 28; com mais de um dia, o salário é dividido em partes iguais. Se o mês já foi pago, a automação começa no próximo.</p>
+        <div id="flDiasBox" hidden><div class="dias-grid" id="flDiasGrid"></div><p class="msg" style="margin:6px 0 0">Conta @KGM: toque nos dias de 1 a 31 para escolher a melhor data (até 4 dias). Em meses mais curtos, o pagamento cai no último dia do mês.</p></div>
+        <p class="msg" style="margin:4px 0 0">Ligado, o salário (com bônus e descontos) é pago sozinho todo mês nesses dias, por Pix, do saldo da conta, com o app aberto. Use de 1 a 4 dias entre 1 e <span id="flMaxDia">28</span>; com mais de um dia, o salário é dividido em partes iguais. Se o mês já foi pago, a automação começa no próximo.</p>
         <button class="sec" style="margin-top:10px;width:100%" onclick="salvaAutoFolha()">Salvar automação</button>
       </div>
       <div class="fl-sec"><h3>Salário fixo mensal</h3>
@@ -1812,6 +1814,7 @@ function migraFolhaDia20(){ // @Pfpe.vu00: o 2º pagamento passa do dia 15 para 
   db.folhaDia20=true; salvar();
 }
 const inicioDia = t => { const d=new Date(t); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); };
+const dataFolha = (y,m,d) => new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate())); // dia 29–31 em mês curto cai no último dia do mês
 const chaveFolha = (y,m,d) => y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
 function parcelaFolha(it,d){
   const dias=diasItem(it), n=dias.length; if(n<=1) return arred2(it.sal);
@@ -1822,14 +1825,14 @@ function ocorrenciasFolha(it,ate){ // datas de pagamento que já venceram e aind
   const out=[], ini=new Date(it.desde||Date.now()), fim=new Date(ate), pagos=it.pagos||[];
   for(let y=ini.getFullYear(), m=ini.getMonth(); (y<fim.getFullYear()||(y===fim.getFullYear()&&m<=fim.getMonth())) && out.length<24; m++){
     if(m>11){ m=0; y++; }
-    diasItem(it).forEach(d=>{ const t=new Date(y,m,d).getTime(); if(t>=inicioDia(it.desde||0) && t<=ate && !pagos.includes(chaveFolha(y,m,d))) out.push({y,m,d,t,k:chaveFolha(y,m,d)}); });
+    diasItem(it).forEach(d=>{ const t=dataFolha(y,m,d).getTime(); if(t>=inicioDia(it.desde||0) && t<=ate && !pagos.includes(chaveFolha(y,m,d))) out.push({y,m,d,t,k:chaveFolha(y,m,d)}); });
   }
   return out.sort((a,b)=>a.t-b.t);
 }
 function proximoPagFolha(it){
   const agora=new Date(); let y=agora.getFullYear(), m=agora.getMonth(); const pagos=it.pagos||[];
   for(let i=0;i<3;i++){
-    for(const d of diasItem(it)){ const t=new Date(y,m,d).getTime(); if(t>=inicioDia(agora) && t>=inicioDia(it.desde||0) && !pagos.includes(chaveFolha(y,m,d))) return {t,d}; }
+    for(const d of diasItem(it)){ const t=dataFolha(y,m,d).getTime(); if(t>=inicioDia(agora) && t>=inicioDia(it.desde||0) && !pagos.includes(chaveFolha(y,m,d))) return {t,d}; }
     m++; if(m>11){ m=0; y++; }
   }
   return null;
@@ -1888,12 +1891,27 @@ async function realizarPagFolha(i){ // UM clique: paga o salário do mês + bôn
 }
 function folhaGerIdx(){ const u=($('flGer').value||'').toLowerCase(); return (db.folha||[]).findIndex(x=>x.user.toLowerCase()===u); }
 function selecionaFolhaGer(){ const i=folhaGerIdx(), it=(db.folha||[])[i]; $('flSalNovo').value = it ? fmtNum(it.sal) : '';
-  const a=it&&it.auto; $('flAutoOn').value = a&&a.on ? '1' : '0'; $('flAutoDias').value = a&&a.dias ? a.dias.slice().sort((x,y)=>x-y).join(', ') : ''; }
+  const a=it&&it.auto; $('flAutoOn').value = a&&a.on ? '1' : '0'; $('flAutoDias').value = a&&a.dias ? a.dias.slice().sort((x,y)=>x-y).join(', ') : ''; desenhaDiasGrid(); }
+function desenhaDiasGrid(){
+  const box=$('flDiasBox'), inp=$('flAutoDias'); if(!box||!inp) return;
+  const kgm=ehKgm(); box.hidden=!kgm; const mx=$('flMaxDia'); if(mx) mx.textContent=kgm?'31':'28'; inp.hidden=!kgm?false:true;
+  const lbl=document.querySelector('label[for="flAutoDias"]'); if(lbl) lbl.textContent=kgm?'Dias do mês (escolha até 4)':'Dias do mês';
+  if(!kgm) return;
+  const sel=new Set((inp.value||'').split(/[^0-9]+/).filter(Boolean).map(Number));
+  let h=''; for(let d=1;d<=31;d++) h+='<button type="button" class="'+(sel.has(d)?'on':'')+'" aria-pressed="'+sel.has(d)+'" onclick="alternaDiaFolha('+d+')">'+d+'</button>';
+  $('flDiasGrid').innerHTML=h;
+}
+function alternaDiaFolha(d){
+  const inp=$('flAutoDias'), sel=new Set((inp.value||'').split(/[^0-9]+/).filter(Boolean).map(Number));
+  if(sel.has(d)) sel.delete(d); else { if(sel.size>=4) return toast('Escolha no máximo 4 dias.'); sel.add(d); }
+  inp.value=[...sel].sort((a,b)=>a-b).join(', '); desenhaDiasGrid();
+}
 function salvaAutoFolha(){
   const e=$('erroFlG'); e.textContent=''; const it=(db.folha||[])[folhaGerIdx()]; if(!it) return e.textContent='Escolha um funcionário da folha.';
   const on=$('flAutoOn').value==='1';
   const dias=Array.from(new Set(($('flAutoDias').value||'').split(/[^0-9]+/).filter(Boolean).map(Number))).sort((a,b)=>a-b);
-  if(on && (!dias.length || dias.length>4 || dias.some(d=>d<1||d>28))) return e.textContent='Informe de 1 a 4 dias do mês, entre 1 e 28 (ex.: 5, 20).';
+  const maxDia=ehKgm()?31:28;
+  if(on && (!dias.length || dias.length>4 || dias.some(d=>d<1||d>maxDia))) return e.textContent='Informe de 1 a 4 dias do mês, entre 1 e '+maxDia+' (ex.: 5, 20).';
   const prev=diasItem(it), hoje=new Date(), y=hoje.getFullYear(), m=hoje.getMonth(), pre=mesFolha(y,m);
   it.pagos=it.pagos||[];
   const mesPago = prev.length ? prev.every(d=>it.pagos.includes(chaveFolha(y,m,d))) : it.pagos.includes(pre+'-man');
