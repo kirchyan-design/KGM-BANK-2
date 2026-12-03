@@ -88,7 +88,7 @@ service cloud.firestore {
         && request.resource.data.img is string
         && request.resource.data.img.size() <= 60
         && request.resource.data.frase is string
-        && request.resource.data.frase.size() <= 200;
+        && request.resource.data.frase.size() <= 1000;
       allow read: if request.auth != null
         && (resource.data.para_uid == request.auth.uid || ehContaKgm());
       allow update: if request.auth != null

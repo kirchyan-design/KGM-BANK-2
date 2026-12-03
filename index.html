@@ -484,8 +484,8 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <select id="epImg"><option value="mimo">Mimo de boas-vindas</option><option value="presente">Presente KGM &amp; Maison Bloom by Lary</option></select>
       <label for="epPara">Para (um ou mais @, separados por vírgula)</label>
       <input id="epPara" placeholder="ex.: maria, joao.silva" autocomplete="off" autocapitalize="none">
-      <label for="epFrase">Frase (opcional, até 200 letras)</label>
-      <textarea id="epFrase" rows="3" maxlength="200" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+      <label for="epFrase">Frase (opcional, até 1000 letras)</label>
+      <textarea id="epFrase" rows="5" maxlength="1000" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
       <button class="full" id="epBtn" onclick="enviaPresenteKgm()">Enviar presente</button>
       <p class="msg" id="epMsg"></p>
       <p class="msg" style="font-size:12px">Quando a pessoa abrir o app, o presente aparece na tela inicial dela, uma única vez.</p>
@@ -735,8 +735,8 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <h2 id="leTit" style="margin-top:0">Enviar presente</h2>
   <label for="lePara">Para (um ou mais @, separados por vírgula)</label>
   <input id="lePara" placeholder="ex.: maria, joao.silva" autocomplete="off" autocapitalize="none">
-  <label for="leFrase">Frase (opcional, até 200 letras)</label>
-  <textarea id="leFrase" rows="3" maxlength="200" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+  <label for="leFrase">Frase (opcional, até 1000 letras)</label>
+  <textarea id="leFrase" rows="5" maxlength="1000" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
   <button class="full" id="leBtn" onclick="enviaEnvioLoja()">Enviar presente</button>
   <button class="sec full" onclick="fechaEnvioLoja()">Fechar</button>
   <p class="msg" id="leMsg"></p>
@@ -746,8 +746,8 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
   <h2 id="cpTit" style="margin-top:0">Enviar presente</h2>
   <label for="cpImg">Presente</label>
   <select id="cpImg"></select>
-  <label for="cpFrase">Frase (opcional, até 200 letras)</label>
-  <textarea id="cpFrase" rows="3" maxlength="200" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+  <label for="cpFrase">Frase (opcional, até 1000 letras)</label>
+  <textarea id="cpFrase" rows="5" maxlength="1000" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
   <button class="full" id="cpBtn" onclick="enviaEnvioContato()">Enviar presente</button>
   <button class="sec full" onclick="fechaEnvioContato()">Fechar</button>
   <p class="msg" id="cpMsg"></p>
@@ -2807,14 +2807,14 @@ let auth = null, fs = null, usuario = null, cancelaPix = null;
 // e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
 const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com', 'kirchyan.mega5@gmail.com']; // e-mails que podem usar duas contas
 const SEGUNDA_SUGERIDA = {'paolabarnett2026@gmail.com':'kirchyan.mega5@gmail.com'}; // ao tocar em "Adicionar outra conta", o e-mail já vem preenchido (falta só a senha)
-const MAX_SLOTS = 3; // sessões possíveis (a 3ª só vale para quem tem limite 3)
-let auths = [null,null,null], fss = [null,null,null], usuarios = [undefined,undefined,undefined], ativo = 0, adicionando = false, slotAnterior = 0;
+const MAX_SLOTS = 8; // sessões possíveis (quantas valem depende do limite de cada pessoa)
+let auths = Array(MAX_SLOTS).fill(null), fss = Array(MAX_SLOTS).fill(null), usuarios = Array(MAX_SLOTS).fill(undefined), ativo = 0, adicionando = false, slotAnterior = 0;
 try{ const sv=parseInt(localStorage.getItem('kgm_slot')); ativo = sv>=0 && sv<MAX_SLOTS ? sv : 0; }catch(e){}
-const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
+const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay', 'katsumi']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
 const ehDono = u => !!u && (DONO_MULTI.includes((u.email||'').toLowerCase()) || DONO_MULTI_NOMES.includes((u.displayName||'').toLowerCase()));
 const podeMulti = () => usuarios.some(ehDono);
-const LIMITE_3_NOMES = ['zailahillay']; // @usuários (sem o @) que podem ter 3 contas no total; os demais donos têm 2
-const limiteContas = () => usuarios.some(u=>u && LIMITE_3_NOMES.includes((u.displayName||'').toLowerCase())) ? 3 : 2;
+const LIMITE_CONTAS = {'zailahillay':3, 'katsumi':8}; // @usuário (sem o @) -> total de contas no aparelho; os demais donos têm 2
+const limiteContas = () => Math.max(2, ...usuarios.map(u=>u ? (LIMITE_CONTAS[(u.displayName||'').toLowerCase()]||0) : 0));
 const qtdContas = () => usuarios.filter(Boolean).length;
 const slotLivre = () => { const n=limiteContas(); for(let i=0;i<n;i++) if(!usuarios[i]) return i; return -1; };
 const outraConta = () => usuarios.findIndex((u,i)=>u && i!==ativo);
@@ -3563,7 +3563,7 @@ function fechaEnvioContato(){ $('ctPres').hidden=true; ctPresIdx=null; }
 async function enviaEnvioContato(){
   const c=(db.contatos||[])[ctPresIdx]; if(!c) return;
   const nome=String(c.chave||'').replace(/^@/,'');
-  const ok=await enviaPresentePara($('cpImg').value, [nome], ($('cpFrase').value||'').trim().slice(0,200), $('cpMsg'), $('cpBtn'));
+  const ok=await enviaPresentePara($('cpImg').value, [nome], ($('cpFrase').value||'').trim().slice(0,1000), $('cpMsg'), $('cpBtn'));
   if(ok) $('cpFrase').value='';
 }
 // ---- Quadro de novidades da Loja KGM: abre uma única vez por conta (flag db.novLoja, sincronizada) ----
@@ -3623,7 +3623,7 @@ async function enviaPresentePara(img, nomes, frase, msg, btn){ // grava um prese
   return ok.length>0 && !falha.length;
 }
 async function enviaPresenteKgm(){
-  const img=presInfo($('epImg').value)? $('epImg').value : 'mimo', frase=($('epFrase').value||'').trim().slice(0,200);
+  const img=presInfo($('epImg').value)? $('epImg').value : 'mimo', frase=($('epFrase').value||'').trim().slice(0,1000);
   if(await enviaPresentePara(img, lerDestinos($('epPara').value), frase, $('epMsg'), $('epBtn'))){ $('epPara').value=''; $('epFrase').value=''; }
 }
 let lojaEnvioId=null;
@@ -3634,7 +3634,7 @@ function abreEnvioLoja(id){
 function fechaEnvioLoja(){ $('lojaEnvio').hidden=true; lojaEnvioId=null; }
 async function enviaEnvioLoja(){
   if(!lojaEnvioId) return;
-  const ok=await enviaPresentePara(lojaEnvioId, lerDestinos($('lePara').value), ($('leFrase').value||'').trim().slice(0,200), $('leMsg'), $('leBtn'));
+  const ok=await enviaPresentePara(lojaEnvioId, lerDestinos($('lePara').value), ($('leFrase').value||'').trim().slice(0,1000), $('leMsg'), $('leBtn'));
   if(ok){ $('lePara').value=''; $('leFrase').value=''; }
 }
 function desenhaEnvioPres(){ const c=$('envioPres'); if(c) c.hidden=!ehKgm(); const sel=$('epImg'); if(sel && sel.options.length<3 && typeof LOJA!=='undefined') LOJA.forEach(p=>sel.add(new Option('Loja: '+p.nome,p.id))); }
@@ -3790,11 +3790,11 @@ if(!configurado){
   firebase.initializeApp(FIREBASE_CONFIG);
   auths[0] = firebase.auth();
   try{ fss[0] = firebase.firestore(); }catch(e){}
-  [1,2].forEach(i=>{ try{ // sessões extras (só usadas pelos donos do recurso)
+  for(let i=1;i<MAX_SLOTS;i++){ try{ // sessões extras (só usadas pelos donos do recurso)
     const seg = firebase.initializeApp(FIREBASE_CONFIG,'conta'+(i+1));
     auths[i] = seg.auth();
     try{ fss[i] = seg.firestore(); }catch(e){}
-  }catch(e){} });
+  }catch(e){} }
   auths.forEach(a=>{ if(a) a.languageCode = 'pt-BR'; });
   if(!auths[ativo]) ativo = 0;
   ativaSlot(ativo);
