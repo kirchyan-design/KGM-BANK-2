@@ -434,6 +434,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
       <label for="flUser">@ do funcionário</label><input id="flUser" list="flSug" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@usuario" oninput="this.value='@'+this.value.replace(/[^A-Za-z0-9._-]/g,'')"><datalist id="flSug"></datalist>
       <label for="flSal">Salário mensal (R$)</label><input id="flSal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00">
       <label for="flFreq">Dias de pagamento</label><select id="flFreq"><option value="5">Só no dia 5</option><option value="5e15">Dia 5 e dia 15 (metade em cada)</option></select>
+      <div id="flNovoDiasBox" hidden><div class="dias-grid" id="flNovoDiasGrid"></div><p class="msg" style="margin:6px 0 0">Toque nos dias de 1 a 31 em que o salário será pago (até 4 dias; com mais de um, o salário é dividido em partes iguais). Em meses mais curtos, cai no último dia do mês.</p></div>
       <button style="margin-top:12px;width:100%" onclick="addFolha()">Adicionar à folha</button>
       <p class="msg" id="erroFl"></p>
       <div id="flLista"></div>
@@ -1837,16 +1838,31 @@ function proximoPagFolha(it){
   }
   return null;
 }
+let diasNovoFolha=[5];
+function desenhaDiasNovo(){
+  const box=$('flNovoDiasBox'), sel=$('flFreq'); if(!box||!sel) return;
+  const kgm=ehKgm(); box.hidden=!kgm; sel.hidden=kgm;
+  const lbl=document.querySelector('label[for="flFreq"]'); if(lbl) lbl.textContent=kgm?'Dias de pagamento (escolha até 4)':'Dias de pagamento';
+  if(!kgm) return;
+  let h=''; for(let d=1;d<=31;d++){ const on=diasNovoFolha.includes(d); h+='<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="alternaDiaNovo('+d+')">'+d+'</button>'; }
+  $('flNovoDiasGrid').innerHTML=h;
+}
+function alternaDiaNovo(d){
+  if(diasNovoFolha.includes(d)) diasNovoFolha=diasNovoFolha.filter(x=>x!==d);
+  else { if(diasNovoFolha.length>=4) return toast('Escolha no máximo 4 dias.'); diasNovoFolha=diasNovoFolha.concat(d).sort((a,b)=>a-b); }
+  desenhaDiasNovo();
+}
 function addFolha(){
   const e=$('erroFl'); e.textContent='';
   const u=($('flUser').value||'').replace(/^@/,'').trim(), sal=arred2(lerValor('flSal')), freq=$('flFreq').value==='5e15'?'5e15':'5';
   if(!fnUserOk(u)) return e.textContent='Informe o @ do funcionário (3 a 20 caracteres: letras, números, ponto, _ ou -).';
   if(!(sal>0)) return e.textContent='Informe um salário maior que zero.';
+  if(ehKgm() && !diasNovoFolha.length) return e.textContent='Escolha pelo menos um dia de pagamento.';
   if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
   db.folha=db.folha||[]; db.func=db.func||[];
   if(db.folha.some(x=>x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha. Para mudar o salário, use "Salário fixo mensal" abaixo.';
   if(!db.func.some(f=>f.user.toLowerCase()===u.toLowerCase())) db.func.push({user:u, cargo:''}); // entra sozinho na lista de funcionários
-  db.folha.push({user:u, sal, freq, desde:Date.now(), pagos:[], aj:[], prog:[], auto:{on:true, dias:diasFolha(freq)}});
+  db.folha.push({user:u, sal, freq, desde:Date.now(), pagos:[], aj:[], prog:[], auto:{on:true, dias: ehKgm() ? diasNovoFolha.slice() : diasFolha(freq)}});
   salvar(); $('flUser').value=''; $('flSal').value=''; desenha(); toast('Adicionado à folha.'); publicaFolhaMembros(); processaFolha();
 }
 function removeFolha(i){
@@ -1961,6 +1977,7 @@ function desenhaFolha(){
   const emp=ehFolha(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
   if(!emp || !$('fnLista')) return;
   migraFolhaDia20(); migraAutoFolha();
+  desenhaDiasNovo();
   const of_=$('flFreq'); if(of_){ of_.options[1].textContent='Dia 5 e dia '+diaFolha2()+' (metade em cada)'; if(ehEmpresarial() && !of_.dataset.ini){ of_.value='5e15'; of_.dataset.ini='1'; } }
   const fs_=db.func||[], fl=db.folha||[];
   $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+(f.cargo?'<small>'+esc(f.cargo)+'</small>':'')+'</div><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
