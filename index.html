@@ -3505,11 +3505,30 @@ async function editaPrecoLoja(id){
   }catch(e){ toast('Não foi possível salvar o preço. Publique as regras do Firestore.'); }
 }
 const lojaPago = p => ehKgm() || (db.loja||[]).includes(p.id);
+// Amostra nítida dos produtos cadastrados: refeita na hora a partir do PNG do produto, só com marca d'água (sem desfoque).
+// Assim também ficam nítidos os produtos antigos, cuja amostra borrada já estava guardada no banco.
+const amostrasNitidas={}, amostrasFazendo={};
+function amostraNitida(p){
+  if(!p.custom) return p.amostra;
+  const k=p.id+'|'+String(p.arq||'').length; if(amostrasNitidas[k]) return amostrasNitidas[k];
+  if(!amostrasFazendo[k] && p.arq){
+    amostrasFazendo[k]=1;
+    const im=new Image();
+    im.onload=()=>{ try{
+      const w=Math.min(1,600/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*w)); c.height=Math.max(1,Math.round(im.height*w));
+      const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+      g.save(); g.translate(c.width/2,c.height/2); g.rotate(-Math.PI/6); g.fillStyle='rgba(0,0,0,.35)'; g.font='bold '+Math.round(c.width/7)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('AMOSTRA KGM',0,0); g.restore();
+      amostrasNitidas[k]=c.toDataURL('image/jpeg',0.85); desenhaLoja();
+    }catch(e){} };
+    im.src=p.arq;
+  }
+  return p.amostra;
+}
 function desenhaLoja(){
   const el=$('lojaLista'); if(!el) return;
   const nv=$('lojaNovo'); if(nv) nv.hidden=!ehKgm();
   el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
-    return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:p.amostra)+'"></div>'
+    return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:amostraNitida(p))+'"></div>'
       +'<h3>'+esc(p.nome)+'</h3>'
       +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<div class="loja-preco" style="margin-top:8px">'+brl(p.preco)+'</div><button class="sec full" style="margin-top:8px" onclick="editaPrecoLoja(\''+p.id+'\')">Editar preço</button>'+(p.custom?'<button class="sec full" style="margin-top:8px" onclick="removeProdutoLoja(\''+p.id+'\')">Remover da loja</button>':'')+'<button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
           :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
