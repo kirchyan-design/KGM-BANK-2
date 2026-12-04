@@ -896,7 +896,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 <script>
 const $ = id => document.getElementById(id);
 function setTema(t){
-  if(t!=='vinho' && t!=='dourado') t='normal';
+  if(t!=='vinho' && t!=='dourado' && t!=='natal') t='normal';
   if(t==='normal') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema',t);
   try{ localStorage.setItem('kgm_tema', t); }catch(e){}
   const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='vinho'?'#1C0B11':t==='dourado'?'#000000':t==='natal'?'#0B2416':'#171717');
