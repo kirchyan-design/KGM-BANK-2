@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#171717">
+<meta name="theme-color" content="#0B2416">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ var t0=localStorage.getItem('kgm_tema'); if(t0==='vinho'||t0==='dourado'||t0==='natal'){ document.documentElement.setAttribute('data-tema',t0); } var mt=document.querySelector('meta[name="theme-color"]'); if(mt&&t0==='dourado') mt.setAttribute('content','#000000'); if(mt&&t0==='natal') mt.setAttribute('content','#0B2416'); }catch(e){}</script>
+<script>try{ var t0=localStorage.getItem('kgm_tema_v2')||'natal'; if(t0==='vinho'||t0==='dourado'||t0==='natal'){ document.documentElement.setAttribute('data-tema',t0); } var mt=document.querySelector('meta[name="theme-color"]'); if(mt&&t0==='dourado') mt.setAttribute('content','#000000'); if(mt&&t0==='natal') mt.setAttribute('content','#0B2416'); }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
@@ -560,10 +560,10 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <div class="card"><h2>Aparência</h2>
       <div class="msg" style="margin-top:0">Escolha como o app aparece para você.</div>
       <div class="tema-op">
+        <button class="sec" id="tema-natal" onclick="setTema('natal')">🎄 Natalino (padrão)</button>
         <button class="sec" id="tema-normal" onclick="setTema('normal')">Normal</button>
         <button class="sec" id="tema-vinho" onclick="setTema('vinho')">Noturno vinho</button>
         <button class="sec" id="tema-dourado" onclick="setTema('dourado')">Preto e dourado</button>
-        <button class="sec" id="tema-natal" onclick="setTema('natal')">🎄 Natalino</button>
       </div>
     </div>
     <div class="card"><h2>Perfil</h2>
@@ -898,7 +898,7 @@ const $ = id => document.getElementById(id);
 function setTema(t){
   if(t!=='vinho' && t!=='dourado' && t!=='natal') t='normal';
   if(t==='normal') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema',t);
-  try{ localStorage.setItem('kgm_tema', t); }catch(e){}
+  try{ localStorage.setItem('kgm_tema_v2', t); }catch(e){}
   const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='vinho'?'#1C0B11':t==='dourado'?'#000000':t==='natal'?'#0B2416':'#171717');
   if(window.ligaNeve) ligaNeve(t==='natal');
   ['normal','vinho','dourado','natal'].forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
@@ -928,7 +928,7 @@ function setTema(t){
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(document.documentElement.getAttribute('data-tema')==='natal' && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
 })();
 function alternaTema(){ const a=document.documentElement.getAttribute('data-tema'); setTema(a==='vinho'?'dourado':a==='dourado'?'natal':a==='natal'?'normal':'vinho'); } // o botão do menu passa por todos os temas
-(function(){ let t='normal'; try{ t=localStorage.getItem('kgm_tema')||'normal'; }catch(e){} setTema(t); })();
+(function(){ let t='natal'; try{ t=localStorage.getItem('kgm_tema_v2')||'natal'; }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
 // ===== CAMPOS DE VALOR (R$) =====
