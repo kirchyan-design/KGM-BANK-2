@@ -40,3 +40,5 @@ Banco virtual (demonstração).
 - Tema Natalino como padrão: quem abre o app pela primeira vez (e quem ainda não escolheu um tema na versão nova) vê o tema Natalino. Em Configurações > Aparência (ou no botão de sol/lua do menu lateral) dá para trocar por Normal, Noturno vinho ou Preto e dourado; a escolha fica guardada no aparelho (`kgm_tema_v2`). Para voltar o padrão ao Normal, troque `'natal'` por `'normal'` nas três linhas que leem `kgm_tema_v2` no `index.html`.
 
 - Depósito de boas-vindas DESATIVADO: contas novas não recebem mais dinheiro ao se cadastrar (`BOAS_VINDAS_ATIVA = false` no `index.html`; mude para `true` para religar). O resto da entrada de conta nova (tour, aviso do mimo) continua igual. Quem já recebeu o depósito antes não é afetado. A recarga automática geral já tinha terminado em 30/11/2026; a recarga permanente da conta `katsumi` (`RECARGA_USUARIO`) não foi mexida.
+
+- Baixar cartão (PNG) mais resistente: se o menu de compartilhar do navegador falhar, o app tenta o download direto; se tudo falhar, mostra a imagem do cartão na tela para salvar segurando o dedo (em vez de só mostrar um erro).

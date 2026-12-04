@@ -1748,13 +1748,16 @@ async function pintaCartaoTela(tipo){
 }
 async function baixaCartao(tipo){ // baixa o PNG do cartão com todos os dados do cliente
   const d=dadosParaCartao(tipo,true); if(!d) return;
+  let url=null;
   try{
     toast('Gerando imagem do cartão…');
     const cv=document.createElement('canvas'); desenhaCartaoCanvas(cv, await carregaModeloCartao(), d);
-    const url=cv.toDataURL('image/png'), nome='cartao-kgm-'+CARTAO_TIPOS[tipo].nome+'-'+d.num.slice(-4)+'.png';
+    url=cv.toDataURL('image/png'); const nome='cartao-kgm-'+CARTAO_TIPOS[tipo].nome+'-'+d.num.slice(-4)+'.png';
     const r=await entregaArquivo(url.split(',')[1], nome, 'image/png', {item:'o cartão', titulo:'Cartão KGM Bank', dialogo:'Salvar ou enviar cartão'});
     if(r==='sem-plugin') mostraImagem(url, 'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente (Actions > Gerar APK). Por enquanto, segure o dedo sobre a imagem para salvar.');
-  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o cartão: '+((err&&err.message)||err)); }
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return;
+    if(url){ mostraImagem(url, 'Não consegui salvar o arquivo automaticamente ('+((err&&err.message)||err)+'). Segure o dedo sobre a imagem do cartão e escolha salvar.'); return; } // última alternativa: mostra o cartão para salvar manualmente
+    toast('Não foi possível baixar o cartão: '+((err&&err.message)||err)); }
 }
 function gastoCartaoHoje(){ const h=new Date().toDateString(); return db.mov.filter(m=>m.cartao&&m.ts&&new Date(m.ts).toDateString()===h).reduce((t,m)=>t-m.v,0); }
 function criaCartao(){ db.cartao=novoCartao(); cartaoVer=false; salvar(); desenhaCartao(); toast('Cartão virtual criado.'); }
@@ -2375,7 +2378,7 @@ async function entregaArquivo(b64, nome, mime, rot){ // salva/compartilha usando
   }
   const bin=atob(b64), bytes=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) bytes[k]=bin.charCodeAt(k);
   const f=new File([bytes], nome, {type:mime});
-  if(mime!=='image/jpeg' && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:rot.titulo}); return 'ok'; }
+  if(mime!=='image/jpeg' && navigator.canShare && navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f], title:rot.titulo}); return 'ok'; }catch(e){ if(e && e.name==='AbortError') throw e; } } // se o menu de compartilhar falhar (ex.: o navegador bloqueia depois da espera), segue para o download direto
   if(nativo) return 'sem-plugin';
   const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   toast('Arquivo salvo em Downloads.'); return 'ok';
