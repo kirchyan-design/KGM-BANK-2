@@ -2852,10 +2852,12 @@ let auth = null, fs = null, usuario = null, cancelaPix = null;
 // e a troca é instantânea, sem digitar senha de novo. Os dados (saldo, chaves, contatos) já são separados por conta.
 const DONO_MULTI = ['kirchyan.mega8@gmail.com', 'paolabarnett2026@gmail.com', 'kirchyan.mega5@gmail.com']; // e-mails que podem usar duas contas
 const SEGUNDA_SUGERIDA = {'paolabarnett2026@gmail.com':'kirchyan.mega5@gmail.com'}; // ao tocar em "Adicionar outra conta", o e-mail já vem preenchido (falta só a senha)
+const SEGUNDA_USUARIO = {'nazlivuh':'KGM1'}; // @ da segunda conta que já vem preenchido ao adicionar outra conta (login só com o nome de usuário)
+const LOGIN_SO_USUARIO_DONOS = ['nazlivuh']; // @ (sem o @) que, ao adicionar outra conta, entram só com o nome de usuário + senha (site e app)
 const MAX_SLOTS = 8; // sessões possíveis (quantas valem depende do limite de cada pessoa)
 let auths = Array(MAX_SLOTS).fill(null), fss = Array(MAX_SLOTS).fill(null), usuarios = Array(MAX_SLOTS).fill(undefined), ativo = 0, adicionando = false, slotAnterior = 0;
 try{ const sv=parseInt(localStorage.getItem('kgm_slot')); ativo = sv>=0 && sv<MAX_SLOTS ? sv : 0; }catch(e){}
-const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay', 'katsumi']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
+const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay', 'katsumi', 'nazlivuh']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
 const ehDono = u => !!u && (DONO_MULTI.includes((u.email||'').toLowerCase()) || DONO_MULTI_NOMES.includes((u.displayName||'').toLowerCase()));
 const podeMulti = () => usuarios.some(ehDono);
 const LIMITE_CONTAS = {'zailahillay':3, 'katsumi':8}; // @usuário (sem o @) -> total de contas no aparelho; os demais donos têm 2
@@ -2955,7 +2957,7 @@ function adicionarConta(){
   if(!auths[o]) return toast('Não foi possível adicionar outra conta neste aparelho.');
   slotAnterior=ativo; adicionando=true; ativaSlot(o);
   const ant=usuarios[slotAnterior];
-  $('lEmail').value=(ant && SEGUNDA_SUGERIDA[(ant.email||'').toLowerCase()])||''; $('lNome').value=''; mostraLogin();
+  $('lEmail').value=(ant && SEGUNDA_SUGERIDA[(ant.email||'').toLowerCase()])||''; $('lNome').value=(ant && SEGUNDA_USUARIO[(ant.displayName||'').toLowerCase()])||''; mostraLogin();
 }
 function cancelaAdicionar(){
   adicionando=false; ativaSlot(slotAnterior);
@@ -3386,7 +3388,8 @@ async function defineNome(){
   }catch(e){ toast('Não foi possível salvar agora. Tente de novo.'); }
 }
 // Só o app da @katsumi, ao adicionar outra conta: sem e-mail, só @usuário e senha (o e-mail interno é montado pelo app)
-const modoSemEmail = () => ehApp() && adicionando && !!usuarios[slotAnterior] && CONTAS_PRONTAS_DONOS.includes((usuarios[slotAnterior].displayName||'').toLowerCase());
+const modoSemEmail = () => adicionando && !!usuarios[slotAnterior] && ((ehApp() && CONTAS_PRONTAS_DONOS.includes((usuarios[slotAnterior].displayName||'').toLowerCase())) || LOGIN_SO_USUARIO_DONOS.includes((usuarios[slotAnterior].displayName||'').toLowerCase()));
+const buscaPeloDiretorio = () => adicionando && !!usuarios[slotAnterior] && LOGIN_SO_USUARIO_DONOS.includes((usuarios[slotAnterior].displayName||'').toLowerCase());
 function mostraLogin(msg){
   ajustaLoginWeb();
   const se=modoSemEmail();
@@ -3865,7 +3868,8 @@ function ajustaLoginWeb(){ // na página da internet o campo aceita e-mail ou no
 async function entrar(criar){
   let e=$('lEmail').value.trim(); const s=$('lSenha').value, m=$('lMsg'), nome=$('lNome').value.trim();
   const semEmail = modoSemEmail();
-  if(semEmail){ const n=nome.replace(/^@/,''); if(!nomeOk(n)) return m.textContent='Digite o nome de usuário (3 a 20 caracteres: letras, números, ponto, _ ou -).'; e=n.toLowerCase()+'@contas.kgmbank.app'; }
+  if(semEmail){ const n=nome.replace(/^@/,''); if(!nomeOk(n)) return m.textContent='Digite o nome de usuário (3 a 20 caracteres: letras, números, ponto, _ ou -).'; e=n.toLowerCase()+'@contas.kgmbank.app';
+    if(!criar && buscaPeloDiretorio()){ m.textContent='Procurando o usuário…'; const r=await emailDoUsuario(n); if(r) e=r; } } // contas já existentes (com e-mail próprio) são achadas pelo @
   const porUsuario = !semEmail && !criar && !ehApp() && !emailOk(e); // só na página da internet: entrar com o nome de usuário
   if(!porUsuario && !semEmail && !emailOk(e)) return m.textContent='Digite um e-mail válido.';
   if(porUsuario && !nomeOk(e.replace(/^@/,''))) return m.textContent='Digite um e-mail ou nome de usuário válido.';
