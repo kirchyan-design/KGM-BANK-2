@@ -42,3 +42,5 @@ Banco virtual (demonstração).
 - Depósito de boas-vindas DESATIVADO: contas novas não recebem mais dinheiro ao se cadastrar (`BOAS_VINDAS_ATIVA = false` no `index.html`; mude para `true` para religar). O resto da entrada de conta nova (tour, aviso do mimo) continua igual. Quem já recebeu o depósito antes não é afetado. A recarga automática geral já tinha terminado em 30/11/2026; a recarga permanente da conta `katsumi` (`RECARGA_USUARIO`) não foi mexida.
 
 - Baixar cartão (PNG) mais resistente: se o menu de compartilhar do navegador falhar, o app tenta o download direto; se tudo falhar, mostra a imagem do cartão na tela para salvar segurando o dedo (em vez de só mostrar um erro).
+
+- Comprovante de envio para o destinatário: ao enviar um Pix comum, o comprovante de envio vai junto no documento do Pix (campo `comp`) e o destinatário recebe esse mesmo comprovante (tipo "enviado": mesmo ID, hora, valor, motivo, remetente e destinatário), no sino e no extrato. O apelido que o remetente deu ao contato não vai junto. Pix antigos e pagamentos por crédito continuam com o comprovante de "recebido". Não precisa mudar o `firestore.rules`.

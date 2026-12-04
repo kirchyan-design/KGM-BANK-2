@@ -1592,10 +1592,12 @@ async function recebePix(ref){
     if(dados){ const comp={id:ref.id, tipo:'recebido', valor:Number(dados.valor), motivo:dados.motivo||'', ts:(dados.criado&&dados.criado.toMillis)?dados.criado.toMillis():Date.now(), de_nome:dados.de_nome?'@'+dados.de_nome:'', de_email:dados.de_email||'', para_nome:(usuario&&usuario.displayName)?'@'+usuario.displayName:'', para_email:(usuario&&usuario.email)||'', para_chave:dados.para_chave||''};
       const deQuem=(dados.de_nome ? '@'+dados.de_nome : (dados.de_email||'outra conta')), cred=dados.forma==='credito';
       if(cred){ comp.tipo='credito_recebido'; comp.n=Number(dados.n)||1; comp.freq=dados.freq==='diario'?'diario':'semanal'; }
+      const compEnvio = (!cred && dados.comp && typeof dados.comp==='object' && dados.comp.tipo==='enviado') ? dados.comp : null; // Pix comum: o destinatário recebe o próprio comprovante de envio
       const quem=cred ? 'Cartão de crédito recebido de '+deQuem+' ('+comp.n+'x)' : 'Pix recebido de '+deQuem;
       const paraEmp = dados.para_conta==='empresa' || empConta().chaves.some(k=>k.valor===dados.para_chave);
-      if(paraEmp){ comp.para_nome=empNomeExib()||'Conta da empresa'; movEmp(quem, Number(dados.valor), dados.motivo||'', comp); toast('Sua empresa recebeu '+brl(Number(dados.valor))+' por Pix.'); }
-      else { mov(quem, Number(dados.valor), dados.motivo||'', comp); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); } }
+      const compFinal = compEnvio ? Object.assign({}, compEnvio, {id:ref.id, valor:Number(dados.valor), ts:Number(compEnvio.ts)||comp.ts}) : comp;
+      if(paraEmp){ if(!compEnvio) comp.para_nome=empNomeExib()||'Conta da empresa'; movEmp(quem, Number(dados.valor), dados.motivo||'', compFinal); toast('Sua empresa recebeu '+brl(Number(dados.valor))+' por Pix.'); }
+      else { mov(quem, Number(dados.valor), dados.motivo||'', compFinal); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); } }
   }catch(e){}
 }
 async function perfilDoAlvo(uid){ // @ de usuário e @ de empresa dono(a) da conta
@@ -1655,8 +1657,11 @@ async function enviarPix(){
     const arroba = ehEmp ? (dest.charAt(0)==='@'?dest:pf.empresa) : (dest.charAt(0)==='@'?dest:pf.usuario);
     e.textContent='';
     if(!(await confirmaPixDestino({empresa:ehEmp, arroba, email:alvo.email||'', foto:pf.foto, chave:dest, contato:ct?ct.nome:'', valor:v, motivo}))) return;
-    const refPix=await fs.collection('pix').add({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), criado:firebase.firestore.FieldValue.serverTimestamp()});
+    const refPix=fs.collection('pix').doc();
     const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:arroba||(ct?ct.nome:''), para_chave:chaveBonita(dest)};
+    // o comprovante de envio também vai junto no Pix, para o destinatário receber o mesmo comprovante
+    const compParaDestino=Object.assign({}, comp, {para_nome:arroba||''}); // o destinatário não vê o apelido que o remetente deu nos contatos dele
+    await refPix.set({para_uid:alvo.uid, para_chave:dest, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo, recebido:false, para_conta:(alvo.conta==='empresa'?'empresa':'pessoal'), comp:compParaDestino, criado:firebase.firestore.FieldValue.serverTimestamp()});
     const destExtrato=(ehKgm() && RE_CHAVE_ALEATORIA.test(dest) && arroba) ? arroba : (ct?ct.nome:chaveBonita(dest)); // só o @KGM: no extrato, o @ no lugar da chave aleatória
     mov('Pix enviado para '+destExtrato, -v, motivo, comp); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.'); abreComprovante(0);
   }catch(err){
