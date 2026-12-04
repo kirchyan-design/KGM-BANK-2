@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ var t0=localStorage.getItem('kgm_tema'); if(t0==='vinho'||t0==='dourado'){ document.documentElement.setAttribute('data-tema',t0); } var mt=document.querySelector('meta[name="theme-color"]'); if(mt&&t0==='dourado') mt.setAttribute('content','#000000'); }catch(e){}</script>
+<script>try{ var t0=localStorage.getItem('kgm_tema'); if(t0==='vinho'||t0==='dourado'||t0==='natal'){ document.documentElement.setAttribute('data-tema',t0); } var mt=document.querySelector('meta[name="theme-color"]'); if(mt&&t0==='dourado') mt.setAttribute('content','#000000'); if(mt&&t0==='natal') mt.setAttribute('content','#0B2416'); }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
@@ -325,6 +325,16 @@ html[data-tema="dourado"] .in,html[data-tema="dourado"] .pos{color:#E3C45E}
 html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B4C0E 0%,#8A6414 50%,#C9A227 170%)}
 .tema-op{flex-wrap:wrap}.tema-op button{flex:1 1 30%;min-width:0}
 
+/* ===== Tema natalino ===== */
+html[data-tema="natal"]{--ink:#FFF6E5;--pix:#B3202C;--olive:#2F8F54;--olive2:#8FD3A3;--bg:#0B2416;--card:#11331F;--mut:#A9CDB5;--line:#245238;--red:#FF9A9A;--gold2:#F6D77A}
+html[data-tema="natal"] .ic.in{background:#17462C}
+html[data-tema="natal"] .in,html[data-tema="natal"] .pos{color:#9BE3B0}
+html[data-tema="natal"] .hero.saldo-card{background:linear-gradient(120deg,#8E1822 0%,#B3202C 50%,#1E6B3E 170%)}
+html[data-tema="natal"] nav button.on{box-shadow:inset 0 3px 0 #D9323F}
+#neve{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;display:none}
+html[data-tema="natal"] #neve{display:block}
+html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:13px;color:var(--gold2)}
+
 /* Campos de valor (R$): faixa ao lado do campo + valor interpretado embaixo */
 .money-wrap{display:block;flex:1;min-width:0;width:100%}
 .money-box{position:relative}
@@ -347,6 +357,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
+<canvas id="neve" aria-hidden="true"></canvas>
 <div id="login" hidden>
   <div class="box">
     <header class="marca"><img id="lLogo" src="logo.png" alt="KGM Bank" width="132" height="132"><div class="lnome">KGM BANK</div><h1 id="lTitulo">Entre na sua conta</h1></header>
@@ -552,6 +563,7 @@ html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B
         <button class="sec" id="tema-normal" onclick="setTema('normal')">Normal</button>
         <button class="sec" id="tema-vinho" onclick="setTema('vinho')">Noturno vinho</button>
         <button class="sec" id="tema-dourado" onclick="setTema('dourado')">Preto e dourado</button>
+        <button class="sec" id="tema-natal" onclick="setTema('natal')">🎄 Natalino</button>
       </div>
     </div>
     <div class="card"><h2>Perfil</h2>
@@ -887,10 +899,35 @@ function setTema(t){
   if(t!=='vinho' && t!=='dourado') t='normal';
   if(t==='normal') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema',t);
   try{ localStorage.setItem('kgm_tema', t); }catch(e){}
-  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='vinho'?'#1C0B11':t==='dourado'?'#000000':'#171717');
-  ['normal','vinho','dourado'].forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='vinho'?'#1C0B11':t==='dourado'?'#000000':t==='natal'?'#0B2416':'#171717');
+  if(window.ligaNeve) ligaNeve(t==='natal');
+  ['normal','vinho','dourado','natal'].forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
 }
-function alternaTema(){ const a=document.documentElement.getAttribute('data-tema'); setTema(a==='vinho'?'dourado':a==='dourado'?'normal':'vinho'); } // o botão do menu passa por todos os temas
+
+// ===== Neve caindo (só no tema natalino) =====
+(function(){
+  const cv=document.getElementById('neve'); if(!cv) return; const g=cv.getContext('2d'); let fl=[], raf=0, W=0, H=0;
+  function medida(){ const d=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=Math.round(W*d); cv.height=Math.round(H*d); g.setTransform(d,0,0,d,0,0); }
+  function nasce(topo){ return {x:Math.random()*W, y:topo?-10:Math.random()*H, r:1+Math.random()*3.2, v:30+Math.random()*60, a:Math.random()*6.28, w:.4+Math.random()*1.2, o:.55+Math.random()*.45}; }
+  let ult=0;
+  function quadro(t){
+    raf=requestAnimationFrame(quadro); const dt=Math.min(.05,(t-ult)/1000||.016); ult=t; g.clearRect(0,0,W,H);
+    for(const f of fl){
+      f.a+=dt*f.w; f.y+=f.v*dt*(.6+f.r/4); f.x+=Math.sin(f.a)*18*dt+8*dt;
+      if(f.y>H+10||f.x>W+10){ Object.assign(f,nasce(true)); }
+      g.globalAlpha=f.o; g.beginPath(); g.arc(f.x,f.y,f.r,0,6.283); g.fillStyle='#fff'; g.fill();
+    }
+    g.globalAlpha=1;
+  }
+  window.ligaNeve=function(on){
+    cancelAnimationFrame(raf); raf=0;
+    if(!on){ g.clearRect(0,0,cv.width,cv.height); return; }
+    medida(); const n=Math.round(Math.min(130,Math.max(60,W/4))); fl=[]; for(let k=0;k<n;k++) fl.push(nasce(false)); ult=performance.now(); raf=requestAnimationFrame(quadro);
+  };
+  addEventListener('resize',()=>{ if(raf) { medida(); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(document.documentElement.getAttribute('data-tema')==='natal' && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
+})();
+function alternaTema(){ const a=document.documentElement.getAttribute('data-tema'); setTema(a==='vinho'?'dourado':a==='dourado'?'natal':a==='natal'?'normal':'vinho'); } // o botão do menu passa por todos os temas
 (function(){ let t='normal'; try{ t=localStorage.getItem('kgm_tema')||'normal'; }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
