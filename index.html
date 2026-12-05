@@ -657,6 +657,12 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <button class="sec" id="tema-dourado" onclick="setTema('dourado')">Preto e dourado</button>
       </div>
     </div>
+    <div class="card"><h2>Notificações</h2>
+      <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
+      <div id="statusPush" class="msg" style="line-height:1.6"></div>
+      <button class="sec full2" onclick="registraPush(true)">Ativar notificações</button>
+      <button class="sec full2" onclick="testaPush()">Enviar notificação de teste</button>
+    </div>
     <div class="card"><h2>Perfil</h2>
       <div class="perfil"><div class="avatar big" id="avatarC"></div><div><b id="cNome"></b><small id="cEmail"></small></div></div>
       <button class="sec full2" onclick="abreFoto()">Alterar foto</button>
@@ -1248,6 +1254,7 @@ function aba(n){
   if(n==='empresa') desenhaEmpresa(true);
   if(n==='comentarios') escutaComentarios(); else paraComentarios();
   if(n==='inicio') aplicaInicio(); else paraFeed();
+  if(n==='config') desenhaStatusPush();
   if(n==='saldos'||n==='contatos') escutaSaldos(); else paraSaldos();
 }
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -2995,7 +3002,7 @@ const BOAS_VINDAS = 800000000, RECARGA_MIN = 200000000, RECARGA_ALVO = 800000000
   REGRA_FIM = Date.parse('2026-11-30T20:00:00-03:00'); // só a recarga geral termina em 30/11/2026 às 20h (Brasília); o depósito de boas-vindas é permanente
 // Recarga automática permanente (sem data de fim) para contas específicas: quando o saldo fica abaixo de "min", volta para "alvo".
 const RECARGA_USUARIO = { katsumi: { min: 200000000, alvo: 800000000 } };
-const BOAS_VINDAS_ATIVA = false; // DESATIVADO: contas novas não recebem mais o depósito de boas-vindas (mude para true para religar)
+const BOAS_VINDAS_ATIVA = true; // LIGADO: toda conta nova recebe R$ 800 milhões sozinha, uma única vez, ao se cadastrar (mude para false para desligar)
 // Ajuste único (dez/2026): cada conta pessoal com saldo zerado ou de exatamente R$ 200 milhões passa a ter R$ 800 milhões, uma só vez por conta
 // (depois de conferida, a conta é marcada e nunca mais é ajustada). Fora: conta da empresa, @KGM e quem está na folha do @Pfpe.vu00.
 const AJUSTE800_ATIVO = true, AJUSTE800_VALORES = [0], AJUSTE800_ALVO = 800000000; // só saldo zerado: quem tinha R$ 200 milhões não é mais ajustado
@@ -4301,26 +4308,63 @@ async function esqueciSenha(){
 // ===== Notificações push (Pix recebido e novas atualizações), mesmo com o app fechado — só no app instalado (APK) =====
 // O aparelho registra um token do Firebase Cloud Messaging; o servidor (functions/index.js e o GitHub) envia o aviso.
 let pushToken='', pushOuvindo=false;
+let pushStatus={perm:'',token:false,salvo:false,erro:''};
 async function salvaPushToken(){
   if(!pushToken || !fs || !usuario) return;
-  try{ await fs.collection('tokens').doc(usuario.uid).set({uid:usuario.uid, tokens:firebase.firestore.FieldValue.arrayUnion(pushToken), atualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }catch(e){}
+  try{ await fs.collection('tokens').doc(usuario.uid).set({uid:usuario.uid, tokens:firebase.firestore.FieldValue.arrayUnion(pushToken), atualizado:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); pushStatus.salvo=true; }
+  catch(e){ pushStatus.salvo=false; pushStatus.erro='Não consegui gravar este aparelho na sua conta ('+((e&&e.code)||'erro')+'). Publique o firestore.rules no Firebase.'; }
+  desenhaStatusPush();
 }
-async function registraPush(){
-  const P=pushPlugin(); if(!P || !ehApp() || !usuario || !fs) return;
+function desenhaStatusPush(){
+  const el=$('statusPush'); if(!el) return;
+  const app=ehApp(), pl=!!pushPlugin(), ok='✅ ', no='❌ ';
+  const l=[ (app?ok:no)+(app?'App instalado (APK)':'Você está no site: as notificações só funcionam no app instalado (APK).') ];
+  if(app){
+    l.push((pl?ok:no)+(pl?'Recurso de notificações presente no APK':'Este APK foi gerado sem notificações (falta o segredo GOOGLE_SERVICES_JSON no GitHub). Gere um APK novo.'));
+    l.push((pushStatus.perm==='granted'?ok:no)+'Permissão do Android: '+(pushStatus.perm==='granted'?'liberada':(pushStatus.perm==='denied'?'negada (ative em Configurações do Android > Apps > KGM Bank > Notificações)':'ainda não pedida — toque em "Ativar notificações"')));
+    l.push((pushStatus.token?ok:no)+'Aparelho registrado no Google (FCM)');
+    l.push((pushStatus.salvo?ok:no)+'Aparelho salvo na sua conta');
+  }
+  if(pushStatus.erro) l.push('⚠️ '+pushStatus.erro);
+  el.innerHTML=l.map(esc).join('<br>');
+}
+function abreTipoPush(t){ // ao tocar na notificação, abre a tela certa
+  if(!usuario) return;
+  if(t==='post'){ inicioModoAtual='rede'; irPara('inicio'); }
+  else if(t==='pix'){ inicioModoAtual='mov'; irPara('inicio'); }
+  else if(t==='presente') irPara('presentes');
+  else if(t==='loja') irPara('loja');
+  else if(t==='atualizacao') recarrega();
+}
+async function testaPush(){
+  if(!fs||!usuario) return;
+  if(!ehApp()) return toast('Instale o app (APK) para receber notificações.');
+  if(!pushStatus.salvo) await registraPush(true);
+  try{ await fs.collection('testesPush').doc(usuario.uid).set({uid:usuario.uid, ts:Date.now()}); toast('Teste pedido. Se nada chegar em 1 minuto, a função do servidor não está publicada.'); }
+  catch(e){ toast('Não foi possível pedir o teste. Publique o firestore.rules novo no Firebase.'); }
+}
+async function registraPush(manual){
+  const P=pushPlugin();
+  if(!P || !ehApp() || !usuario || !fs){ desenhaStatusPush(); if(manual) toast(ehApp()?'Este APK não tem notificações. Gere um APK novo.':'Instale o app (APK) para receber notificações.'); return; }
   try{
     if(!pushOuvindo){
       pushOuvindo=true;
-      P.addListener('registration', t=>{ pushToken=(t&&t.value)||''; salvaPushToken(); });
-      P.addListener('registrationError', ()=>{});
+      P.addListener('registration', t=>{ pushToken=(t&&t.value)||''; pushStatus.token=!!pushToken; salvaPushToken(); desenhaStatusPush(); });
+      P.addListener('registrationError', e=>{ pushStatus.token=false; pushStatus.erro='Falha ao registrar no Google (FCM): '+((e&&(e.error||e.message))||'erro desconhecido'); desenhaStatusPush(); });
       P.addListener('pushNotificationReceived', n=>{ if(n&&n.title) toast(n.title+(n.body?' · '+n.body:'')); });
+      P.addListener('pushNotificationActionPerformed', a=>{ const d=a&&a.notification&&a.notification.data; abreTipoPush(d&&d.tipo); });
     }
     let perm=await P.checkPermissions();
     if(perm.receive!=='granted' && perm.receive!=='denied') perm=await P.requestPermissions();
-    if(perm.receive!=='granted') return;
+    pushStatus.perm=perm.receive;
+    if(perm.receive!=='granted'){ desenhaStatusPush(); if(manual) toast('Ative as notificações do KGM Bank nas configurações do Android.'); return; }
+    pushStatus.erro='';
     try{ await P.createChannel({id:'kgm', name:'KGM Bank', description:'Pix recebido e novidades', importance:5, visibility:1, vibration:true}); }catch(e){}
     await P.register();
     if(pushToken) salvaPushToken();
-  }catch(e){}
+    if(manual) toast('Notificações ativadas neste aparelho.');
+  }catch(e){ pushStatus.erro='Erro: '+((e&&e.message)||e); }
+  desenhaStatusPush();
 }
 async function removePushToken(){ // ao sair da conta, este aparelho deixa de receber os avisos dela
   if(!pushToken || !fs || !usuario) return;
