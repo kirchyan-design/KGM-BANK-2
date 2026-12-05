@@ -179,5 +179,29 @@ service cloud.firestore {
         && request.resource.data.user.size() <= 40
         && request.resource.data.saldo is number;
     }
+
+    // Rede KGM: stories de 24h (cada um mostrado por 20 s no app) e amizades.
+    match /stories/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+        && request.resource.data.foto is string && request.resource.data.foto.size() <= 300000
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 100
+        && request.resource.data.ts is number;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /amigos/{id} {
+      allow read: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.para
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
+        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40;
+      allow update: if request.auth != null && resource.data.para == request.auth.uid
+        && resource.data.status == 'pendente' && request.resource.data.status == 'aceito'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+    }
   }
 }
