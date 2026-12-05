@@ -351,6 +351,31 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 .money-info .m-nota{display:block;color:#f5b301;margin-top:2px}
 .money-info .m-erro{color:var(--red)}
 .inv-form:has(.money-wrap){align-items:flex-start}
+
+/* ===== Presente do celular KGM: caixa que abre ao toque ===== */
+.cel-box{--h:min(44vh,360px)}
+.cel-stage{position:relative;height:var(--h);margin:6px 0 10px;touch-action:manipulation}
+.cel-caixa{position:absolute;left:0;right:0;top:0;margin:auto;height:var(--h);width:calc(var(--h)*2/3);padding:0;border:0;background:none;border-radius:0;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:celFlutua 2.6s ease-in-out infinite}
+.cel-caixa img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;transition:transform .7s cubic-bezier(.5,-.3,.4,1.2),opacity .6s ease}
+.cel-caixa .tampa{clip-path:inset(0 0 74% 0);transform-origin:50% 100%}
+.cel-caixa .corpo{clip-path:inset(26% 0 0 0)}
+.cel-caixa::after{content:"";position:absolute;left:50%;top:50%;width:140%;height:140%;margin:-70% 0 0 -70%;border-radius:50%;background:radial-gradient(circle,rgba(255,225,140,.85) 0%,rgba(255,200,80,.35) 35%,transparent 65%);opacity:0;transform:scale(.2);pointer-events:none}
+.cel-aparelho{position:absolute;left:0;right:0;top:50%;margin:calc(var(--h)/-2) auto 0;height:var(--h);width:100%;max-width:100%;object-fit:contain;opacity:0;transform:translateY(40px) scale(.5);transition:transform .9s cubic-bezier(.2,.9,.3,1.25) .55s,opacity .6s ease .55s;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 12px 22px rgba(0,0,0,.55))}
+.cel-stage.aberta .cel-caixa{animation:none;pointer-events:none}
+.cel-stage.aberta .cel-caixa .tampa{transform:translateY(-45%) rotate(-14deg);opacity:0}
+.cel-stage.aberta .cel-caixa .corpo{transform:translateY(14%) scale(.86);opacity:0;transition-delay:.25s}
+.cel-stage.aberta .cel-caixa::after{animation:celBrilho 1.1s ease-out .15s forwards}
+.cel-stage.aberta .cel-aparelho{opacity:1;transform:none}
+.cel-stage.tremendo .cel-caixa{animation:celTreme .45s ease-in-out}
+.cel-dica{margin:0 0 10px;font-size:13px;color:var(--mut)}
+.cel-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px;animation:celSobe .5s ease both}
+.cel-btns[hidden]{display:none}
+.cel-msg{animation:celSobe .6s ease both}.cel-msg[hidden]{display:none}
+@keyframes celFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes celTreme{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(3deg)}}
+@keyframes celBrilho{0%{opacity:0;transform:scale(.2)}35%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+@keyframes celSobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cel-caixa,.cel-stage.tremendo .cel-caixa{animation:none}.cel-caixa img,.cel-aparelho{transition-duration:.01s;transition-delay:0s}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -514,6 +539,16 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <img class="pres-img" src="mimo-kgm-presente.png" alt="Caixa de presente preta e dourada do KGM Bank com caderno, canetas, relógio, vinho, chocolates, vela e caneca">
       <p class="pres-msg">É uma satisfação ter você conosco. Seja muito bem-vindo ao KGM Bank! Este mimo é um agradecimento por fazer parte da nossa casa.</p>
       <button class="full" style="margin-top:12px" onclick="baixaMimo()">Baixar mimo (PNG)</button>
+    </div>
+    <div class="card pres-box pres-item" id="presCel" style="text-align:center" hidden>
+      <h2 style="margin-top:0">Celular KGM Bank</h2>
+      <p class="pres-sub">Caixa e celular</p>
+      <img class="pres-img" src="presente-celular-duplo.png" alt="Caixa e celular KGM Bank, preto e dourado" loading="lazy">
+      <p class="pres-msg">Para nós, cada cliente faz parte da família KGM Bank. Este celular preto e dourado, com a cara da nossa marca, é o nosso presente para agradecer por você estar com a gente. Baixe as imagens em PNG quando quiser.</p>
+      <p class="pres-ass">Com carinho, KGM Bank ✨ Muito mais para você!</p>
+      <button class="full" style="margin-top:12px" onclick="baixaCel('celular')">Baixar celular (PNG)</button>
+      <button class="sec full" style="margin-top:8px" onclick="baixaCel('caixa')">Baixar caixa (PNG)</button>
+      <button class="sec full" style="margin-top:8px" onclick="baixaCel('duplo')">Baixar os dois juntos (PNG)</button>
     </div>
   </section>
   <section id="tab-loja" hidden>
@@ -850,6 +885,31 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <p class="pres-ass">Tudo aqui é dinheiro virtual simulado ✨</p>
     <div class="upd-btns"><button onclick="fechaTour()">Começar</button></div>
     <p class="msg" style="margin:8px 0 0;font-size:12px">Esta mensagem aparece só uma vez.</p>
+  </div>
+</div>
+<div class="upd-ov" id="celAviso" hidden role="dialog" aria-modal="true" aria-labelledby="celTit">
+  <div class="upd-box pres-box cel-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaCel()">✕</button>
+    <p class="pres-sub">KGM Bank</p>
+    <h2 id="celTit">Você ganhou um presente!</h2>
+    <div class="cel-stage" id="celStage">
+      <img class="cel-aparelho" id="celAparelho" alt="Celular KGM Bank preto e dourado" src="presente-celular-kgm.png" draggable="false">
+      <button type="button" class="cel-caixa" id="celCaixa" onclick="abreCaixaCel()" aria-label="Tocar na caixa para abrir o presente">
+        <img class="corpo" alt="" src="presente-caixa-kgm.png" draggable="false"><img class="tampa" alt="Caixa do celular KGM Bank" src="presente-caixa-kgm.png" draggable="false">
+      </button>
+    </div>
+    <p class="cel-dica" id="celDica">Toque na caixa para abrir ✨</p>
+    <div id="celMsg" class="cel-msg" hidden>
+      <p class="pres-boas">Uma mensagem do KGM Bank</p>
+      <p class="pres-msg">Para nós, cada cliente faz parte da família KGM Bank. Este celular preto e dourado, com a cara da nossa marca, é o nosso presente para agradecer por você estar com a gente. Guarde a imagem de lembrança ou compartilhe com quem você ama.</p>
+      <p class="pres-ass">Com carinho, KGM Bank ✨ Muito mais para você!</p>
+    </div>
+    <div class="cel-btns" id="celBtns" hidden>
+      <button onclick="baixaCel('celular')">Baixar celular (PNG)</button>
+      <button class="sec" onclick="baixaCel('caixa')">Baixar caixa (PNG)</button>
+      <button class="sec" onclick="fechaCel()">Fechar</button>
+    </div>
+    <p class="msg" style="margin:8px 0 0;font-size:12px">Você encontra o celular e a caixa quando quiser em Presentes KGM, no menu.</p>
   </div>
 </div>
 <div class="upd-ov" id="presKgmAviso" hidden role="dialog" aria-modal="true" aria-labelledby="pkTit">
@@ -3303,7 +3363,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios); r.novLoja=!!(r.novLoja||outro.novLoja);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios); r.novLoja=!!(r.novLoja||outro.novLoja);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
@@ -3760,7 +3820,7 @@ function avisaNovLoja(){
 function fechaNovLoja(ir){ $('novLojaAviso').hidden=true; if(ir){ aba('loja'); window.scrollTo(0,0); } setTimeout(avisaAtualizacaoApk,300); }
 setInterval(avisaNovLoja, 3000);
 function fechaMimo(){ $('mimoAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
-function desenhaMimo(){ const c=$('presMimo'); if(c) c.hidden=!(db.mimoKgm || ehKgm()); }
+function desenhaMimo(){ const c=$('presMimo'); if(c) c.hidden=!(db.mimoKgm || ehKgm()); const d=$('presCel'); if(d) d.hidden=!(db.celularKgm || ehKgm()); }
 async function baixaMimo(){
   try{
     toast('Preparando a imagem…');
@@ -3855,6 +3915,37 @@ async function baixaPresKgm(){
   }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o presente. Tente de novo.'); }
 }
 setInterval(()=>{ mostraPresKgm(); desenhaEnvioPres(); }, 2500);
+// ---- Presente do celular KGM (caixa que abre ao toque): aparece uma única vez para cada usuário, ao abrir o app (flag db.celularKgm, sincronizada) ----
+const CEL_IMGS = { celular:{png:'presente-celular-kgm.png', arq:'celular-kgm-bank.png', tit:'Celular KGM Bank'}, caixa:{png:'presente-caixa-kgm.png', arq:'caixa-celular-kgm-bank.png', tit:'Caixa do celular KGM Bank'}, duplo:{png:'presente-celular-duplo.png', arq:'caixa-e-celular-kgm-bank.png', tit:'Caixa e celular KGM Bank'} };
+let celAbrindo=false;
+function avisaCelular(){
+  if(typeof usuario==='undefined' || !usuario || db.celularKgm || !$('login').hidden) return;
+  if(sincAtiva() && !sincPronto) return; // espera carregar os dados da conta
+  if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
+  if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
+  db.celularKgm=true; salvar(); desenhaMimo(); // marca antes de mostrar: aparece uma vez só
+  aba('inicio'); window.scrollTo(0,0);
+  celAbrindo=false; $('celStage').classList.remove('aberta','tremendo'); $('celBtns').hidden=true; $('celMsg').hidden=true; $('celDica').hidden=false; $('celDica').textContent='Toque na caixa para abrir ✨'; $('celTit').textContent='Você ganhou um presente!';
+  $('celAviso').hidden=false;
+}
+function abreCaixaCel(){
+  if(celAbrindo) return; celAbrindo=true;
+  const st=$('celStage'); st.classList.add('tremendo'); $('celDica').hidden=true;
+  setTimeout(()=>{ st.classList.remove('tremendo'); st.classList.add('aberta'); $('celTit').textContent='Seu celular KGM Bank!'; },450);
+  setTimeout(()=>{ $('celMsg').hidden=false; $('celBtns').hidden=false; },1700);
+}
+function fechaCel(){ $('celAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
+async function baixaCel(k){
+  const im=CEL_IMGS[k]||CEL_IMGS.celular;
+  try{
+    toast('Preparando a imagem…');
+    const blob=await (await fetch(im.png)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,im.arq,'image/png',{item:'a imagem', titulo:im.tit, dialogo:'Salvar ou enviar a imagem'});
+    if(r==='sem-plugin') mostraImagem(im.png,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente. Por enquanto, segure o dedo sobre a imagem para salvar.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar a imagem. Tente de novo.'); }
+}
+setInterval(avisaCelular, 3000);
 // ---- Aviso de atualização do APK (só no app instalado) ----
 // Versão nativa do APK instalado, deduzida do que ele traz: 1 = antigo (sem notificações), 2 = com notificações push.
 // Para exigir uma versão nova no futuro: faça o APK novo trazer um recurso novo, reconheça-o aqui e aumente APK_VERSAO_NECESSARIA.
@@ -3865,7 +3956,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
-  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
+  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
   let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
   if(ult===hojeChave()) return;
