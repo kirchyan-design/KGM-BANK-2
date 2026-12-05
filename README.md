@@ -63,3 +63,4 @@ Banco virtual (demonstração).
 
 - Depósito de boas-vindas LIGADO de novo: toda conta criada a partir de agora recebe R$ 800 milhões sozinha, uma única vez, ao se cadastrar (`BOAS_VINDAS_ATIVA = true` no `index.html`; mude para `false` para desligar). Cai no extrato como "Depósito de boas-vindas KGM Bank", com aviso na tela. Quem entra na folha do @Pfpe.vu00 não recebe. Contas criadas enquanto o depósito esteve desligado já foram marcadas e não recebem depois. Não precisa mudar o `firestore.rules`.
 
+- Novidades: ao entrar, cada aparelho vê uma única vez, na tela inicial, uma janela com as 7 últimas atualizações; a mesma lista fica em Configurações > "Últimas atualizações". Para publicar novas, edite a lista `NOVIDADES` no `index.html` (a mais nova no topo, só as 7 mais recentes) e troque `NOVIDADES_ID` para o aviso aparecer de novo.

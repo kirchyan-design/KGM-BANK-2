@@ -710,6 +710,11 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <p class="msg" id="erroChave"></p>
     </div>
     <p class="msg versao" id="versaoInfo"></p>
+    <div class="card" id="cardNovidades">
+      <h2>Últimas atualizações</h2>
+      <p class="msg" style="margin-top:0">As 7 novidades mais recentes do KGM Bank.</p>
+      <ol class="nov-lista" id="novListaCfg"></ol>
+    </div>
   </section>
 
   <section id="tab-invest" hidden>
@@ -865,6 +870,13 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <p class="msg" style="margin:2px 0 6px">Seus recebimentos mais recentes.</p>
   <div id="notifLista"></div>
   <button class="sec full" onclick="fechaNotificacoes()">Fechar</button>
+</div></div>
+<div id="novidades" class="ov" hidden><div class="sheet" style="max-height:90vh;overflow:auto">
+  <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaNovidades()">✕</button>
+  <h2>Novidades do KGM Bank</h2>
+  <p class="msg" style="margin:4px 0 6px">As 7 últimas atualizações. Esta lista fica sempre disponível em Configurações.</p>
+  <ol class="nov-lista" id="novLista"></ol>
+  <button class="full" style="margin-top:14px" onclick="fechaNovidades()">Entendi</button>
 </div></div>
 <div id="avisoCom" class="ov" hidden><div class="sheet">
   <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaAvisoCom(false)">✕</button>
@@ -4535,6 +4547,41 @@ async function amPede(){
 }
 async function amAceita(id){ try{ await fs.collection('amigos').doc(id).update({status:'aceito'}); toast('Amizade aceita!'); }catch(e){ toast('Não foi possível aceitar.'); } }
 async function amRemove(id){ try{ await fs.collection('amigos').doc(id).delete(); }catch(e){} }
+</script>
+<style>
+.nov-lista{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.45}
+.nov-lista li{margin:9px 0}.nov-lista li b{display:block;font-size:15px}.nov-lista li span{color:var(--mut)}
+</style>
+<script>
+/* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
+   Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
+const NOVIDADES_ID='2026-12-05';
+const NOVIDADES=[
+  ['Mais temas de cor','Oceano, Esmeralda, Violeta, Rosa e Pôr do sol, além dos que já existiam. Escolha em Configurações > Aparência.'],
+  ['Site maior no computador','No navegador do computador, o site ganhou menu lateral fixo e usa a tela larga. O app continua igual.'],
+  ['Depósito de boas-vindas','Toda conta nova recebe R$ 800 milhões (dinheiro virtual) uma única vez, ao se cadastrar.'],
+  ['Notificações no app','Aviso de Pix recebido, nova postagem, novo produto na loja, novo presente e nova atualização (só no app instalado).'],
+  ['Rede KGM na tela inicial','O Início virou uma rede social: publique até 1000 letras, com foto se quiser, e veja as publicações dos outros usuários.'],
+  ['Presente do celular KGM','Uma caixa que abre ao toque revela o celular KGM Bank, com uma mensagem do banco.'],
+  ['Presente do celular sem repetir','O aviso do presente do celular não volta a aparecer ao atualizar a tela.']
+];
+function desenhaNovidades(){
+  const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
+  ['novLista','novListaCfg'].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=h; });
+}
+function novidadesVistas(){ try{ return localStorage.getItem('kgm_novidades_visto')===NOVIDADES_ID; }catch(e){ return true; } }
+function fechaNovidades(){ document.getElementById('novidades').hidden=true; try{ localStorage.setItem('kgm_novidades_visto',NOVIDADES_ID); }catch(e){} }
+// Mostra uma única vez, só com a pessoa logada, na aba Início e sem cobrir outra janela aberta.
+const novTimer=setInterval(function(){
+  try{
+    if(novidadesVistas()){ clearInterval(novTimer); return; }
+    if(typeof usuario==='undefined' || !usuario) return;
+    const tab=document.getElementById('tab-inicio'); if(!tab || tab.hidden) return;
+    if(!document.getElementById('login').hidden || document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden]), .st-view:not([hidden])')) return;
+    desenhaNovidades(); document.getElementById('novidades').hidden=false;
+  }catch(e){}
+},3000);
+desenhaNovidades();
 </script>
 <style>
 .drawer .di.so-site{display:none} /* item "Pix" do menu lateral: aparece só no site (computador); no app a aba Pix já está na barra de baixo */
