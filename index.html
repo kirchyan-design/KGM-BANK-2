@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ var t0=localStorage.getItem('kgm_tema_v2')||'natal'; if(t0==='vinho'||t0==='dourado'||t0==='natal'){ document.documentElement.setAttribute('data-tema',t0); } var mt=document.querySelector('meta[name="theme-color"]'); if(mt&&t0==='dourado') mt.setAttribute('content','#000000'); if(mt&&t0==='natal') mt.setAttribute('content','#0B2416'); }catch(e){}</script>
+<script>try{ var TC={vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2')||'natal'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
@@ -324,6 +324,23 @@ html[data-tema="dourado"] .ic.in{background:#2B240F}
 html[data-tema="dourado"] .in,html[data-tema="dourado"] .pos{color:#E3C45E}
 html[data-tema="dourado"] .hero.saldo-card{background:linear-gradient(120deg,#6B4C0E 0%,#8A6414 50%,#C9A227 170%)}
 .tema-op{flex-wrap:wrap}.tema-op button{flex:1 1 30%;min-width:0}
+
+/* ===== Mais temas de cor ===== */
+html[data-tema="oceano"]{--ink:#EAF4FB;--pix:#1F5F9E;--olive:#2E8BD6;--olive2:#8CC8F0;--bg:#07131F;--card:#0D2236;--mut:#9DBBD2;--line:#1D3F5E;--red:#FF9DA8;--gold2:#BFE3F8}
+html[data-tema="oceano"] .ic.in{background:#12344F}
+html[data-tema="oceano"] .in,html[data-tema="oceano"] .pos{color:#9BE3C8}
+html[data-tema="esmeralda"]{--ink:#EAF8F0;--pix:#17795A;--olive:#26B07F;--olive2:#86E0BC;--bg:#06150F;--card:#0C2419;--mut:#9CC7B3;--line:#1B4231;--red:#FFA0A0;--gold2:#C2F0DA}
+html[data-tema="esmeralda"] .ic.in{background:#12402E}
+html[data-tema="esmeralda"] .in,html[data-tema="esmeralda"] .pos{color:#A8F0C8}
+html[data-tema="violeta"]{--ink:#F3EDFB;--pix:#6D3BB3;--olive:#9B6BE0;--olive2:#C9AEF2;--bg:#120A1E;--card:#1D1030;--mut:#B8A3D6;--line:#3A2560;--red:#FF9DC0;--gold2:#E2D2FA}
+html[data-tema="violeta"] .ic.in{background:#2C1D4A}
+html[data-tema="violeta"] .in,html[data-tema="violeta"] .pos{color:#B7E8C0}
+html[data-tema="rosa"]{--ink:#FFF0F6;--pix:#C2185B;--olive:#EC5C94;--olive2:#F7A8C6;--bg:#1E0A14;--card:#2E1020;--mut:#D6A2B8;--line:#5A2340;--red:#FFB3C6;--gold2:#FBD0E0}
+html[data-tema="rosa"] .ic.in{background:#3A1A2A}
+html[data-tema="rosa"] .in,html[data-tema="rosa"] .pos{color:#B7E8C0}
+html[data-tema="laranja"]{--ink:#FFF3E6;--pix:#C2540A;--olive:#F08A24;--olive2:#F7BE7E;--bg:#1A0E05;--card:#2A1809;--mut:#D2AE86;--line:#523016;--red:#FF9F8A;--gold2:#FAD9AE}
+html[data-tema="laranja"] .ic.in{background:#3A2810}
+html[data-tema="laranja"] .in,html[data-tema="laranja"] .pos{color:#BFE8A8}
 
 /* ===== Tema natalino ===== */
 html[data-tema="natal"]{--ink:#FFF6E5;--pix:#B3202C;--olive:#2F8F54;--olive2:#8FD3A3;--bg:#0B2416;--card:#11331F;--mut:#A9CDB5;--line:#245238;--red:#FF9A9A;--gold2:#F6D77A}
@@ -656,6 +673,11 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <button class="sec" id="tema-normal" onclick="setTema('normal')">Normal</button>
         <button class="sec" id="tema-vinho" onclick="setTema('vinho')">Noturno vinho</button>
         <button class="sec" id="tema-dourado" onclick="setTema('dourado')">Preto e dourado</button>
+        <button class="sec" id="tema-oceano" onclick="setTema('oceano')">🔵 Oceano</button>
+        <button class="sec" id="tema-esmeralda" onclick="setTema('esmeralda')">🟢 Esmeralda</button>
+        <button class="sec" id="tema-violeta" onclick="setTema('violeta')">🟣 Violeta</button>
+        <button class="sec" id="tema-rosa" onclick="setTema('rosa')">🌸 Rosa</button>
+        <button class="sec" id="tema-laranja" onclick="setTema('laranja')">🟠 Pôr do sol</button>
       </div>
     </div>
     <div class="card"><h2>Notificações</h2>
@@ -1028,13 +1050,14 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 
 <script>
 const $ = id => document.getElementById(id);
+const TEMAS_COR={vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; // cor da barra do navegador de cada tema
 function setTema(t){
-  if(t!=='vinho' && t!=='dourado' && t!=='natal') t='normal';
+  if(!TEMAS_COR[t]) t='normal';
   if(t==='normal') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema',t);
   try{ localStorage.setItem('kgm_tema_v2', t); }catch(e){}
-  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='vinho'?'#1C0B11':t==='dourado'?'#000000':t==='natal'?'#0B2416':'#171717');
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', TEMAS_COR[t]||'#171717');
   if(window.ligaNeve) ligaNeve(t==='natal');
-  ['normal','vinho','dourado','natal'].forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
+  ['normal'].concat(Object.keys(TEMAS_COR)).forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
 }
 
 // ===== Neve caindo (só no tema natalino) =====
@@ -1060,7 +1083,7 @@ function setTema(t){
   addEventListener('resize',()=>{ if(raf) { medida(); } });
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(document.documentElement.getAttribute('data-tema')==='natal' && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
 })();
-function alternaTema(){ const a=document.documentElement.getAttribute('data-tema'); setTema(a==='vinho'?'dourado':a==='dourado'?'natal':a==='natal'?'normal':'vinho'); } // o botão do menu passa por todos os temas
+function alternaTema(){ const ordem=['normal','vinho','dourado','natal','oceano','esmeralda','violeta','rosa','laranja']; const a=document.documentElement.getAttribute('data-tema')||'normal'; setTema(ordem[(ordem.indexOf(a)+1)%ordem.length]); } // o botão do menu passa por todos os temas
 (function(){ let t='natal'; try{ t=localStorage.getItem('kgm_tema_v2')||'natal'; }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
