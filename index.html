@@ -2265,7 +2265,7 @@ function compCampos(c){
   R.push({h:'Transação'}, ['ID da transação', c.id]);
   return R;
 }
-const logoSrc = () => { const el=document.querySelector('header.top>img'); return el ? el.src : ''; };
+const logoSrc = () => { const el=document.querySelector('header.top .marca-top img')||document.querySelector('header.top img'); return el ? el.src : 'logo.png'; }; // o logo agora fica dentro de .marca-top; se não achar, usa o logo.png
 { const l=$('lLogo'), src=logoSrc(); if(l && src) l.src=src; } // logo da tela de login = mesmo logo do app (já embutido, aparece mesmo offline)
 function fechaComp(){ $('compMenu').hidden=true; }
 let compSel=null;
