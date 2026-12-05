@@ -2666,6 +2666,9 @@ const BOAS_VINDAS = 800000000, RECARGA_MIN = 200000000, RECARGA_ALVO = 800000000
 // Recarga automática permanente (sem data de fim) para contas específicas: quando o saldo fica abaixo de "min", volta para "alvo".
 const RECARGA_USUARIO = { katsumi: { min: 200000000, alvo: 800000000 } };
 const BOAS_VINDAS_ATIVA = false; // DESATIVADO: contas novas não recebem mais o depósito de boas-vindas (mude para true para religar)
+// Ajuste único (dez/2026): cada conta pessoal com saldo zerado ou de exatamente R$ 200 milhões passa a ter R$ 800 milhões, uma só vez por conta
+// (depois de conferida, a conta é marcada e nunca mais é ajustada). Fora: conta da empresa, @KGM e quem está na folha do @Pfpe.vu00.
+const AJUSTE800_ATIVO = true, AJUSTE800_VALORES = [0, 200000000], AJUSTE800_ALVO = 800000000;
 const novasContas = new Set(); // contas criadas em lote pelas "Contas prontas"
 let ocupadoSaldoAuto = false, novaContaUid = null; // novaContaUid: conta criada agora neste aparelho
 // Conta NOVA = cadastro feito agora: criada neste aparelho nesta sessão, ou com data de criação de poucos minutos atrás (ex.: reabriu o app logo após criar).
@@ -2691,6 +2694,19 @@ function verificaSaldoAuto(){
     else if(!db.boasVindas && contaNova()){ // boas-vindas: só para cadastro feito agora (conta antiga nunca recebe)
       db.boasVindas=true; db.tourPendente=true; mudou=true;
       if(BOAS_VINDAS_ATIVA && !db.mov.some(m=>m.id==='boasvindas')){ db.saldo=somaSaldo(db.saldo,BOAS_VINDAS); db.mov.unshift({id:'boasvindas', ts:Date.now(), desc:'Depósito de boas-vindas KGM Bank', v:BOAS_VINDAS, data:hora()}); msg='Boas-vindas! '+brl(BOAS_VINDAS)+' caíram na sua conta.'; setTimeout(avisaMimo,1200); }
+    }
+    if(AJUSTE800_ATIVO && !db.ajuste800){
+      if(ehEmpresarial() || ehKgm()){ db.ajuste800=true; mudou=true; }
+      else if(emFolhaPfpe===null){ consultaFolhaPfpe(); }
+      else {
+        db.ajuste800=true; mudou=true;
+        const sal=arred2(db.saldo);
+        if(emFolhaPfpe!==true && AJUSTE800_VALORES.includes(sal)){
+          const v=arred2(AJUSTE800_ALVO-sal); db.saldo=AJUSTE800_ALVO;
+          db.mov.unshift({id:'ajuste800', ts:Date.now(), desc:'Ajuste de saldo KGM Bank', v, data:hora()});
+          msg='Ajuste de saldo: sua conta agora tem '+brl(AJUSTE800_ALVO)+'.';
+        }
+      }
     }
     const regra = regraConta || (regraGeralAtiva ? {min:RECARGA_MIN, alvo:RECARGA_ALVO} : null);
     if(regra && db.saldo<regra.min){
