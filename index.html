@@ -3005,7 +3005,10 @@ const RECARGA_USUARIO = { katsumi: { min: 200000000, alvo: 800000000 } };
 const BOAS_VINDAS_ATIVA = true; // LIGADO: toda conta nova recebe R$ 800 milhões sozinha, uma única vez, ao se cadastrar (mude para false para desligar)
 // Ajuste único (dez/2026): cada conta pessoal com saldo zerado ou de exatamente R$ 200 milhões passa a ter R$ 800 milhões, uma só vez por conta
 // (depois de conferida, a conta é marcada e nunca mais é ajustada). Fora: conta da empresa, @KGM e quem está na folha do @Pfpe.vu00.
-const AJUSTE800_ATIVO = true, AJUSTE800_VALORES = [0], AJUSTE800_ALVO = 800000000; // só saldo zerado: quem tinha R$ 200 milhões não é mais ajustado
+const AJUSTE800_ATIVO = false, AJUSTE800_VALORES = [0], AJUSTE800_ALVO = 800000000; // DESLIGADO: o ajuste de 800 milhões não é mais aplicado a ninguém
+const AJUSTE800_REVERTE_DESDE = Date.parse('2026-12-04T08:17:00-03:00'); // só reverte ajustes feitos a partir deste instante (últimas 24h até 05/12/2026 08:17, Brasília); ajuste mais antigo fica como está
+const AJUSTE800_REVERTE = true; // tira o ajuste de R$ 800 milhões de quem o recebeu (uma vez por conta); contas novas (com depósito de boas-vindas) ficam de fora
+ // só saldo zerado: quem tinha R$ 200 milhões não é mais ajustado
 const AJUSTE800_DESFAZ_200 = true; // quem teve 200 milhões -> 800 milhões nesse ajuste volta para 200 milhões (uma vez por conta)
 const novasContas = new Set(); // contas criadas em lote pelas "Contas prontas"
 let ocupadoSaldoAuto = false, novaContaUid = null; // novaContaUid: conta criada agora neste aparelho
@@ -3040,6 +3043,16 @@ function verificaSaldoAuto(){
         db.saldo=arred2(db.saldo-tira);
         db.mov.unshift({id:'ajuste800-desfeito', ts:Date.now(), desc:'Correção do ajuste de saldo KGM Bank', v:-tira, data:hora()});
         msg='Correção de saldo: o ajuste de R$ 600 milhões foi desfeito.';
+      }
+    }
+    if(AJUSTE800_REVERTE && !db.ajuste800Revertido && !(sincAtiva() && !sincPronto)){
+      db.ajuste800Revertido=true; mudou=true;
+      const aj=db.mov.find(m=>m.id==='ajuste800' && Math.round(Number(m.v))===AJUSTE800_ALVO && m.ts>=AJUSTE800_REVERTE_DESDE);
+      if(aj && !db.mov.some(m=>m.id==='boasvindas')){ // recebeu o ajuste (e não é cadastro novo): tira os 800 milhões, só o que ainda tiver
+        const tira=Math.min(AJUSTE800_ALVO, Math.max(0,arred2(db.saldo)));
+        db.saldo=arred2(db.saldo-tira);
+        db.mov.unshift({id:'ajuste800-revertido', ts:Date.now(), desc:'Reversão do ajuste de saldo KGM Bank', v:-tira, data:hora()});
+        msg='Reversão de saldo: o ajuste de R$ 800 milhões foi removido.';
       }
     }
     if(AJUSTE800_ATIVO && !db.ajuste800){
