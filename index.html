@@ -3918,12 +3918,17 @@ setInterval(()=>{ mostraPresKgm(); desenhaEnvioPres(); }, 2500);
 // ---- Presente do celular KGM (caixa que abre ao toque): aparece uma única vez para cada usuário, ao abrir o app (flag db.celularKgm, sincronizada) ----
 const CEL_IMGS = { celular:{png:'presente-celular-kgm.png', arq:'celular-kgm-bank.png', tit:'Celular KGM Bank'}, caixa:{png:'presente-caixa-kgm.png', arq:'caixa-celular-kgm-bank.png', tit:'Caixa do celular KGM Bank'}, duplo:{png:'presente-celular-duplo.png', arq:'caixa-e-celular-kgm-bank.png', tit:'Caixa e celular KGM Bank'} };
 let celAbrindo=false;
+const celVistoChave = () => 'kgm_cel_visto_'+(usuario?usuario.uid:'');
+function celVisto(){ try{ return localStorage.getItem(celVistoChave())==='1'; }catch(e){ return false; } }
 function avisaCelular(){
-  if(typeof usuario==='undefined' || !usuario || db.celularKgm || !$('login').hidden) return;
+  if(typeof usuario==='undefined' || !usuario || !$('login').hidden) return;
+  // o "já vi" também fica guardado à parte no aparelho: se os dados da nuvem chegarem sem a marca, o aviso não volta
+  if(celVisto()){ if(!db.celularKgm){ db.celularKgm=true; salvar(); desenhaMimo(); } return; }
+  if(db.celularKgm){ try{ localStorage.setItem(celVistoChave(),'1'); }catch(e){} return; }
   if(sincAtiva() && !sincPronto) return; // espera carregar os dados da conta
   if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
   if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
-  db.celularKgm=true; salvar(); desenhaMimo(); // marca antes de mostrar: aparece uma vez só
+  db.celularKgm=true; try{ localStorage.setItem(celVistoChave(),'1'); }catch(e){} salvar(); desenhaMimo(); // marca antes de mostrar: aparece uma vez só
   aba('inicio'); window.scrollTo(0,0);
   celAbrindo=false; $('celStage').classList.remove('aberta','tremendo'); $('celBtns').hidden=true; $('celMsg').hidden=true; $('celDica').hidden=false; $('celDica').textContent='Toque na caixa para abrir ✨'; $('celTit').textContent='Você ganhou um presente!';
   $('celAviso').hidden=false;
