@@ -114,6 +114,11 @@ service cloud.firestore {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Pedido de teste de notificação: cada conta cria o próprio; a função do servidor envia e lê com credencial de administrador.
+    match /testesPush/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid;
+    }
+
     // Saldos em tempo real: cada conta grava só o próprio saldo; só a conta @KGM consegue ler todos.
     function ehContaKgm(){
       return request.auth != null
