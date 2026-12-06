@@ -44,7 +44,8 @@ jobs:
 
   notificar:
     needs: deploy
-    if: contains(github.event.head_commit.message, '[notificar]')
+    # avisa a cada publicação; para não avisar, escreva [sem aviso] na mensagem do commit (o commit automático do APK também não avisa)
+    if: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[sem aviso]') && !contains(github.event.head_commit.message, 'APK atualizado') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +57,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          TEXTO=$(echo "$MSG" | head -n1 | sed 's/\[notificar\]//g' | sed 's/^ *//;s/ *$//')
+          # com "[notificar] texto" o aviso usa o seu texto; sem isso, usa o texto padrão
+          if echo "$MSG" | head -n1 | grep -q '\[notificar\]'; then TEXTO=$(echo "$MSG" | head -n1 | sed 's/\[notificar\]//g' | sed 's/^ *//;s/ *$//'); else TEXTO=""; fi
           cd scripts && npm init -y >/dev/null && npm install firebase-admin@12 >/dev/null
           TEXTO="$TEXTO" node notifica-atualizacao.mjs
