@@ -2204,7 +2204,7 @@ const ehEmpresarial = () => !!(typeof usuario!=='undefined' && usuario && CONTAS
 // Página de funcionários e folha: conta empresarial (@Pfpe.vu00) e também o @KGM (o @KGM mantém o cartão de crédito normal)
 const ehFolha = () => ehEmpresarial() || ehKgm() || ehFolhaEmp();
 // Empresas com folha própria: o salário sai do SALDO DA EMPRESA (aba Empresa) e vai por Pix para a conta pessoal do funcionário. Para liberar outra empresa, inclua o @ dela (minúsculas, sem @).
-const EMPRESAS_FOLHA = ['imperialairways'];
+const EMPRESAS_FOLHA = ['imperialairways','dynastykzh'];
 const ehFolhaEmp = () => !!(typeof db!=='undefined' && db && db.empresa && db.empresa.nome && EMPRESAS_FOLHA.includes(String(db.empresa.nome).trim().replace(/^@+/,'').toLowerCase()));
 const FD = () => ehFolhaEmp() ? empConta() : db;          // onde ficam func/folha: conta da empresa ou conta pessoal
 const saldoFolha = () => FD().saldo;
@@ -2292,6 +2292,20 @@ const diaFolha2 = () => ehEmpresarial() ? 20 : 15;
 const diasFolha = fr => fr==='5e15' ? [5,diaFolha2()] : [5];
 // Automatizar pagamentos: cada funcionário tem it.auto={on, dias:[...]} (dias do mês de 1 a 28). Ligado = paga sozinho todo mês nesses dias; desligado = só manual ou programado.
 const diasItem = it => it.auto ? (it.auto.on ? (it.auto.dias||[]).slice().sort((a,b)=>a-b) : []) : diasFolha(it.freq);
+
+// Folha da @dynastykzh: os 10 funcionários já entram na folha com R$ 20.000,00 por mês, pagos todo dia 10 (a empresa pode mudar os dias, de 1 a 31, em "Automatizar pagamentos"). Roda uma única vez por empresa.
+const FOLHA_DYNASTY = ['Ayla_Mancini1','AyumiKazuhiko','EmanuellyHa','jiangluo','Victor_yoku.nakamura','antonellacastellan','Zahraw','Nina.Winchester','Red.Carvalho09','Mayah_Barnett'];
+function migraFolhaDynasty(){
+  if(!ehFolhaEmp() || String(db.empresa.nome).trim().replace(/^@+/,'').toLowerCase()!=='dynastykzh') return;
+  const c=empConta(); if(c.folhaDynasty) return;
+  c.func=c.func||[]; c.folha=c.folha||[];
+  FOLHA_DYNASTY.forEach(u=>{
+    const k=u.toLowerCase();
+    if(!c.func.some(f=>f.user.toLowerCase()===k)) c.func.push({user:u, cargo:'', nome:'', depto:'', adm:''});
+    if(!c.folha.some(x=>x.user.toLowerCase()===k)) c.folha.push({user:u, sal:20000, freq:'5', desde:Date.now(), pagos:[], aj:[], prog:[], auto:{on:true, dias:[10]}});
+  });
+  c.folhaDynasty=true; salvar();
+}
 function migraAutoFolha(){ // funcionários antigos: o pagamento automático que já existia (dia 5, ou 5 e 20) vira a automação ligada, sem mudar nada
   let mudou=false; (FD().folha||[]).forEach(it=>{ if(!it.auto){ it.auto={on:true, dias:diasFolha(it.freq)}; mudou=true; } }); if(mudou) salvar();
 }
@@ -2477,7 +2491,7 @@ function desenhaFolha(){
   const ds=$('diSaldos'); if(ds) ds.hidden=!ehKgm();
   const emp=ehFolha(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
   if(!emp || !$('fnLista')) return;
-  migraFolhaDia20(); migraAutoFolha();
+  migraFolhaDynasty(); migraFolhaDia20(); migraAutoFolha();
   desenhaDiasNovo();
   const of_=$('flFreq'); if(of_){ of_.options[1].textContent='Dia 5 e dia '+diaFolha2()+' (metade em cada)'; if(ehEmpresarial() && !of_.dataset.ini){ of_.value='5e15'; of_.dataset.ini='1'; } }
   const fs_=FD().func||[], fl=FD().folha||[];
@@ -2520,8 +2534,9 @@ async function pagaProgFolha(it,p){ // pagamento programado: salário + bônus �
   return r;
 }
 async function processaFolha(){
-  if(procFolha || !ehFolha() || !fs || !usuario || !(FD().folha||[]).length) return;
-  migraFolhaDia20(); migraAutoFolha();
+  if(procFolha || !ehFolha() || !fs || !usuario) return;
+  migraFolhaDynasty(); if(!(FD().folha||[]).length) return;
+  migraFolhaDynasty(); migraFolhaDia20(); migraAutoFolha();
   procFolha=true; let pagou=false;
   try{
     for(const it of FD().folha.slice()){
