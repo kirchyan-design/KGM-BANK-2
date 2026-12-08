@@ -1372,7 +1372,7 @@ function desenha(){
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
   atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa(); desenhaFolha();
-  const sl=$('saldo'); sl.textContent = saldoOculto ? '•••••••••' : brl(db.saldo);
+  const sl=$('saldo'); sl.textContent = saldoOculto ? '•••••••••' : (ehIlimitado() ? 'ILIMITADO' : brl(db.saldo));
   $('olho').innerHTML = saldoOculto ? ICONE_OLHO_FECHADO : ICONE_OLHO;
   $('olaSub').textContent = 'Seja bem-vindo(a)' + ((typeof usuario!=='undefined' && usuario && usuario.displayName) ? ', @'+usuario.displayName : '');
   let fz=40; sl.style.fontSize=fz+'px';
@@ -4093,7 +4093,7 @@ function lojaPagAtualiza(){
   const p=lojaPagProd; if(!p) return;
   const cred=$('lojaPagForma').value==='credito'; $('lojaPagCred').hidden=!cred;
   const n=parseInt($('lojaPagN').value)||1, info=$('lojaPagInfo');
-  if(!cred){ info.textContent='Saldo atual: '+brl(db.saldo)+(p.preco>db.saldo?' · insuficiente':''); return; }
+  if(!cred){ info.textContent='Saldo atual: '+(ehIlimitado()?'ILIMITADO':brl(db.saldo))+(p.preco>db.saldo?' · insuficiente':''); return; }
   if(!db.credito){ info.textContent='Você ainda não tem cartão de crédito. Crie em Cartões.'; return; }
   if(db.credito.bloq){ info.textContent='Cartão bloqueado. Desbloqueie em Cartões para comprar.'; return; }
   const disp=Math.max(0,arred2(limiteCredito()-usadoCredito()));
