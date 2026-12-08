@@ -175,6 +175,17 @@ service cloud.firestore {
         && request.resource.data.amostra.size() <= 100000;
       allow delete: if ehContaKgm();
     }
+    // Pessoas online: cada conta grava só o próprio sinal de presença (a cada 30 s) e o apaga ao sair; só o @KGM lê todos.
+    match /presenca/{uid} {
+      allow read: if ehContaKgm();
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.user is string
+        && request.resource.data.user.size() <= 40
+        && request.resource.data.ts is number;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
     match /saldos/{uid} {
       allow read: if ehContaKgm();
       allow create, update: if request.auth != null
