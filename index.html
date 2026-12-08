@@ -2405,6 +2405,7 @@ async function realizarPagFolha(i){ // UM clique: paga o salário do mês + bôn
   if(!(v>0)) return toast('Os descontos zeram o valor a pagar. Ajuste os descontos.');
   if(saldoFolha()<v) return toast('Saldo insuficiente. Faltam '+brl(arred2(v-saldoFolha()))+'.');
   if((it.pagos||[]).some(k=>k.indexOf(pre)===0) && !confirm('@'+it.user+' já tem pagamento da folha neste mês. Pagar de novo mesmo assim?')) return;
+  if(diasItem(it).length>1 && !confirm('@'+it.user+' está configurado para receber em partes (dias '+diasItem(it).join(' e ')+'). "Realizar pagamento" envia o salário INTEIRO ('+brl(v)+') agora de uma só vez e marca o mês como pago. Continuar?')) return;
   pagandoFolha[it.user]=1; let r;
   try{ r=await enviaFolhaPix(it,v,'Folha de pagamento · '+String(m+1).padStart(2,'0')+'/'+y); }
   catch(err){ r={erro:(err&&err.code==='permission-denied')?'sem permissão no Firestore':'sem conexão'}; }
@@ -2477,6 +2478,7 @@ function programaFolha(){
   it.prog=it.prog||[]; it.pagos=it.pagos||[];
   if(it.prog.some(p=>p.t===t)) return e.textContent='Já existe um pagamento programado para essa data.';
   if(diasItem(it).some(dd=>it.pagos.includes(chaveFolha(y,m,dd))) && !confirm('Esse mês já tem pagamento da folha de @'+it.user+'. Programar mesmo assim?')) return;
+  if(diasItem(it).length>1 && !confirm('@'+it.user+' está configurado para receber em partes (dias '+diasItem(it).join(' e ')+'). O pagamento programado envia o salário INTEIRO de uma só vez e marca o mês como pago. Continuar?')) return;
   const keys=marcaMesFolha(it,y,m);
   it.prog.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), t, keys}); it.prog.sort((a,b)=>a.t-b.t);
   $('flPgData').value=''; salvar(); desenha(); toast('Pagamento de @'+it.user+' programado para '+new Date(t).toLocaleDateString('pt-BR')+'.'); processaFolha();
