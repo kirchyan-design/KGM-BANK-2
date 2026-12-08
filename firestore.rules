@@ -194,6 +194,31 @@ service cloud.firestore {
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 100
         && request.resource.data.ts is number;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+
+      // Quem visualizou: cada pessoa grava só a própria visualização (não vale no próprio story); só o dono do story vê a lista.
+      match /views/{vid} {
+        allow read: if request.auth != null && (vid == request.auth.uid
+          || get(/databases/$(database)/documents/stories/$(id)).data.uid == request.auth.uid);
+        allow create, update: if request.auth != null && vid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+          && request.resource.data.ts is number
+          && get(/databases/$(database)/documents/stories/$(id)).data.uid != request.auth.uid;
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/stories/$(id)).data.uid == request.auth.uid;
+      }
+      // Quem curtiu: cada pessoa cria e desfaz só a própria curtida; só o dono do story vê a lista.
+      match /likes/{vid} {
+        allow read: if request.auth != null && (vid == request.auth.uid
+          || get(/databases/$(database)/documents/stories/$(id)).data.uid == request.auth.uid);
+        allow create: if request.auth != null && vid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+          && request.resource.data.ts is number
+          && get(/databases/$(database)/documents/stories/$(id)).data.uid != request.auth.uid;
+        allow delete: if request.auth != null && (vid == request.auth.uid
+          || get(/databases/$(database)/documents/stories/$(id)).data.uid == request.auth.uid);
+      }
     }
     match /amigos/{id} {
       allow read: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
