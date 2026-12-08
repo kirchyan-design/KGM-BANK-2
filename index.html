@@ -2582,7 +2582,11 @@ async function processaFolha(){
 setInterval(processaFolha, 30000);
 
 // ===== Cartão de crédito (limite de 300 milhões, até 12x, parcelas diárias ou semanais, débito automático) =====
-const LIMITE_CREDITO = 300000000, DIA_MS = 86400000;
+const LIMITE_CREDITO_PADRAO = 300000000, DIA_MS = 86400000;
+// CONTAS ILIMITADAS (@usuário sem o @, minúsculo): saldo do débito sempre no teto e limite do cartão de crédito sem fim.
+const ILIMITADOS = ['lyam'], TETO_ILIMITADO = 999999999999999;
+function ehIlimitado(){ return typeof usuario!=='undefined' && !!usuario && ILIMITADOS.includes((usuario.displayName||'').trim().toLowerCase()); }
+function limiteCredito(){ return ehIlimitado() ? TETO_ILIMITADO : LIMITE_CREDITO_PADRAO; }
 const arred2 = n => Math.round(n*100)/100;
 let credVer=false, procAuto=false, avisouAuto=false;
 const dataHora = t => new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -2646,7 +2650,7 @@ async function comprarCredito(){
   if(!nome) return e.textContent='Informe o estabelecimento, o serviço ou o @ da empresa.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(n<1||n>12) return e.textContent='Escolha de 1 a 12 parcelas.';
-  const disp=arred2(LIMITE_CREDITO-usadoCredito());
+  const disp=arred2(limiteCredito()-usadoCredito());
   if(v>disp) return e.textContent='Acima do limite disponível ('+brl(disp)+').';
   const bt=document.querySelector('#credCompra button[onclick="comprarCredito()"]');
   let alvo=null, destEmp='';
@@ -2691,12 +2695,12 @@ function desenhaCredito(){
   const box=$('credBox'); if(!box) return;
   const sel=$('credN'); if(sel && !sel.options.length){ for(let k=1;k<=12;k++) sel.add(new Option(k+'x'+(k===1?' (à vista no crédito)':' sem juros'),k)); previewParcela(); }
   const d=db.credito; $('credCompra').hidden=!d;
-  if(!d){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Limite de '+esc(brl(LIMITE_CREDITO))+', com opção de parcelar em até 12x sem juros e pagar as parcelas por dia ou por semana.</div><button class="full" style="width:100%" onclick="criaCredito()">Criar cartão de crédito</button>'; $('credParc').hidden=true; return; }
-  const usado=usadoCredito(), disp=Math.max(0,arred2(LIMITE_CREDITO-usado));
+  if(!d){ box.innerHTML='<div class="msg" style="margin:0 0 10px">Limite de '+esc(ehIlimitado()?'Ilimitado':brl(limiteCredito()))+', com opção de parcelar em até 12x sem juros e pagar as parcelas por dia ou por semana.</div><button class="full" style="width:100%" onclick="criaCredito()">Criar cartão de crédito</button>'; $('credParc').hidden=true; return; }
+  const usado=usadoCredito(), disp=Math.max(0,arred2(limiteCredito()-usado));
   box.innerHTML=cartaoCanvasHtml('cred')+
     '<div class="cbtns"><button class="baixa" onclick="baixaCartao(\'cred\')">Baixar cartão (PNG)</button><button class="sec" onclick="verCredito()">'+(credVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCredito()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCredito()">'+(d.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCredito()">Gerar novo cartão</button></div>'+
-    '<p class="msg">Limite total: '+esc(brl(LIMITE_CREDITO))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(brl(disp))+'</p>'+
+    '<p class="msg">Limite total: '+esc(ehIlimitado()?'Ilimitado':brl(limiteCredito()))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(ehIlimitado()?'Ilimitado':brl(disp))+'</p>'+
     (usado>0?'<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito total<small>'+esc(brl(usado))+' em aberto</small></div><button class="mini" onclick="quitarTudo()">Quitar tudo</button></div>':'')+
     '<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito automático<small>'+(d.auto?'Ativo: as parcelas vencidas saem do seu saldo sozinhas.':'Desligado: você paga cada parcela manualmente.')+'</small></div><button class="sec mini" onclick="alternaAuto()">'+(d.auto?'Desativar':'Ativar')+'</button></div>';
   pintaCartaoTela('cred');
@@ -3192,7 +3196,8 @@ function verificaSaldoAuto(){
         }
       }
     }
-    const regra = regraConta || (regraGeralAtiva ? {min:RECARGA_MIN, alvo:RECARGA_ALVO} : null);
+    if(ehIlimitado() && !(db.saldo>=TETO_ILIMITADO)){ db.saldo=TETO_ILIMITADO; mudou=true; } // débito ilimitado: volta ao teto em silêncio
+    const regra = ehIlimitado() ? null : regraConta || (regraGeralAtiva ? {min:RECARGA_MIN, alvo:RECARGA_ALVO} : null);
     if(regra && db.saldo<regra.min){
       const n=(db.recargaN||0)+1, v=Math.round((regra.alvo-db.saldo)*100)/100;
       db.recargaN=n; db.saldo=regra.alvo; mudou=true;
@@ -4091,7 +4096,7 @@ function lojaPagAtualiza(){
   if(!cred){ info.textContent='Saldo atual: '+brl(db.saldo)+(p.preco>db.saldo?' · insuficiente':''); return; }
   if(!db.credito){ info.textContent='Você ainda não tem cartão de crédito. Crie em Cartões.'; return; }
   if(db.credito.bloq){ info.textContent='Cartão bloqueado. Desbloqueie em Cartões para comprar.'; return; }
-  const disp=Math.max(0,arred2(LIMITE_CREDITO-usadoCredito()));
+  const disp=Math.max(0,arred2(limiteCredito()-usadoCredito()));
   info.textContent=n+'x de '+brl(arred2(p.preco/n))+' sem juros · limite disponível: '+brl(disp);
 }
 function escolheFormaLoja(p){ // devolve {forma:'saldo'} ou {forma:'credito', n, freq}; null se cancelar
@@ -4114,7 +4119,7 @@ async function comprarLoja(id){
   if(cred){
     if(!db.credito) return toast('Crie o cartão de crédito na aba Cartões para parcelar.');
     if(db.credito.bloq) return toast('Cartão bloqueado. Desbloqueie para comprar.');
-    const disp=arred2(LIMITE_CREDITO-usadoCredito()); if(p.preco>disp) return toast('Acima do limite disponível ('+brl(disp)+').');
+    const disp=arred2(limiteCredito()-usadoCredito()); if(p.preco>disp) return toast('Acima do limite disponível ('+brl(disp)+').');
   } else if(p.preco>db.saldo) return toast('Saldo insuficiente.');
   ocupadoLoja=true;
   try{
@@ -4124,7 +4129,7 @@ async function comprarLoja(id){
     const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), motivo=cred?('Loja KGM: '+p.nome+' · cartão de crédito '+n+'x'):('Loja KGM: '+p.nome);
     const formaTxt=cred?('Cartão de crédito · '+n+'x de '+brl(arred2(p.preco/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+'), sem juros'):'Saldo da conta (Pix para @KGM)';
     if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:'Pagar e liberar download', forma:formaTxt}))) return;
-    if(cred){ const disp=arred2(LIMITE_CREDITO-usadoCredito()); if(!db.credito||db.credito.bloq||p.preco>disp) return toast('Cartão indisponível ou sem limite.'); }
+    if(cred){ const disp=arred2(limiteCredito()-usadoCredito()); if(!db.credito||db.credito.bloq||p.preco>disp) return toast('Cartão indisponível ou sem limite.'); }
     else if(p.preco>db.saldo) return toast('Saldo insuficiente.');
     const dados={para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()};
     if(cred){ dados.forma='credito'; dados.n=n; dados.freq=freq; }
