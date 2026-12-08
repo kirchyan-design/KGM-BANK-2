@@ -168,6 +168,9 @@ nav button.on{box-shadow:none;color:var(--olive2)}
 .top .avatar svg{width:30px;height:30px}
 .row{flex-wrap:wrap}
 .row b.longo{flex-basis:100%;text-align:right;font-size:14px}
+#listaEmpKgm .row{align-items:center}
+#listaEmpKgm .emp-acoes{flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:0}
+#listaEmpKgm .emp-acoes button{margin:0;width:auto}
 
 /* ===== Modo noturno (vinho) ===== */
 html[data-tema="vinho"]{--ink:#F8EDF0;--pix:#8B2D47;--olive:#C4667F;--olive2:#E6A7B8;--bg:#1C0B11;--card:#2B1119;--mut:#C9A0AC;--line:#4F2535;--red:#FF9DB0;--gold2:#F2CDD6}
@@ -1926,7 +1929,7 @@ function desenhaEmpKgm(){
   const card=$('cardEmpKgm'); if(!card) return; card.hidden=!ehKgm(); if(card.hidden) return;
   const q=($('buscaEmpKgm').value||'').trim().toLowerCase(), qd=alfaNum(q).toLowerCase();
   const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.toLowerCase().includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
-  $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email,e.uid&&empLibMapa[e.uid]?'Saldo desbloqueado':''].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span>${e.uid?`<button class="sec mini" onclick="alternaEmpLib(${i})">${empLibMapa[e.uid]?'Bloquear saldo':'Desbloquear saldo'}</button> `:''}<button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
+  $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email,e.uid&&empLibMapa[e.uid]?'Saldo desbloqueado':''].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span class="emp-acoes">${e.uid?`<button class="sec mini" onclick="alternaEmpLib(${i})">${empLibMapa[e.uid]?'Bloquear saldo':'Desbloquear saldo'}</button>`:''}<button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
 }
 function usarEmpKgm(i){ const e=empKgm[i]; if(!e) return; fechaMenuLat(); aba('pix'); $('dest').value=e.arroba; window.scrollTo(0,0); $('val').focus(); }
 const ehKgm = () => !!(usuario && (usuario.displayName||'').trim().toLowerCase()===KGM_USUARIO);
