@@ -125,6 +125,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/chaves/$('@kgm'))
         && get(/databases/$(database)/documents/chaves/$('@kgm')).data.uid == request.auth.uid;
     }
+    // Desbloqueio do saldo de empresas: só o @KGM grava; cada empresa lê o próprio documento (id = uid da empresa).
+    match /empresasLiberadas/{uid} {
+      allow read: if request.auth != null && (uid == request.auth.uid || ehContaKgm());
+      allow create, update, delete: if ehContaKgm();
+    }
     // Folha do @Pfpe.vu00: só a conta @Pfpe.vu00 registra quem está na folha; qualquer conta logada consulta o próprio registro.
     match /folhaMembros/{user} {
       allow read: if request.auth != null;

@@ -1874,6 +1874,30 @@ let unsubKgm = null, unsubEmpKgm = null, unsubEmpPerf = [], empKgm = [];
 // Empresas adicionadas à mão na lista do @KGM (entram além das que se cadastram sozinhas; se a empresa se cadastrar, vale o cadastro real)
 const EMP_KGM_FIXAS = ['@Pfpe.vu00'];
 function comEmpFixas(l){ const tem=new Set(l.map(e=>e.arroba.toLowerCase())); EMP_KGM_FIXAS.forEach(a=>{ if(!tem.has(a.toLowerCase())) l.push({uid:'',arroba:a,cnpj:'',email:''}); }); return l.sort((a,b)=>a.arroba.localeCompare(b.arroba,'pt-BR')); }
+// Desbloqueio do saldo de empresas pelo @KGM: coleção 'empresasLiberadas/<uid da empresa>' ({liberada:true|false}). Só o @KGM grava; a empresa lê o próprio documento.
+let empLibNuvem=false, unsubEmpLibMeu=null, unsubEmpLibTodas=null, empLibMapa={};
+function cancelaEmpLib(){ if(unsubEmpLibMeu){ unsubEmpLibMeu(); unsubEmpLibMeu=null; } if(unsubEmpLibTodas){ unsubEmpLibTodas(); unsubEmpLibTodas=null; } empLibNuvem=false; empLibMapa={}; }
+function iniciaEmpLib(){
+  cancelaEmpLib(); if(!fs||!usuario) return;
+  const meuUid=usuario.uid;
+  unsubEmpLibMeu=fs.collection('empresasLiberadas').doc(meuUid).onSnapshot(d=>{
+    if(!usuario||usuario.uid!==meuUid) return;
+    const v=!!(d.exists && d.data().liberada===true);
+    if(v!==empLibNuvem){ empLibNuvem=v; try{ desenhaEmpPainel(); }catch(e){} }
+  },()=>{});
+  if(ehKgm()) unsubEmpLibTodas=fs.collection('empresasLiberadas').onSnapshot(snap=>{
+    if(!usuario||usuario.uid!==meuUid||!ehKgm()) return;
+    empLibMapa={}; snap.forEach(d=>{ empLibMapa[d.id]=d.data().liberada===true; }); desenhaEmpKgm();
+  },()=>{});
+}
+function alternaEmpLib(i){
+  const e=empKgm[i]; if(!e||!e.uid||!ehKgm()||!fs) return;
+  const novo=!empLibMapa[e.uid];
+  if(!confirm((novo?'Desbloquear':'Bloquear')+' o saldo da empresa '+e.arroba+'?')) return;
+  fs.collection('empresasLiberadas').doc(e.uid).set({liberada:novo, arroba:e.arroba, em:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(()=>toast(novo?'Saldo de '+e.arroba+' desbloqueado.':'Saldo de '+e.arroba+' bloqueado.'))
+    .catch(()=>toast('Não foi possível alterar agora. Publique o firestore.rules novo no Firebase.'));
+}
 function cancelaEmpKgm(){ if(unsubEmpKgm){ unsubEmpKgm(); unsubEmpKgm=null; } unsubEmpPerf.forEach(f=>f()); unsubEmpPerf=[]; empKgm=[]; }
 // Lista de empresas (só @KGM): vem do diretório de chaves (conta 'empresa'), agrupada por empresa. Não é gravada na conta:
 // está sempre em dia, então empresas novas aparecem sozinhas e as que já existiam aparecem logo na primeira abertura.
@@ -1902,12 +1926,12 @@ function desenhaEmpKgm(){
   const card=$('cardEmpKgm'); if(!card) return; card.hidden=!ehKgm(); if(card.hidden) return;
   const q=($('buscaEmpKgm').value||'').trim().toLowerCase(), qd=alfaNum(q).toLowerCase();
   const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.toLowerCase().includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
-  $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span><button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
+  $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email,e.uid&&empLibMapa[e.uid]?'Saldo desbloqueado':''].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span>${e.uid?`<button class="sec mini" onclick="alternaEmpLib(${i})">${empLibMapa[e.uid]?'Bloquear saldo':'Desbloquear saldo'}</button> `:''}<button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
 }
 function usarEmpKgm(i){ const e=empKgm[i]; if(!e) return; fechaMenuLat(); aba('pix'); $('dest').value=e.arroba; window.scrollTo(0,0); $('val').focus(); }
 const ehKgm = () => !!(usuario && (usuario.displayName||'').trim().toLowerCase()===KGM_USUARIO);
 function iniciaContatosKgm(){
-  iniciaEmpKgm();
+  iniciaEmpKgm(); iniciaEmpLib();
   const dd=$('dest'); if(dd) dd.placeholder = ehKgm() ? '@usuário, e-mail, CNPJ ou chave aleatória' : '@usuário, e-mail ou chave aleatória';
   if(unsubKgm){ unsubKgm(); unsubKgm=null; }
   if(!fs||!usuario||!ehKgm()) return;
@@ -3478,7 +3502,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); paraComentarios(); paraFeed(true); cancelaSync(false); usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); cancelaEmpLib(); paraComentarios(); paraFeed(true); cancelaSync(false); usuario=null; emFolhaPfpe=null;
   const o=outraConta();
   if(o>=0){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -3533,7 +3557,7 @@ function empMatch(x){
   if(x.nome && x.nome.toLowerCase()!==nome) return false;
   return true;
 }
-function empLiberada(){ return EMPRESAS_LIBERADAS.some(empMatch); }
+function empLiberada(){ return empLibNuvem || EMPRESAS_LIBERADAS.some(empMatch); }
 function aplicaCreditoEmpresa(){
   if(!(db.empresa&&db.empresa.nome)) return;
   const c=empConta(); c.creditos=c.creditos||[]; let mudou=false;
