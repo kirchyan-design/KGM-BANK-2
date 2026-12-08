@@ -427,7 +427,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 .post-nova{display:flex;gap:8px;margin-top:8px}
 .post-nova input{flex:1;min-width:0}
 .post-nova button{width:auto;padding:10px 16px}
-.lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:12px}
+.lightbox{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:12px}
 .lightbox img{max-width:100%;max-height:100%;border-radius:8px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -1557,6 +1557,7 @@ function desenhaPostAutor(){
   const n=usuario.displayName||'', av=$('postAv');
   av.innerHTML = db.foto ? '<img alt="" src="'+db.foto+'">' : '<span>'+esc((n.trim()[0]||'?').toUpperCase())+'</span>';
   $('postQuem').textContent = n ? '@'+n : 'Você';
+  av.dataset.perfil=usuario.uid; av.dataset.nome=n; $('postQuem').dataset.perfil=usuario.uid; $('postQuem').dataset.nome=n;
 }
 function tempoFeed(ts){
   const s=Math.max(0,(Date.now()-(ts||Date.now()))/1000);
@@ -1606,6 +1607,8 @@ function criaPostEl(p){
 function atualizaPostEl(el,p){
   const nome=p.nome?'@'+p.nome:'Usuário', av=el.querySelector('.avatar');
   if(av.dataset.av!==p.uid) pintaAvatar(av,p.uid,p.nome);
+  av.dataset.perfil=p.uid; av.dataset.nome=p.nome||'';
+  const bq=el.querySelector('.post-quem b'); bq.dataset.perfil=p.uid; bq.dataset.nome=p.nome||'';
   el.querySelector('.post-quem b').textContent=nome;
   el.querySelector('.post-quem small').textContent=tempoFeed(p.ts);
   el.querySelector('.post-txt').textContent=p.texto||'';
@@ -1661,7 +1664,7 @@ function desenhaComsFeed(id,l){
     const it=document.createElement('div'); it.className='pc-item';
     const av=document.createElement('span'); av.className='avatar'; pintaAvatar(av,c.uid,c.nome); carregaPerfilFeed(c.uid);
     const corpo=document.createElement('div'); corpo.className='pc-corpo';
-    const b=document.createElement('b'); b.textContent=c.nome?'@'+c.nome:'Usuário';
+    av.dataset.perfil=c.uid; const b=document.createElement('b'); b.textContent=c.nome?'@'+c.nome:'Usuário'; b.dataset.perfil=c.uid; b.dataset.nome=c.nome||'';
     const sm=document.createElement('small'); sm.textContent=tempoFeed(c.ts);
     const tx=document.createElement('p'); tx.textContent=c.texto||'';
     corpo.appendChild(b); corpo.appendChild(sm);
@@ -4531,6 +4534,18 @@ if(!configurado){
 .st-pn h4{margin:12px 0 6px;font-size:15px}.st-pn .st-pn-top{display:flex;justify-content:space-between;align-items:center}.st-pn .st-pn-top button{background:none;border:0;font-size:20px;color:inherit;cursor:pointer}
 .st-pn .st-q{display:flex;align-items:center;gap:10px;padding:6px 0}.st-pn .st-q .st-c{width:36px;height:36px;margin:0;font-size:15px;flex:0 0 36px}.st-pn .st-q small{margin-left:auto;color:var(--mut,#777);font-size:11px;text-align:right}
 .st-view.pausa .st-prog i.on b{animation-play-state:paused}
+
+[data-perfil]{cursor:pointer}
+.pf-view{position:fixed;inset:0;z-index:10000;background:var(--bg);overflow-y:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.pf-box{max-width:480px;margin:0 auto;padding:12px 16px 28px}
+.pf-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.pf-top button{background:none;border:0;font-size:24px;color:inherit;cursor:pointer;padding:4px 8px}
+.pf-id{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.pf-id .pf-av{width:96px;height:96px;flex:none;font-size:34px;cursor:pointer}
+.pf-id b{display:block;font-size:20px;overflow-wrap:anywhere}.pf-id small{display:block;color:var(--mut);margin-top:4px}
+.pf-box h4{margin:18px 0 8px;font-size:15px}
+.pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.pf-grid button{padding:0;border:0;background:#171717;aspect-ratio:1;overflow:hidden;border-radius:6px;cursor:pointer}
+.pf-grid img{width:100%;height:100%;object-fit:cover;display:block}
 .am-l{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.am-l b{flex:1}.am-l button{padding:6px 12px}
 </style>
 <script>
@@ -4601,7 +4616,7 @@ async function stCurte(){
 function stListaAbre(){
   if(!stAtual) return; clearTimeout(stTimer); $('stView').classList.add('pausa');
   const likes=new Set(stDados.l.map(x=>x.uid));
-  const lin=(x,extra)=>'<div class="st-q"><div class="st-c">'+av(x.uid,x.nome)+'</div><b>@'+esc(x.nome||'')+'</b>'+(extra||'')+'<small>'+esc(stQuando(x.ts))+'</small></div>';
+  const lin=(x,extra)=>'<div class="st-q"><div class="st-c" data-perfil="'+esc(x.uid)+'" data-nome="'+esc(x.nome||'')+'">'+av(x.uid,x.nome)+'</div><b data-perfil="'+esc(x.uid)+'" data-nome="'+esc(x.nome||'')+'">@'+esc(x.nome||'')+'</b>'+(extra||'')+'<small>'+esc(stQuando(x.ts))+'</small></div>';
   $('stPn').innerHTML='<div class="st-pn-top"><b>Interações do story</b><button onclick="stListaFecha()" aria-label="Fechar">✕</button></div>'+
     '<h4>❤️ Curtidas ('+stDados.l.length+')</h4>'+(stDados.l.length?stDados.l.map(x=>lin(x)).join(''):'<p class="msg">Ninguém curtiu ainda.</p>')+
     '<h4>👁 Visualizações ('+stDados.v.length+')</h4>'+(stDados.v.length?stDados.v.map(x=>lin(x,likes.has(x.uid)?'<span>❤️</span>':'')).join(''):'<p class="msg">Ninguém visualizou ainda.</p>');
@@ -4610,7 +4625,7 @@ function stListaAbre(){
 function stListaFecha(){ $('stPn').hidden=true; $('stView').classList.remove('pausa'); if(stAtual) stMostra(); }
 function stMostra(){
   clearTimeout(stTimer); const {g,i}=stAtual, s=stGrupos[g].its[i]; stEscutaInteracao(s);
-  $('stQuem').textContent=stGrupos[g].nome; $('stImg').src=s.foto; $('stTxt').textContent=s.texto||''; $('stDel').hidden=s.uid!==sUid();
+  $('stQuem').textContent=stGrupos[g].nome; $('stQuem').dataset.perfil=stGrupos[g].uid; $('stQuem').dataset.nome=stGrupos[g].nome||''; $('stImg').src=s.foto; $('stTxt').textContent=s.texto||''; $('stDel').hidden=s.uid!==sUid();
   $('stProg').innerHTML=stGrupos[g].its.map((_,k)=>'<i class="'+(k<i?'ok':k===i?'on':'')+'"><b></b></i>').join('');
   stTimer=setTimeout(()=>stNav(1),ST_SEG*1000);
 }
@@ -4631,10 +4646,10 @@ function amParaEsc(){ amUn.forEach(f=>f()); amUn=[]; }
 function amDesenha(){
   const u=sUid(), pend=amPara.filter(x=>x.status==='pendente'), ok=[...amDe,...amPara].filter(x=>x.status==='aceito');
   $('amPendCard').hidden=!pend.length;
-  $('amPend').innerHTML=pend.map(x=>'<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px">'+av(x.de,x.deNome)+'</div><b>@'+esc(x.deNome)+'</b><button onclick="amAceita(\''+x.id+'\')">Aceitar</button><button class="sec" onclick="amRemove(\''+x.id+'\')">Recusar</button></div>').join('');
+  $('amPend').innerHTML=pend.map(x=>'<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" data-perfil="'+esc(x.de)+'" data-nome="'+esc(x.deNome)+'">'+av(x.de,x.deNome)+'</div><b data-perfil="'+esc(x.de)+'" data-nome="'+esc(x.deNome)+'">@'+esc(x.deNome)+'</b><button onclick="amAceita(\''+x.id+'\')">Aceitar</button><button class="sec" onclick="amRemove(\''+x.id+'\')">Recusar</button></div>').join('');
   const env=amDe.filter(x=>x.status==='pendente');
   $('amLista').innerHTML=(ok.map(x=>{ const o=x.de===u?x.para:x.de, n=x.de===u?x.paraNome:x.deNome;
-    return '<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px">'+av(o,n)+'</div><b>@'+esc(n)+'</b><button class="sec" onclick="amRemove(\''+x.id+'\')">Remover</button></div>'; }).join('')
+    return '<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" data-perfil="'+esc(o)+'" data-nome="'+esc(n)+'">'+av(o,n)+'</div><b data-perfil="'+esc(o)+'" data-nome="'+esc(n)+'">@'+esc(n)+'</b><button class="sec" onclick="amRemove(\''+x.id+'\')">Remover</button></div>'; }).join('')
     ||'<p class="msg">Você ainda não tem amigos. Envie uma solicitação acima.</p>')+
     (env.length?'<p class="msg">Aguardando resposta: '+env.map(x=>'@'+esc(x.paraNome)).join(', ')+'</p>':'');
 }
@@ -4788,5 +4803,39 @@ desenhaNovidades();
 }catch(e){}})();
 </script>
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('nativo');}catch(e){}</script>
+<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div><div><b id="pfNome"></b><small id="pfInfo"></small></div></div><h4>📷 Fotos publicadas</h4><div class="pf-grid" id="pfGrid"></div><p class="msg" id="pfMsg"></p></div></div>
+<script>
+// ----- Perfil de cada usuário: abre ao tocar na foto ou no @ (feed, comentários, listas); mostra a foto de perfil e as fotos que a pessoa publicou -----
+let pfSeq=0;
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-perfil]'); if(!t||!t.dataset.perfil) return;
+  e.preventDefault(); e.stopPropagation(); abrePerfil(t.dataset.perfil,t.dataset.nome||'');
+},true);
+function pfAmplia(){ const im=$('pfAv').querySelector('img'); if(im) ampliaFoto(im.src); }
+function fechaPerfil(){
+  pfSeq++; $('perfilView').hidden=true;
+  if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden && $('stPn').hidden){ $('stView').classList.remove('pausa'); stMostra(); }
+}
+async function abrePerfil(uid,nome){
+  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid;
+  if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden){ clearTimeout(stTimer); $('stView').classList.add('pausa'); }
+  $('perfilView').hidden=false; $('perfilView').scrollTop=0;
+  $('pfNome').textContent=(nome?'@'+nome:'Usuário')+(eu?' (você)':'');
+  $('pfInfo').textContent='Carregando…'; $('pfGrid').innerHTML=''; $('pfMsg').textContent='';
+  pintaAvatar($('pfAv'),uid,nome); carregaPerfilFeed(uid);
+  if(!fs){ $('pfInfo').textContent=''; return $('pfMsg').textContent='Entre na sua conta para ver o perfil.'; }
+  try{
+    const Q=fs.collection('posts').where('uid','==',uid);
+    let sn; try{ sn=await Q.orderBy('ts','desc').limit(60).get(); }catch(e){ if(e&&e.code==='failed-precondition') sn=await Q.limit(60).get(); else throw e; }
+    if(my!==pfSeq) return;
+    const l=sn.docs.map(d=>d.data()).sort((a,b)=>(b.ts||0)-(a.ts||0)), fotos=l.filter(x=>x.foto);
+    if(!nome&&l[0]&&l[0].nome){ $('pfNome').textContent='@'+l[0].nome+(eu?' (você)':''); pintaAvatar($('pfAv'),uid,l[0].nome); }
+    $('pfInfo').textContent=l.length+(l.length===1?' publicação':' publicações')+' · '+fotos.length+(fotos.length===1?' foto':' fotos');
+    const g=$('pfGrid');
+    fotos.forEach(x=>{ const b=document.createElement('button'), im=document.createElement('img'); b.type='button'; im.alt='Foto publicada'; im.loading='lazy'; im.src=x.foto; b.title=tempoFeed(x.ts); b.onclick=()=>ampliaFoto(x.foto); b.appendChild(im); g.appendChild(b); });
+    if(!fotos.length) $('pfMsg').textContent=eu?'Você ainda não publicou fotos.':'Esta pessoa ainda não publicou fotos.';
+  }catch(err){ if(my!==pfSeq) return; $('pfInfo').textContent=''; $('pfMsg').textContent='Não foi possível carregar o perfil. '+erroFs(err); }
+}
+</script>
 </body>
 </html>
