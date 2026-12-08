@@ -4558,6 +4558,7 @@ if(!configurado){
 .pf-id{display:flex;align-items:center;gap:16px;margin-bottom:6px}
 .pf-id .pf-av{width:96px;height:96px;flex:none;font-size:34px;cursor:pointer}
 .pf-id b{display:block;font-size:20px;overflow-wrap:anywhere}.pf-id small{display:block;color:var(--mut);margin-top:4px}
+.pf-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.pf-acoes button{padding:9px 16px}.pf-acoes .pf-tag{align-self:center;color:var(--mut);font-size:14px}
 .pf-box h4{margin:18px 0 8px;font-size:15px}
 .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 .pf-grid button{padding:0;border:0;background:#171717;aspect-ratio:1;overflow:hidden;border-radius:6px;cursor:pointer}
@@ -4660,6 +4661,7 @@ function amEscuta(){
 }
 function amParaEsc(){ amUn.forEach(f=>f()); amUn=[]; }
 function amDesenha(){
+  if(typeof pfAmigoDesenha==='function') pfAmigoDesenha();
   const u=sUid(), pend=amPara.filter(x=>x.status==='pendente'), ok=[...amDe,...amPara].filter(x=>x.status==='aceito');
   $('amPendCard').hidden=!pend.length;
   $('amPend').innerHTML=pend.map(x=>'<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" data-perfil="'+esc(x.de)+'" data-nome="'+esc(x.deNome)+'">'+av(x.de,x.deNome)+'</div><b data-perfil="'+esc(x.de)+'" data-nome="'+esc(x.deNome)+'">@'+esc(x.deNome)+'</b><button onclick="amAceita(\''+x.id+'\')">Aceitar</button><button class="sec" onclick="amRemove(\''+x.id+'\')">Recusar</button></div>').join('');
@@ -4819,21 +4821,39 @@ desenhaNovidades();
 }catch(e){}})();
 </script>
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('nativo');}catch(e){}</script>
-<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div><div><b id="pfNome"></b><small id="pfInfo"></small></div></div><h4>📷 Fotos publicadas</h4><div class="pf-grid" id="pfGrid"></div><p class="msg" id="pfMsg"></p></div></div>
+<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div><div><b id="pfNome"></b><small id="pfInfo"></small></div></div><div class="pf-acoes" id="pfAcoes"></div><h4>📷 Fotos publicadas</h4><div class="pf-grid" id="pfGrid"></div><p class="msg" id="pfMsg"></p></div></div>
 <script>
 // ----- Perfil de cada usuário: abre ao tocar na foto ou no @ (feed, comentários, listas); mostra a foto de perfil e as fotos que a pessoa publicou -----
-let pfSeq=0;
+let pfSeq=0, pfUid='', pfNomeAt='';
 document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('[data-perfil]'); if(!t||!t.dataset.perfil) return;
   e.preventDefault(); e.stopPropagation(); abrePerfil(t.dataset.perfil,t.dataset.nome||'');
 },true);
 function pfAmplia(){ const im=$('pfAv').querySelector('img'); if(im) ampliaFoto(im.src); }
 function fechaPerfil(){
-  pfSeq++; $('perfilView').hidden=true;
+  pfSeq++; pfUid=''; $('perfilView').hidden=true;
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden && $('stPn').hidden){ $('stView').classList.remove('pausa'); stMostra(); }
 }
+function pfAmigoDesenha(){
+  const box=$('pfAcoes'); if(!box) return; const u=sUid();
+  if(!pfUid||!u||pfUid===u||typeof amDe==='undefined'){ box.innerHTML=''; return; }
+  const r=[...amDe,...amPara].find(x=>x.de===pfUid||x.para===pfUid);
+  const btn=(t,f,sec)=>'<button type="button" class="'+(sec?'sec':'')+'" onclick="'+f+'">'+t+'</button>';
+  box.innerHTML = !r ? btn('➕ Adicionar amigo','pfAmigoPede()')
+    : r.status==='aceito' ? '<span class="pf-tag">✓ Vocês são amigos</span>'+btn('Remover amizade',"pfAmigoRemove('"+r.id+"')",1)
+    : r.para===u ? btn('✓ Aceitar solicitação',"amAceita('"+r.id+"')")+btn('Recusar',"pfAmigoRemove('"+r.id+"')",1)
+    : '<span class="pf-tag">⏳ Solicitação enviada</span>'+btn('Cancelar',"pfAmigoRemove('"+r.id+"')",1);
+}
+async function pfAmigoPede(){
+  const u=sUid(), o=pfUid, n=pfNomeAt; if(!fs||!u||!o||o===u) return;
+  if(!n) return toast('Não foi possível identificar o usuário.');
+  if([...amDe,...amPara].some(x=>x.de===o||x.para===o)) return;
+  try{ await fs.collection('amigos').doc(u+'_'+o).set({de:u,para:o,deNome:usuario.displayName||'',paraNome:n,status:'pendente',ts:Date.now()}); toast('Solicitação enviada!'); }
+  catch(err){ toast('Não foi possível enviar. '+erroFs(err)); }
+}
+async function pfAmigoRemove(id){ if(id!==undefined && !confirm('Tem certeza?')) return; await amRemove(id); }
 async function abrePerfil(uid,nome){
-  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid;
+  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid; pfUid=uid; pfNomeAt=nome||''; pfAmigoDesenha();
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden){ clearTimeout(stTimer); $('stView').classList.add('pausa'); }
   $('perfilView').hidden=false; $('perfilView').scrollTop=0;
   $('pfNome').textContent=(nome?'@'+nome:'Usuário')+(eu?' (você)':'');
@@ -4845,7 +4865,7 @@ async function abrePerfil(uid,nome){
     let sn; try{ sn=await Q.orderBy('ts','desc').limit(60).get(); }catch(e){ if(e&&e.code==='failed-precondition') sn=await Q.limit(60).get(); else throw e; }
     if(my!==pfSeq) return;
     const l=sn.docs.map(d=>d.data()).sort((a,b)=>(b.ts||0)-(a.ts||0)), fotos=l.filter(x=>x.foto);
-    if(!nome&&l[0]&&l[0].nome){ $('pfNome').textContent='@'+l[0].nome+(eu?' (você)':''); pintaAvatar($('pfAv'),uid,l[0].nome); }
+    if(!nome&&l[0]&&l[0].nome){ pfNomeAt=l[0].nome; pfAmigoDesenha(); $('pfNome').textContent='@'+l[0].nome+(eu?' (você)':''); pintaAvatar($('pfAv'),uid,l[0].nome); }
     $('pfInfo').textContent=l.length+(l.length===1?' publicação':' publicações')+' · '+fotos.length+(fotos.length===1?' foto':' fotos');
     const g=$('pfGrid');
     fotos.forEach(x=>{ const b=document.createElement('button'), im=document.createElement('img'); b.type='button'; im.alt='Foto publicada'; im.loading='lazy'; im.src=x.foto; b.title=tempoFeed(x.ts); b.onclick=()=>ampliaFoto(x.foto); b.appendChild(im); g.appendChild(b); });
