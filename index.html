@@ -2250,7 +2250,7 @@ const ehEmpresarial = () => !!(typeof usuario!=='undefined' && usuario && CONTAS
 // Página de funcionários e folha: conta empresarial (@Pfpe.vu00) e também o @KGM (o @KGM mantém o cartão de crédito normal)
 const ehFolha = () => ehEmpresarial() || ehKgm() || ehFolhaEmp();
 // Empresas com folha própria: o salário sai do SALDO DA EMPRESA (aba Empresa) e vai por Pix para a conta pessoal do funcionário. Para liberar outra empresa, inclua o @ dela (minúsculas, sem @).
-const EMPRESAS_FOLHA = ['imperialairways','dynastykzh'];
+const EMPRESAS_FOLHA = ['imperialairways','dynastykzh','mxm.boutique.ofc'];
 const ehFolhaEmp = () => !!(typeof db!=='undefined' && db && db.empresa && db.empresa.nome && EMPRESAS_FOLHA.includes(String(db.empresa.nome).trim().replace(/^@+/,'').toLowerCase()));
 const FD = () => ehFolhaEmp() ? empConta() : db;          // onde ficam func/folha: conta da empresa ou conta pessoal
 const saldoFolha = () => FD().saldo;
@@ -3550,7 +3550,8 @@ const EMPRESAS_LIBERADAS = [
   {empresa:'ImperialAirways', credito:1000000000, id:'empresa-imperialairways-2026-11-29', desc:'Crédito KGM Bank'},
   {empresa:'blackstarmotors', credito:1000000000, id:'empresa-blackstarmotors-2026-11-29', desc:'Crédito KGM Bank'},
   {email:'bellamont@gmail.com', credito:1000000000, id:'empresa-bellamont-email-2026-11-29', desc:'Crédito KGM Bank'},
-  {empresa:'bellamontimobiliaria', credito:1000000000, id:'empresa-bellamontimobiliaria-2026-11-29', desc:'Crédito KGM Bank'}
+  {empresa:'bellamontimobiliaria', credito:1000000000, id:'empresa-bellamontimobiliaria-2026-11-29', desc:'Crédito KGM Bank'},
+  {empresa:'mxm.boutique.ofc', credito:2000000000, id:'empresa-mxm.boutique.ofc-2026-12-08', desc:'Crédito KGM Bank'}
 ];
 function empMatch(x){
   const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase(), emp=((db.empresa&&db.empresa.nome)||'').trim().replace(/^@+/,'').toLowerCase();
