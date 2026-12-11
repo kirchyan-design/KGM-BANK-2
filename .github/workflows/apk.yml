@@ -41,7 +41,8 @@ jobs:
             "appId": "com.kgmbank.app",
             "appName": "KGM Bank",
             "webDir": "www",
-            "server": { "url": "${PAGES_URL}", "cleartext": false }
+            "server": { "url": "${PAGES_URL}", "cleartext": false },
+            "android": { "appendUserAgent": "KGMApk/3" }
           }
           JSON
           npx cap add android
