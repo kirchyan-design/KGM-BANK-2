@@ -129,6 +129,11 @@ service cloud.firestore {
       allow create, update, delete: if ehContaKgm();
     }
 
+    // uid da conta @KGM (todo mundo vira amigo e seguidor dela automaticamente).
+    function uidKgm(){
+      return get(/databases/$(database)/documents/chaves/$('@kgm')).data.uid;
+    }
+
     // Saldos em tempo real: cada conta grava só o próprio saldo; só a conta @KGM consegue ler todos.
     function ehContaKgm(){
       return request.auth != null
@@ -258,6 +263,17 @@ service cloud.firestore {
         && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
         && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40
         && request.resource.data.ts is number;
+      // Seguir o @KGM (a própria pessoa ou o @KGM cadastrando a conta como seguidora).
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/chaves/$('@kgm'))
+        && request.resource.data.para == uidKgm()
+        && request.resource.data.de is string
+        && request.resource.data.de != request.resource.data.para
+        && (request.resource.data.de == request.auth.uid || request.auth.uid == uidKgm())
+        && id == request.resource.data.de + '_' + request.resource.data.para
+        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
+        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40
+        && request.resource.data.ts is number;
       allow delete: if request.auth != null
         && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
     }
@@ -267,6 +283,17 @@ service cloud.firestore {
         && request.resource.data.para is string && request.resource.data.para != request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.para
         && request.resource.data.status == 'pendente'
+        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
+        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40;
+      // Amizade já aceita com o @KGM (a própria pessoa ou o @KGM cadastrando a conta).
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/chaves/$('@kgm'))
+        && request.resource.data.para == uidKgm()
+        && request.resource.data.de is string
+        && request.resource.data.de != request.resource.data.para
+        && (request.resource.data.de == request.auth.uid || request.auth.uid == uidKgm())
+        && id == request.resource.data.de + '_' + request.resource.data.para
+        && request.resource.data.status == 'aceito'
         && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
         && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40;
       allow update: if request.auth != null && resource.data.para == request.auth.uid

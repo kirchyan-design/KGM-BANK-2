@@ -1430,7 +1430,7 @@ function desenha(){
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
   desenhaExtrato(); desenhaRecentes(); desenhaSino();
-  try{ escutaUsuarios(); escutaBloqueio(); escutaListaBloq(); }catch(e){}
+  try{ escutaUsuarios(); escutaBloqueio(); escutaListaBloq(); kgmAutoAmigo(); if(ehKgm()) kgmAdotaTodos(); }catch(e){}
   try{ if(usuario&&fs&&!ehEmpresarial()&&(!unsubConj||conjUid!==usuario.uid)) escutaConjunta(); else desenhaBotaoConjunta(); }catch(e){}
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
   { const cp=$('chavesPix'); if(cp) cp.innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves. Toque em "Gerar chave Pix".</p>'; }
@@ -4323,6 +4323,63 @@ async function bloqueiaContato(i){
   if(!uid) return toast('Não encontrei a conta '+chave+'.');
   alternaBloqueio(uid,nome);
 }
+// ---- @KGM como amigo e seguidor de todo mundo ----
+// Todo usuário (novo ou antigo) vira amigo e seguidor do @KGM ao abrir o app; e, com o @KGM online, ele também
+// adota todas as contas que já existem e todos os contatos da lista dele. Cada conta é processada uma única vez
+// (se a pessoa remover a amizade depois, o app não recoloca).
+var todosUsers=[], kgmUidCache='', autoAmgOcupado=false, kgmAdotaOcupado=false;
+const lsFeito = (chave) => { try{ return JSON.parse(localStorage.getItem(chave)||'[]'); }catch(e){ return []; } };
+const lsMarca = (chave,id) => { try{ const l=lsFeito(chave); if(!l.includes(id)){ l.push(id); localStorage.setItem(chave,JSON.stringify(l)); } }catch(e){} };
+async function uidDoKgm(){
+  if(kgmUidCache) return kgmUidCache;
+  try{ const d=await fs.collection('chaves').doc('@'+KGM_USUARIO).get(); if(d.exists) kgmUidCache=d.data().uid||''; }catch(e){}
+  return kgmUidCache;
+}
+// garante amizade aceita + seguidor entre 'pessoa' (uid, nome) e o @KGM; quem chama pode ser a própria pessoa ou o @KGM
+async function mapaAmigos(uid){ // amizades em que a conta participa (consulta, como a regra exige)
+  const A=fs.collection('amigos'), m={};
+  const [a,b]=await Promise.all([A.where('de','==',uid).get(),A.where('para','==',uid).get()]);
+  a.docs.concat(b.docs).forEach(d=>{ m[d.id]=d.data(); }); return m;
+}
+async function ligaComKgm(pessoaUid,pessoaNome,kgmUid,souKgm,mapa){
+  const A=fs.collection('amigos'), S=fs.collection('seguidores');
+  const idP=pessoaUid+'_'+kgmUid, idK=kgmUid+'_'+pessoaUid;
+  mapa=mapa||await mapaAmigos(souKgm?kgmUid:pessoaUid);
+  const sP=await S.doc(idP).get(), dP={exists:!!mapa[idP],data:()=>mapa[idP]}, dK={exists:!!mapa[idK],data:()=>mapa[idK]};
+  const ok=(dP.exists&&dP.data().status==='aceito')||(dK.exists&&dK.data().status==='aceito');
+  if(!ok){
+    if(dP.exists){ // pedido da pessoa ao KGM ainda pendente
+      if(souKgm) await A.doc(idP).update({status:'aceito'}); else { await A.doc(idP).delete(); await A.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,status:'aceito',ts:Date.now()}); }
+    } else if(dK.exists){ // pedido do KGM à pessoa ainda pendente
+      if(souKgm){ await A.doc(idK).delete(); await A.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,status:'aceito',ts:Date.now()}); }
+      else await A.doc(idK).update({status:'aceito'});
+    } else {
+      await A.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,status:'aceito',ts:Date.now()});
+    }
+  }
+  if(!sP.exists) await S.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,ts:Date.now()});
+}
+async function kgmAutoAmigo(){ // conta comum: vira amigo e seguidor do @KGM
+  if(!fs||!usuario||ehKgm()||autoAmgOcupado) return; const nome=(usuario.displayName||'').trim(); if(!nome) return;
+  const uid=usuario.uid; if(lsFeito('kgm_auto_amigo').includes(uid)) return;
+  autoAmgOcupado=true;
+  try{ const k=await uidDoKgm(); if(!k||k===uid) return; await ligaComKgm(uid,nome,k,false); lsMarca('kgm_auto_amigo',uid); }
+  catch(e){} finally{ autoAmgOcupado=false; }
+}
+async function kgmAdotaTodos(){ // @KGM: adota todas as contas conhecidas e os contatos dele
+  if(!fs||!usuario||!ehKgm()||kgmAdotaOcupado) return;
+  const k=usuario.uid, feitos=lsFeito('kgm_adotados'), alvos={};
+  (todosUsers||[]).forEach(u=>{ if(u&&u.uid&&u.uid!==k&&u.user) alvos[u.uid]=String(u.user).replace(/^@/,''); });
+  for(const c of (db.contatos||[])){
+    const ch=normChave(c.chave||''); if(!ch.startsWith('@')||ch==='@'+KGM_USUARIO) continue;
+    let uid=c.uid; if(!uid){ try{ const d=await fs.collection('chaves').doc(ch).get(); uid=d.exists?d.data().uid:''; }catch(e){} }
+    if(uid&&uid!==k) alvos[uid]=ch.slice(1);
+  }
+  const lista=Object.keys(alvos).filter(u=>!feitos.includes(u)); if(!lista.length) return;
+  kgmAdotaOcupado=true;
+  try{ const mapa=await mapaAmigos(k); for(const uid of lista){ try{ await ligaComKgm(uid,alvos[uid],k,true,mapa); lsMarca('kgm_adotados',uid); }catch(e){ if(e&&e.code==='permission-denied') break; } } }
+  finally{ kgmAdotaOcupado=false; }
+}
 var unsubUsers=null, usersUid='';
 function paraUsuarios(){ if(unsubUsers){ unsubUsers(); unsubUsers=null; } usersUid=''; const d=document.getElementById('diUsers'); if(d) d.hidden=true; }
 function escutaUsuarios(){
@@ -4330,7 +4387,7 @@ function escutaUsuarios(){
   if(!fs||!usuario||!ehKgm()){ paraUsuarios(); return; }
   if(unsubUsers && usersUid===usuario.uid){ d.hidden=false; return; }
   paraUsuarios(); usersUid=usuario.uid; d.hidden=false;
-  unsubUsers=fs.collection('saldos').onSnapshot(snap=>{ $('diUsersN').textContent=snap.size; d.hidden=false; },
+  unsubUsers=fs.collection('saldos').onSnapshot(snap=>{ $('diUsersN').textContent=snap.size; d.hidden=false; todosUsers=snap.docs.map(x=>x.data()); try{ kgmAdotaTodos(); }catch(e){} },
     err=>{ unsubUsers=null; usersUid=''; $('diUsersN').textContent='—'; });
 }
 function paraSaldos(){ if(unsubSaldos){ unsubSaldos(); unsubSaldos=null; } }
