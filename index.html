@@ -2641,6 +2641,15 @@ const ILIMITADOS = ['lyam'], TETO_ILIMITADO = 999999999999999;
 function ehIlimitado(){ return typeof usuario!=='undefined' && !!usuario && ILIMITADOS.includes((usuario.displayName||'').trim().toLowerCase()); }
 function limiteCredito(){ return ehIlimitado() ? TETO_ILIMITADO : LIMITE_CREDITO_PADRAO; }
 const arred2 = n => Math.round(n*100)/100;
+// CASHBACK DO CRÉDITO: metade (50%) do valor usado no cartão de crédito volta na hora, como saldo em débito. Para mudar o percentual, edite CASHBACK_CREDITO (0.5 = 50%).
+const CASHBACK_CREDITO = 0.5;
+function aplicaCashback(valor, desc){ // só altera db (quem chama salva); devolve o valor creditado
+  if(ehIlimitado()) return 0;
+  const cb=arred2(valor*CASHBACK_CREDITO); if(!(cb>0)) return 0;
+  db.saldo=arred2(db.saldo+cb);
+  db.mov.unshift({id:novoIdMov(), ts:Date.now(), desc:'Cashback KGM Bank · '+desc, v:cb, data:hora(), motivo:'Cashback de '+Math.round(CASHBACK_CREDITO*100)+'% do cartão de crédito', cashback:true});
+  return cb;
+}
 let credVer=false, procAuto=false, avisouAuto=false;
 const dataHora = t => new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 function cartaoModo(m){
@@ -2693,7 +2702,7 @@ function processaAuto(){ // débito automático: paga, da conta, as parcelas que
 setInterval(processaAuto, 30000);
 function previewParcela(){
   const v=lerValor('credVal'), n=parseInt($('credN').value)||1;
-  $('credPrev').textContent = v>0 ? n+'x de '+brl(arred2(v/n))+' sem juros' : '';
+  $('credPrev').textContent = v>0 ? n+'x de '+brl(arred2(v/n))+' sem juros · cashback de '+brl(arred2(v*CASHBACK_CREDITO))+' no seu saldo' : '';
 }
 async function comprarCredito(){
   const e=$('erroCred'), d=db.credito, nome=($('credDesc').value||'').trim().slice(0,60), v=arred2(lerValor('credVal')), n=parseInt($('credN').value)||1, freq=$('credFreq').value==='diario'?'diario':'semanal';
@@ -2741,7 +2750,8 @@ async function comprarCredito(){
     finally{ if(bt) bt.disabled=false; }
   }
   db.compras=db.compras||[]; db.compras.unshift(compra);
-  salvar(); desenha(); $('credDesc').value=''; $('credVal').value=''; previewParcela(); toast(alvo?'Pagamento enviado para '+destEmp+'.':'Compra no crédito aprovada.');
+  const cb=aplicaCashback(v,nome); if(cb) compra.cashback=cb;
+  salvar(); desenha(); $('credDesc').value=''; $('credVal').value=''; previewParcela(); toast((alvo?'Pagamento enviado para '+destEmp+'.':'Compra no crédito aprovada.')+(cb?' Cashback de '+brl(cb)+' no seu saldo.':''));
   if(alvo) abreCompCompra(0);
 }
 function desenhaCredito(){
@@ -2753,7 +2763,7 @@ function desenhaCredito(){
   box.innerHTML=cartaoCanvasHtml('cred')+
     '<div class="cbtns"><button class="baixa" onclick="baixaCartao(\'cred\')">Baixar cartão (PNG)</button><button class="sec" onclick="verCredito()">'+(credVer?'Ocultar dados':'Ver dados')+'</button><button class="sec" onclick="copiaCredito()">Copiar número</button>'+
     '<button class="sec" onclick="bloqueiaCredito()">'+(d.bloq?'Desbloquear':'Bloquear')+'</button><button class="sec" onclick="trocaCredito()">Gerar novo cartão</button></div>'+
-    '<p class="msg">Limite total: '+esc(ehIlimitado()?'Ilimitado':brl(limiteCredito()))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(ehIlimitado()?'Ilimitado':brl(disp))+'</p>'+
+    '<p class="msg">Cashback: '+Math.round(CASHBACK_CREDITO*100)+'% do valor de cada compra no crédito volta na hora para o seu saldo.<br>Limite total: '+esc(ehIlimitado()?'Ilimitado':brl(limiteCredito()))+'<br>Usado: '+esc(brl(usado))+' · Disponível: '+esc(ehIlimitado()?'Ilimitado':brl(disp))+'</p>'+
     (usado>0?'<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito total<small>'+esc(brl(usado))+' em aberto</small></div><button class="mini" onclick="quitarTudo()">Quitar tudo</button></div>':'')+
     '<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito automático<small>'+(d.auto?'Ativo: as parcelas vencidas saem do seu saldo sozinhas.':'Desligado: você paga cada parcela manualmente.')+'</small></div><button class="sec mini" onclick="alternaAuto()">'+(d.auto?'Desativar':'Ativar')+'</button></div>';
   pintaCartaoTela('cred');
@@ -4277,17 +4287,18 @@ async function comprarLoja(id){
     const dados={para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()};
     if(cred){ dados.forma='credito'; dados.n=n; dados.freq=freq; }
     const ref=await fs.collection('pix').add(dados);
-    const agora=Date.now();
+    const agora=Date.now(); let cbLoja=0;
     const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:p.preco, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:'@kgm', para_chave:'@kgm'};
     db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id);
     if(cred){
       comp.n=n; comp.freq=freq;
       const per=freq==='diario'?DIA_MS:7*DIA_MS, base=Math.floor(p.preco/n*100)/100, parcelas=[];
       for(let q=1;q<=n;q++) parcelas.push({k:q, valor:q===n?arred2(p.preco-base*(n-1)):base, venc:agora+q*per, paga:false});
-      db.compras=db.compras||[]; db.compras.unshift({id:ref.id, desc:'Loja KGM: '+p.nome, total:p.preco, n, freq, ts:agora, parcelas, comp});
+      db.compras=db.compras||[]; const cLoja={id:ref.id, desc:'Loja KGM: '+p.nome, total:p.preco, n, freq, ts:agora, parcelas, comp}; db.compras.unshift(cLoja);
+      cbLoja=aplicaCashback(p.preco,'Loja KGM: '+p.nome); if(cbLoja) cLoja.cashback=cbLoja;
       salvar(); desenha();
     } else mov('Compra na Loja KGM: '+p.nome, -p.preco, motivo, comp);
-    desenhaLoja(); toast('Pagamento feito. Download liberado!');
+    desenhaLoja(); toast('Pagamento feito. Download liberado!'+(cbLoja?' Cashback de '+brl(cbLoja)+' no seu saldo.':''));
   }catch(err){
     toast((err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique o firestore.rules no Firebase.' : 'Não foi possível pagar agora. Confira a internet e tente de novo.');
   }finally{ ocupadoLoja=false; }
@@ -4845,15 +4856,15 @@ async function amRemove(id){ try{ await fs.collection('amigos').doc(id).delete()
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-11';
+const NOVIDADES_ID='2026-12-11b';
 const NOVIDADES=[
+  ['Cashback no cartão de crédito','Metade (50%) do valor de cada compra no crédito volta na hora para o seu saldo, em débito. Vale também na Loja KGM.'],
   ['Empréstimo KGM','Peça até R$ 500 milhões com juros de 0,5% ao mês e pague por dia, por semana ou por mês. Abra o menu e toque em Empréstimo.'],
   ['Mais temas de cor','Oceano, Esmeralda, Violeta, Rosa e Pôr do sol, além dos que já existiam. Escolha em Configurações > Aparência.'],
   ['Site maior no computador','No navegador do computador, o site ganhou menu lateral fixo e usa a tela larga. O app continua igual.'],
   ['Depósito de boas-vindas','Toda conta nova recebe R$ 800 milhões (dinheiro virtual) uma única vez, ao se cadastrar.'],
   ['Notificações no app','Aviso de Pix recebido, nova postagem, novo produto na loja, novo presente e nova atualização (só no app instalado).'],
-  ['Rede KGM na tela inicial','O Início virou uma rede social: publique até 1000 letras, com foto se quiser, e veja as publicações dos outros usuários.'],
-  ['Presente do celular KGM','Uma caixa que abre ao toque revela o celular KGM Bank, com uma mensagem do banco.']
+  ['Rede KGM na tela inicial','O Início virou uma rede social: publique até 1000 letras, com foto se quiser, e veja as publicações dos outros usuários.']
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
