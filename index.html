@@ -375,6 +375,38 @@ html[data-natal="1"] #login{background:linear-gradient(rgba(18,59,60,.78),rgba(1
 html[data-natal="1"] .enf{display:flex;align-items:center;height:66px;margin:-4px 6px 10px;pointer-events:none;user-select:none;-webkit-user-select:none}
 .enf.e-esq{justify-content:flex-start}.enf.e-cen{justify-content:center}.enf.e-dir{justify-content:flex-end}
 .enf img{height:60px;width:auto;max-width:96px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4));-webkit-user-drag:none}
+/* ===== Multiplicação dos enfeites (cada camada fica em área livre: nunca sobre texto, nunca recebe toque) ===== */
+/* 1) fio de luzes piscando: no topo de cada página, nos painéis (.sheet) e no login */
+.enf-luz{display:none}
+html[data-natal="1"] .enf-luz,html[data-natal="1"] .sheet::before{display:block;height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14'%3E%3Cpath d='M0 2Q12 10 24 2Q36 10 48 2Q60 10 72 2Q84 10 96 2' fill='none' stroke='%2388B5AE' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='8' r='3' fill='%23FF5A5F'/%3E%3Ccircle cx='36' cy='8' r='3' fill='%23FFD66B'/%3E%3Ccircle cx='60' cy='8' r='3' fill='%235BD38A'/%3E%3Ccircle cx='84' cy='8' r='3' fill='%236EC1FF'/%3E%3C/svg%3E") repeat-x center/96px 14px;animation:enfPisca 2.6s ease-in-out infinite alternate}
+html[data-natal="1"] .enf-luz{margin:0 2px 8px}
+html[data-natal="1"] .sheet{position:relative}
+html[data-natal="1"] .sheet::before{content:"";position:absolute;left:18px;right:18px;top:3px;z-index:1}
+@keyframes enfPisca{from{filter:brightness(.8) saturate(.9)}to{filter:brightness(1.3) saturate(1.2)}}
+/* 2) divisórias entre os cartões: ocupam a sua própria faixa (altura fixa), então não cobrem nada */
+.enf-div{display:none}
+html[data-natal="1"] .enf-div{display:flex;align-items:center;justify-content:center;gap:10px;height:36px;margin:-2px 6px 8px;pointer-events:none;user-select:none;-webkit-user-select:none}
+html[data-natal="1"] .enf-div:has(+[hidden]){display:none}
+html[data-natal="1"] .enf-div::before,html[data-natal="1"] .enf-div::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(246,215,122,.5),transparent)}
+html[data-natal="1"] .enf-div.e-esq::before,html[data-natal="1"] .enf-div.e-dir::after,html[data-natal="1"] .enf-div.trio::before,html[data-natal="1"] .enf-div.trio::after{display:none}
+html[data-natal="1"] .enf-div.trio{justify-content:space-evenly}
+html[data-natal="1"] .enf-div img{height:30px;width:auto;max-width:44px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));-webkit-user-drag:none}
+html[data-natal="1"] .enf-div i{font-style:normal;color:#F6D77A;font-size:13px;opacity:.85}
+html[data-natal="1"] .enf:has(+[hidden]){display:none}
+/* 3) enfeite pendurado na quina do cartão: só na faixa do preenchimento (16px), onde não há texto */
+html[data-natal="1"] .c-enf{position:relative}
+html[data-natal="1"] .c-enf::after{content:"";position:absolute;top:-8px;width:24px;height:24px;background:center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+html[data-natal="1"] .c-dir::after{right:14px}
+html[data-natal="1"] .c-esq::after{left:14px}
+html[data-natal="1"] .c-e0::after{background-image:url(natal-sinos.png)}
+html[data-natal="1"] .c-e1::after{background-image:url(natal-coroa.png)}
+html[data-natal="1"] .c-e2::after{background-image:url(natal-meia.png)}
+html[data-natal="1"] .c-e3::after{background-image:url(natal-presentes.png)}
+html[data-natal="1"] .c-e4::after{background-image:url(natal-coroa-vila.png)}
+/* 4) neve e estrelinhas bem suaves no fundo (os cartões cobrem quase tudo, então só aparecem nos vãos) */
+html[data-natal="1"] body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23F6D77A' fill-opacity='.16'%3E%3Cpath d='M18 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M92 78l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z'/%3E%3C/g%3E%3Cg fill='%23FFFFFF' fill-opacity='.14'%3E%3Ccircle cx='70' cy='22' r='2'/%3E%3Ccircle cx='34' cy='88' r='2.4'/%3E%3Ccircle cx='108' cy='46' r='1.6'/%3E%3Ccircle cx='56' cy='60' r='1.4'/%3E%3Ccircle cx='12' cy='56' r='1.4'/%3E%3C/g%3E%3C/svg%3E");background-size:120px 120px}
+html[data-natal="1"] nav{box-shadow:0 -1px 0 rgba(246,215,122,.4),0 -4px 14px rgba(246,215,122,.08)}
+@media (prefers-reduced-motion:reduce){html[data-natal="1"] .enf-luz,html[data-natal="1"] .sheet::before{animation:none}}
 /* ===== Tema natalino ===== */
 html[data-tema="natal"]{--ink:#FFF6E5;--pix:#B3202C;--olive:#2F8F54;--olive2:#8FD3A3;--bg:#0B2416;--card:#11331F;--mut:#A9CDB5;--line:#245238;--red:#FF9A9A;--gold2:#F6D77A}
 html[data-tema="natal"] .ic.in{background:#17462C}
@@ -800,7 +832,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <button class="sec" id="tema-laranja" onclick="setTema('laranja')">🟠 Pôr do sol</button>
       </div>
       <button class="sec full2" id="btnNatal" onclick="alternaNatal()">🎄 Desativar enfeites de Natal</button>
-      <div class="msg" id="natalNota">Árvore de fundo e enfeites pelas páginas. Aparecem só no tema Atlântico.</div>
+      <div class="msg" id="natalNota">Árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -1236,19 +1268,46 @@ function setTema(t){
 // ===== Enfeites de Natal (só no tema Atlântico) =====
 const ENF_IMGS=['natal-sinos.png','natal-presentes.png','natal-coroa.png','natal-meia.png','natal-coroa-vila.png'];
 function natalLigado(){ try{ return localStorage.getItem('kgm_natal')!=='0'; }catch(e){ return true; } }
-function enfeitaNatal(){ // espalha os enfeites entre os cartões de cada página (só decoração: não recebem toque)
-  document.querySelectorAll('.enf').forEach(e=>e.remove());
+function enfeitaNatal(){ // espalha os enfeites por todas as páginas, em camadas que não cobrem texto (só decoração: não recebem toque)
+  document.querySelectorAll('.enf,.enf-div,.enf-luz').forEach(e=>e.remove());
+  document.querySelectorAll('.c-enf').forEach(c=>c.classList.remove('c-enf','c-dir','c-esq','c-e0','c-e1','c-e2','c-e3','c-e4'));
   if(document.documentElement.getAttribute('data-natal')!=='1') return;
-  const POS=['e-dir','e-esq','e-cen','e-esq','e-dir','e-cen'];
-  let k=0;
-  const poe=(ref,dentro)=>{ const d=document.createElement('div'); d.className='enf '+POS[k%POS.length]; d.setAttribute('aria-hidden','true'); const im=document.createElement('img'); im.src=ENF_IMGS[k%ENF_IMGS.length]; im.alt=''; im.draggable=false; d.appendChild(im); if(dentro) ref.appendChild(d); else ref.after(d); k++; };
+  const POS=['e-cen','e-dir','e-esq','e-cen','e-esq','e-dir'];
+  let k=0, kc=0;
+  const img=src=>{ const im=document.createElement('img'); im.src=src; im.alt=''; im.draggable=false; return im; };
+  const mkLuz=()=>{ const d=document.createElement('div'); d.className='enf-luz'; d.setAttribute('aria-hidden','true'); return d; };
+  const mkEnf=(grande)=>{ // grande = enfeite de 66px (fim de página); senão divisória fina entre cartões
+    const d=document.createElement('div'), pos=POS[k%POS.length]; d.setAttribute('aria-hidden','true');
+    if(grande){ d.className='enf '+pos; d.appendChild(img(ENF_IMGS[k%ENF_IMGS.length])); }
+    else if(k%4===2){ d.className='enf-div trio'; for(let j=0;j<3;j++){ d.appendChild(img(ENF_IMGS[(k+j)%ENF_IMGS.length])); if(j<2){ const st=document.createElement('i'); st.textContent='✦'; d.appendChild(st); } } }
+    else { d.className='enf-div '+pos; d.appendChild(img(ENF_IMGS[k%ENF_IMGS.length])); }
+    k++; return d;
+  };
   document.querySelectorAll('main > section').forEach(sec=>{
-    const cs=[...sec.children].filter(c=>c.classList && c.classList.contains('card'));
-    cs.forEach((c,i)=>{ if(i%2===1 && i<cs.length-1) poe(c,false); });
-    if(!cs.length) poe(sec,true); else if(cs.length<3) poe(cs[cs.length-1],false); // páginas sem cartões diretos ganham um enfeite no fim
+    sec.insertBefore(mkLuz(), sec.firstChild);
+    const pais=new Set(); sec.querySelectorAll('.card').forEach(c=>{ if(!c.parentElement.closest('.card') && c.parentElement.id!=='feedLista') pais.add(c.parentElement); });
+    pais.forEach(pai=>{
+      const cs=[...pai.children].filter(c=>c.classList.contains('card'));
+      const passo=cs.length>8?3:1; // listas longas ganham menos divisórias
+      cs.forEach((c,i)=>{
+        if(c.nextElementSibling && i%passo===0) c.after(mkEnf(false));
+        const pt=parseFloat(getComputedStyle(c).paddingTop)||0;
+        if(pt>=15 && kc%2===0 && i%passo===0){ c.classList.add('c-enf','c-e'+(kc/2%5|0),(kc%4===0)?'c-dir':'c-esq'); }
+        kc++;
+      });
+    });
+    sec.appendChild(mkEnf(true)); // fecho da página
   });
-  const lb=document.querySelector('#login .box'); if(lb) poe(lb,true);
+  const lb=document.querySelector('#login .box'); if(lb){ lb.insertBefore(mkLuz(), lb.firstChild); lb.appendChild(mkEnf(true)); }
 }
+// páginas montadas depois (cartões criados por script) também recebem enfeites, sem laço infinito
+(function(){ let t=0; const proprio=n=>n.nodeType!==1 || /(^|\s)(enf|enf-div|enf-luz)(\s|$)/.test(n.className||'');
+  const mo=new MutationObserver(rs=>{ if(document.documentElement.getAttribute('data-natal')!=='1') return;
+    if(rs.every(r=>[...r.addedNodes,...r.removedNodes].every(proprio))) return;
+    clearTimeout(t); t=setTimeout(enfeitaNatal,400); });
+  const liga=()=>{ const m=document.querySelector('main'); if(m) mo.observe(m,{childList:true,subtree:true}); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',liga); else liga();
+})();
 function aplicaNatal(){
   const de=document.documentElement, on=natalLigado() && de.getAttribute('data-tema')==='atlantico';
   if(on) de.setAttribute('data-natal','1'); else de.removeAttribute('data-natal');
