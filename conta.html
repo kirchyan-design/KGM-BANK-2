@@ -90,6 +90,15 @@ textarea{resize:vertical}
 .sheet .info{font-size:14px;color:var(--mut);margin-top:10px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--atl);color:var(--ink);padding:12px 20px;border-radius:999px;font-size:14px;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #toast[hidden]{display:none}
+/* empréstimo */
+.sim{margin-top:14px;font-size:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;line-height:1.6}
+.sim b{color:var(--pos)}
+.loan{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:14px;background:var(--bg2)}
+.loan h3{font:600 16px Georgia,serif;margin-bottom:6px}
+.loan .acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.loan .acoes .btn{padding:9px 16px;font-size:14px}
+.loan.quit{opacity:.75}
+.atraso{color:#ffd9a8}
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -119,7 +128,7 @@ textarea{resize:vertical}
 <section id="painel"><div class="wrap">
   <div class="hello">
     <div class="who"><div class="av" id="av">K</div><div><h1 id="nome">Olá!</h1><small id="mail"></small></div></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#lojaCard">Loja KGM</a><a class="btn fill" id="app" href="https://kirchyan-design.github.io/KGM-BANK-2/">Abrir o app completo</a></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#lojaCard">Loja KGM</a><a class="btn" href="#loanCard">Empréstimo</a><a class="btn fill" id="app" href="https://kirchyan-design.github.io/KGM-BANK-2/">Abrir o app completo</a></div>
   </div>
   <div class="grid">
     <div class="card">
@@ -142,6 +151,23 @@ textarea{resize:vertical}
       <div class="lj" id="loja"></div>
       <p class="note" id="lojaNota">Pague com o saldo da conta ou no crédito em até 12x sem juros. O download é liberado na hora e fica guardado na sua Loja, aqui e no app.</p>
       <div class="cta" style="margin-top:14px"><a class="btn mini" href="https://kirchyan-design.github.io/KGM-BANK-2/">Abrir a Loja no app</a></div>
+    </div>
+    <div class="card full" id="loanCard"><h2>Empréstimo KGM</h2>
+      <div id="loanResumo"></div>
+      <div class="novo" id="loanForm" style="margin-top:14px">
+        <h3>Pedir um empréstimo</h3>
+        <label for="loanV">Valor (R$)</label>
+        <input id="loanV" inputmode="decimal" placeholder="Ex.: 50.000.000,00" autocomplete="off">
+        <label for="loanF">Forma de pagamento</label>
+        <select id="loanF"><option value="diario">Diário (uma parcela por dia)</option><option value="semanal">Semanal (uma parcela por semana)</option><option value="mensal" selected>Mensal (uma parcela por mês)</option></select>
+        <label for="loanN" id="loanNL">Número de parcelas</label>
+        <input id="loanN" type="number" inputmode="numeric" min="1" step="1" value="12" autocomplete="off">
+        <div class="sim" id="loanSim">Digite o valor para simular.</div>
+        <button class="btn fill" id="loanGo" type="button" style="margin-top:14px">Contratar empréstimo</button>
+        <p class="msg" id="loanMsg"></p>
+      </div>
+      <div id="loanLista"></div>
+      <p class="note">Juros de 0,5% ao mês (simples, proporcional ao prazo), já incluídos no valor das parcelas. O valor cai na hora no saldo da conta e cada parcela é paga com o saldo, aqui ou no extrato. Limite de R$ 500 milhões em empréstimos em aberto.</p>
     </div>
     <div class="card full"><h2>Extrato</h2>
       <input class="busca" id="q" placeholder="Buscar no extrato" autocomplete="off">
@@ -512,12 +538,152 @@ textarea{resize:vertical}
   $('lojaEnvio').addEventListener('click',function(e){ if(e.target===this) fechaEnvio(); });
   $('lnBtn').addEventListener('click',cadastra);
   $('lnArq').addEventListener('change',function(){ lnArquivo=this.files&&this.files[0]||null; });
+  /* ---------- Empréstimo KGM ---------- */
+  /*EMP-CALC-INICIO*/
+  var JURO_MES=0.005, EMP_MAX=500000000, EMP_MIN=100, DIA_EMP=86400000;
+  var FREQ_EMP={diario:{nome:'Diário',pl:'diárias',un:'dia',dias:1,max:180,pad:30},semanal:{nome:'Semanal',pl:'semanais',un:'semana',dias:7,max:104,pad:12},mensal:{nome:'Mensal',pl:'mensais',un:'mês',dias:30,max:60,pad:12}};
+  function arredEmp(n){ return Math.round(n*100)/100; }
+  function somaMeses(ts,k){
+    var d=new Date(ts), dia=d.getDate(), t=new Date(d.getFullYear(),d.getMonth()+k,1,d.getHours(),d.getMinutes(),d.getSeconds());
+    var ult=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(); t.setDate(Math.min(dia,ult)); return t.getTime();
+  }
+  // aceita 500.000.000 / 500000000 / 1.500,50 / R$ 2000,5
+  function valorEmp(t){
+    t=String(t||'').replace(/R\$|\s/g,''); if(!t) return NaN;
+    if(t.indexOf(',')>=0) t=t.replace(/\./g,'').replace(',','.');
+    else if(/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,'');
+    return /^\d+(\.\d+)?$/.test(t)?Number(t):NaN;
+  }
+  function simulaEmp(valor,freq,n,ts){
+    var f=FREQ_EMP[freq], meses=freq==='mensal'?n:n*f.dias/30;
+    var juros=arredEmp(valor*JURO_MES*meses), total=arredEmp(valor+juros), base=Math.floor(total/n*100)/100, parcelas=[];
+    for(var q=1;q<=n;q++) parcelas.push({k:q,valor:q===n?arredEmp(total-base*(n-1)):base,venc:freq==='mensal'?somaMeses(ts,q):ts+q*f.dias*DIA_EMP,paga:false});
+    return {juros:juros,total:total,parcelas:parcelas};
+  }
+  function devedorEmp(l){ return arredEmp((l.parcelas||[]).filter(function(p){return !p.paga;}).reduce(function(a,p){return a+p.valor;},0)); }
+  function principalAbertoEmp(d){
+    return arredEmp(((d&&d.emprestimos)||[]).filter(function(l){return !l.quitado&&l.total>0;}).reduce(function(a,l){ return a+l.principal*devedorEmp(l)/l.total; },0));
+  }
+  function limiteEmp(d){ return Math.max(0,arredEmp(EMP_MAX-principalAbertoEmp(d))); }
+  /*EMP-CALC-FIM*/
+  var loanOcupado=false;
+  var dataEmp=function(ts){ return new Date(ts).toLocaleDateString('pt-BR'); };
+  function loanLeitura(){
+    var f=$('loanF').value, cfg=FREQ_EMP[f]||FREQ_EMP.mensal, v=valorEmp($('loanV').value), n=parseInt($('loanN').value,10);
+    return {f:f,cfg:cfg,v:v,n:n};
+  }
+  function loanErro(x){
+    var disp=dados?limiteEmp(dados):EMP_MAX;
+    if(!isFinite(x.v)||x.v<=0) return 'Digite o valor do empréstimo.';
+    if(x.v<EMP_MIN) return 'O valor mínimo é '+brl(EMP_MIN)+'.';
+    if(x.v>EMP_MAX) return 'O valor máximo por empréstimo é '+brl(EMP_MAX)+'.';
+    if(x.v>disp) return 'Acima do seu limite disponível ('+brl(disp)+').';
+    if(!(x.n>=1)||x.n>x.cfg.max) return 'Escolha de 1 a '+x.cfg.max+' parcelas '+x.cfg.pl+'.';
+    return '';
+  }
+  function loanSimula(){
+    var x=loanLeitura(), box=$('loanSim'); $('loanNL').textContent='Número de parcelas (1 a '+x.cfg.max+')';
+    $('loanN').max=x.cfg.max; box.textContent='';
+    var e=loanErro(x);
+    if(e){ box.textContent=(isFinite(x.v)&&x.v>0)?e:'Digite o valor para simular.'; return; }
+    var r=simulaEmp(x.v,x.f,x.n,Date.now()), ln=function(t,v){ var d=el('div'); d.appendChild(document.createTextNode(t+' ')); d.appendChild(el('b',null,v)); box.appendChild(d); };
+    ln('Você recebe:',brl(x.v));
+    ln('Juros (0,5% ao mês):',brl(r.juros));
+    ln('Total a pagar:',brl(r.total));
+    ln(x.n+(x.n>1?' parcelas '+x.cfg.pl:' parcela')+':',brl(r.parcelas[0].valor)+(r.parcelas[0].valor!==r.parcelas[x.n-1].valor?' (a última: '+brl(r.parcelas[x.n-1].valor)+')':''));
+    ln('Primeiro vencimento:',dataEmp(r.parcelas[0].venc));
+  }
+  function desenhaEmprestimo(){
+    var d=dados, res=$('loanResumo'), lista=$('loanLista'); res.textContent=''; lista.textContent='';
+    var pronto=!!d; $('loanGo').disabled=!pronto||loanOcupado;
+    if(!pronto){ res.appendChild(el('p','vazio','Abra o app uma vez para sincronizar a conta antes de pedir um empréstimo.')); return; }
+    var abertos=(d.emprestimos||[]).filter(function(l){return !l.quitado;});
+    kv(res,'Taxa de juros','0,5% ao mês');
+    kv(res,'Limite disponível',brl(limiteEmp(d))+' de '+brl(EMP_MAX));
+    kv(res,'Empréstimos em aberto',String(abertos.length));
+    var agora=Date.now();
+    (d.emprestimos||[]).slice(0,10).forEach(function(l){
+      var f=FREQ_EMP[l.freq]||FREQ_EMP.mensal, pend=(l.parcelas||[]).filter(function(p){return !p.paga;}), box=el('div','loan'+(l.quitado?' quit':''));
+      box.appendChild(el('h3',null,'Empréstimo de '+brl(l.principal)));
+      kv(box,'Contratado em',dataEmp(l.ts)+' · '+f.nome.toLowerCase()+' · '+l.n+'x');
+      kv(box,'Total com juros',brl(l.total));
+      if(l.quitado){ kv(box,'Situação','Quitado'); lista.appendChild(box); return; }
+      kv(box,'Parcelas pagas',(l.n-pend.length)+' de '+l.n);
+      kv(box,'Saldo devedor',brl(devedorEmp(l)));
+      var pr=pend[0]; if(pr){ var atr=pr.venc<agora; var b=el('b',atr?'atraso':null,brl(pr.valor)+' · '+dataEmp(pr.venc)+(atr?' (atrasada)':'')); var r=el('div','kv'); r.appendChild(el('span',null,'Próxima parcela')); r.appendChild(b); box.appendChild(r); }
+      var ac=el('div','acoes');
+      ac.appendChild(btn('Pagar próxima parcela','fill',function(){ pagaEmp(l.id,false); }));
+      if(pend.length>1) ac.appendChild(btn('Quitar tudo ('+brl(devedorEmp(l))+')','',function(){ pagaEmp(l.id,true); }));
+      box.appendChild(ac); lista.appendChild(box);
+    });
+  }
+  async function contrataEmp(){
+    if(loanOcupado||!user||!dados) return;
+    var x=loanLeitura(), msg=$('loanMsg'); msg.className='msg'; msg.textContent='';
+    var e=loanErro(x); if(e){ msg.textContent=e; return; }
+    var pre=simulaEmp(x.v,x.f,x.n,Date.now());
+    if(!confirm('Contratar '+brl(x.v)+' em '+x.n+(x.n>1?' parcelas '+x.cfg.pl:' parcela')+' de '+brl(pre.parcelas[0].valor)+'?\nTotal a pagar: '+brl(pre.total)+' (juros de '+brl(pre.juros)+').')) return;
+    loanOcupado=true; $('loanGo').disabled=true; msg.className='msg ok'; msg.textContent='Contratando…';
+    try{
+      var dref=fs.collection('dados').doc(user.uid);
+      await fs.runTransaction(async function(tx){
+        var cur=await tx.get(dref); if(!cur.exists) throw new Error('semdados');
+        var cd=cur.data(), d; try{ d=JSON.parse(cd.json); }catch(er){ throw new Error('semdados'); }
+        d.mov=d.mov||[]; d.emprestimos=d.emprestimos||[];
+        if(x.v>limiteEmp(d)) throw new Error('limite');
+        var agora=Date.now(), id='emp'+agora.toString(36)+Math.random().toString(36).slice(2,6), r=simulaEmp(x.v,x.f,x.n,agora);
+        d.emprestimos.unshift({id:id,principal:x.v,freq:x.f,n:x.n,taxaMes:JURO_MES,juros:r.juros,total:r.total,ts:agora,parcelas:r.parcelas,quitado:false});
+        if(!ilimitado()) d.saldo=arredEmp((d.saldo||0)+x.v);
+        d.mov.unshift({id:'m'+agora.toString(36)+Math.random().toString(36).slice(2,7),ts:agora,desc:'Empréstimo KGM Bank',v:x.v,data:new Date(agora).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),motivo:x.n+'x '+x.cfg.nome.toLowerCase()+' · total '+brl(r.total)});
+        var j=JSON.stringify(d); if(j.length>990000) throw new Error('grande');
+        tx.set(dref,{json:j,v:(cd.v||0)+1,aparelho:ID_SITE,atualizado:agora});
+      });
+      $('loanV').value=''; msg.className='msg ok'; msg.textContent='Empréstimo contratado! O valor já está no seu saldo.'; loanSimula();
+    }catch(er){
+      var m=(er&&er.message)||''; msg.className='msg';
+      msg.textContent = m==='limite'?'Acima do seu limite disponível.' : m==='semdados'?'Abra o app uma vez para sincronizar a conta antes de pedir um empréstimo.' : m==='grande'?'Os dados da conta ficaram grandes demais. Quite algum empréstimo antes de pedir outro.' : 'Não foi possível contratar agora. Tente de novo.';
+    }finally{ loanOcupado=false; $('loanGo').disabled=!dados; }
+  }
+  async function pagaEmp(id,tudo){
+    if(loanOcupado||!user||!dados) return;
+    var l=(dados.emprestimos||[]).filter(function(z){return z.id===id;})[0]; if(!l||l.quitado) return;
+    var pend=l.parcelas.filter(function(p){return !p.paga;}), alvo=tudo?pend:pend.slice(0,1);
+    var val=arredEmp(alvo.reduce(function(a,p){return a+p.valor;},0)), msg=$('loanMsg'); msg.className='msg'; msg.textContent='';
+    if(!ilimitado()&&val>(dados.saldo||0)){ toast('Saldo insuficiente para pagar '+brl(val)+'.'); return; }
+    if(!confirm((tudo?'Quitar o empréstimo pagando ':'Pagar a próxima parcela de ')+brl(val)+' com o saldo da conta?')) return;
+    loanOcupado=true;
+    try{
+      var dref=fs.collection('dados').doc(user.uid);
+      await fs.runTransaction(async function(tx){
+        var cur=await tx.get(dref); if(!cur.exists) throw new Error('semdados');
+        var cd=cur.data(), d; try{ d=JSON.parse(cd.json); }catch(er){ throw new Error('semdados'); }
+        d.mov=d.mov||[]; var L=(d.emprestimos||[]).filter(function(z){return z.id===id;})[0];
+        if(!L||L.quitado) throw new Error('quitado');
+        var pe=L.parcelas.filter(function(p){return !p.paga;}), al=tudo?pe:pe.slice(0,1), v=arredEmp(al.reduce(function(a,p){return a+p.valor;},0)), agora=Date.now();
+        if(!al.length) throw new Error('quitado');
+        if(!ilimitado()&&v>(d.saldo||0)) throw new Error('saldo');
+        al.forEach(function(p){ p.paga=true; p.pagaEm=agora; });
+        if(!L.parcelas.some(function(p){return !p.paga;})){ L.quitado=true; L.quitadoEm=agora; }
+        if(!ilimitado()) d.saldo=arredEmp((d.saldo||0)-v);
+        var k1=al[0].k, desc=tudo&&al.length>1?'Quitação do empréstimo KGM ('+al.length+' parcelas)':'Parcela '+k1+'/'+L.n+' do empréstimo KGM';
+        d.mov.unshift({id:'m'+agora.toString(36)+Math.random().toString(36).slice(2,7),ts:agora,desc:desc,v:-v,data:new Date(agora).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),motivo:'Empréstimo KGM Bank'});
+        tx.set(dref,{json:JSON.stringify(d),v:(cd.v||0)+1,aparelho:ID_SITE,atualizado:agora});
+      });
+      toast(tudo?'Empréstimo quitado!':'Parcela paga.');
+    }catch(er){
+      var m=(er&&er.message)||'';
+      toast(m==='saldo'?'Saldo insuficiente.':m==='quitado'?'Este empréstimo já está quitado.':m==='semdados'?'Abra o app uma vez para sincronizar a conta.':'Não foi possível pagar agora. Tente de novo.');
+    }finally{ loanOcupado=false; desenhaEmprestimo(); }
+  }
+  $('loanV').addEventListener('input',loanSimula); $('loanN').addEventListener('input',loanSimula);
+  $('loanF').addEventListener('change',function(){ $('loanN').value=(FREQ_EMP[this.value]||FREQ_EMP.mensal).pad; loanSimula(); });
+  $('loanGo').addEventListener('click',contrataEmp);
   function desenha(){
     var n=nomeUsuario();
     $('nome').textContent = n ? 'Olá, @'+n : 'Olá!';
     $('av').textContent = (n||user.email||'K').charAt(0);
     $('mail').textContent = user.email && !/@contas\.kgmbank\.app$/.test(user.email) ? user.email : '';
-    desenhaSaldo(); desenhaCartoes(); desenhaEmpresa(); desenhaChaves(); desenhaMov(); desenhaLoja();
+    desenhaSaldo(); desenhaCartoes(); desenhaEmpresa(); desenhaChaves(); desenhaMov(); desenhaLoja(); desenhaEmprestimo(); loanSimula();
   }
   function escuta(){
     if(unsub){ unsub(); unsub=null; }
