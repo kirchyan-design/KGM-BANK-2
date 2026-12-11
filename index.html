@@ -208,6 +208,7 @@ html[data-tema] .tema-btn .lua{display:block}
 .fn-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .fn-row:last-child{border-bottom:0}
 .fn-row small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.ed-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.ed-box{background:var(--card,#fff);color:inherit;border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}.ed-box h2{margin:0 0 8px}.ed-btns{display:flex;gap:8px;margin-top:14px}.ed-btns button{flex:1}
 .fn-tot{display:flex;justify-content:space-between;padding:10px 0 0;font-weight:700}
 .fl-it{flex-direction:column;align-items:stretch;gap:8px}
 .fl-it .fl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -2629,6 +2630,71 @@ function addFolha(){
   FD().folha.push({user:u, sal, freq, desde:Date.now(), pagos:[], aj:[], prog:[], auto:{on:true, dias: diasLivres() ? diasNovoFolha.slice() : diasFolha(freq)}});
   salvar(); $('flUser').value=''; $('flSal').value=''; desenha(); toast('Adicionado à folha.'); publicaFolhaMembros(); processaFolha();
 }
+
+// ---- Editar funcionário / item da folha (edição manual) ----
+function fechaEd(){ const m=$('edModal'); if(m) m.remove(); }
+function abreEd(titulo,corpo,onSalvar){
+  fechaEd(); const m=document.createElement('div'); m.id='edModal'; m.className='ed-bg';
+  m.innerHTML='<div class="ed-box" role="dialog" aria-modal="true"><h2>'+esc(titulo)+'</h2>'+corpo+'<p class="msg" id="edErro"></p><div class="ed-btns"><button class="sec" type="button" id="edCancel">Cancelar</button><button type="button" id="edOk">Salvar</button></div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click',ev=>{ if(ev.target===m) fechaEd(); });
+  $('edCancel').onclick=fechaEd; $('edOk').onclick=onSalvar;
+}
+function editaFuncionario(i){
+  const f=(FD().func||[])[i]; if(!f) return;
+  abreEd('Editar funcionário',
+    '<label for="edUser">@ do funcionário</label><input id="edUser" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" value="@'+esc(f.user)+'" oninput="this.value=\'@\'+this.value.replace(/[^A-Za-z0-9._-]/g,\'\')">'+
+    '<label for="edCargo">Cargo</label><input id="edCargo" maxlength="40" autocomplete="off" value="'+esc(f.cargo||'')+'">'+
+    '<label for="edNome">Nome completo</label><input id="edNome" maxlength="60" autocomplete="off" value="'+esc(f.nome||'')+'">'+
+    '<label for="edDepto">Departamento</label><input id="edDepto" maxlength="30" autocomplete="off" value="'+esc(f.depto||'')+'">'+
+    '<label for="edAdm">Admissão</label><input id="edAdm" type="date" value="'+esc(f.adm||'')+'">',
+    ()=>{
+      const e=$('edErro'); e.textContent='';
+      const u=($('edUser').value||'').replace(/^@/,'').trim();
+      if(!fnUserOk(u)) return e.textContent='@ inválido. Use 3 a 20 caracteres: letras, números, ponto, _ ou -.';
+      const fn=FD().func||[], velho=f.user;
+      if(fn.some((x,j)=>j!==i && x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Já existe outro funcionário com esse @.';
+      if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
+      if(u.toLowerCase()!==velho.toLowerCase() && (FD().folha||[]).some(x=>x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha.';
+      f.user=u; f.cargo=($('edCargo').value||'').trim().slice(0,40); f.nome=($('edNome').value||'').trim().slice(0,60); f.depto=($('edDepto').value||'').trim().slice(0,30);
+      f.adm=/^\d{4}-\d{2}-\d{2}$/.test($('edAdm').value||'')?$('edAdm').value:'';
+      (FD().folha||[]).forEach(x=>{ if(x.user.toLowerCase()===velho.toLowerCase()) x.user=u; }); // @ novo vale também na folha
+      fechaEd(); salvar(); desenha(); toast('Funcionário atualizado.'); publicaFolhaMembros();
+    });
+}
+let edDias=[];
+function edDiasDesenha(){ const g=$('edDiasGrid'); if(!g) return; let h=''; for(let d=1;d<=31;d++){ const on=edDias.includes(d); h+='<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="edDiaAlterna('+d+')">'+d+'</button>'; } g.innerHTML=h; }
+function edDiaAlterna(d){ if(edDias.includes(d)) edDias=edDias.filter(x=>x!==d); else { if(edDias.length>=4) return toast('Escolha no máximo 4 dias.'); edDias=edDias.concat(d).sort((a,b)=>a-b); } edDiasDesenha(); }
+function editaFolhaItem(i){
+  const it=(FD().folha||[])[i]; if(!it) return;
+  edDias=diasItem(it).slice();
+  abreEd('Editar na folha',
+    '<label for="edFUser">@ do funcionário</label><input id="edFUser" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" value="@'+esc(it.user)+'" oninput="this.value=\'@\'+this.value.replace(/[^A-Za-z0-9._-]/g,\'\')">'+
+    '<label for="edSal">Salário mensal (R$)</label><input id="edSal" type="text" inputmode="decimal" data-money autocomplete="off" value="'+esc(fmtNum(it.sal))+'">'+
+    '<label>Dias de pagamento automático (até 4)</label><div class="dias-grid" id="edDiasGrid"></div>'+
+    '<p class="msg" style="margin:6px 0 0">Sem nenhum dia marcado, o pagamento automático fica desligado (você ainda paga manualmente). Em meses curtos, cai no último dia do mês.</p>',
+    ()=>{
+      const e=$('edErro'); e.textContent='';
+      const u=($('edFUser').value||'').replace(/^@/,'').trim(), sal=arred2(lerValor('edSal'));
+      if(!fnUserOk(u)) return e.textContent='@ inválido. Use 3 a 20 caracteres: letras, números, ponto, _ ou -.';
+      if(!(sal>0)) return e.textContent='Informe um salário maior que zero.';
+      if(u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return e.textContent='Esse é o @ da própria conta da empresa.';
+      const velho=it.user;
+      if((FD().folha||[]).some((x,j)=>j!==i && x.user.toLowerCase()===u.toLowerCase())) return e.textContent='Esse @ já está na folha.';
+      if(valorFolha(Object.assign({},it,{aj:[]}),sal)<=0) return e.textContent='Os descontos fixos zeram esse salário. Use um valor maior.';
+      const antes=diasItem(it).join(','), hoje=new Date(), y=hoje.getFullYear(), m=hoje.getMonth();
+      it.user=u; it.sal=sal;
+      const f=(FD().func||[]).find(x=>x.user.toLowerCase()===velho.toLowerCase());
+      if(f) f.user=u; else (FD().func=FD().func||[]).push({user:u,cargo:''});
+      if(edDias.join(',')!==antes){
+        const mesPago=(diasItem(it).length?diasItem(it).every(d=>(it.pagos||[]).includes(chaveFolha(y,m,d))):false);
+        it.auto={on:edDias.length>0, dias:edDias.slice()};
+        if(it.auto.on && mesPago) edDias.forEach(d=>{ const k=chaveFolha(y,m,d); if(!it.pagos.includes(k)) it.pagos.push(k); }); // mês já pago: novos dias valem a partir do próximo
+      }
+      fechaEd(); salvar(); desenha(); toast('Folha de @'+u+' atualizada.'); publicaFolhaMembros(); processaFolha();
+    });
+  edDiasDesenha();
+}
 function removeFolha(i){
   const it=(FD().folha||[])[i]; if(!it) return;
   if(!confirm('Tirar @'+it.user+' da folha de pagamento? Ele continua na lista de funcionários.')) return;
@@ -2756,7 +2822,7 @@ function desenhaFolha(){
   const fi=$('flInfo'); if(fi) fi.textContent = ehFolhaEmp() ? 'O salário sai do saldo da conta da empresa e é pago por Pix, direto para a conta do funcionário (@).' : 'O salário é pago por Pix, do saldo da conta, direto para o @ do funcionário.';
   const rs=$('flResumo'); if(rs){ const at=fl.filter(x=>!x.pausado), liqT=arred2(at.reduce((t,x)=>t+valorFolha(x,x.sal),0)), sd=saldoFolha(), cob=liqT>0?Math.floor(sd/liqT):0;
     rs.innerHTML='<div class="row"><span>'+(ehFolhaEmp()?'Saldo da empresa':'Saldo da conta')+'</span><b>'+esc(brl(sd))+'</b></div><div class="row"><span>Funcionários na folha</span><b>'+fl.length+(fl.length!==at.length?' ('+(fl.length-at.length)+' pausado'+(fl.length-at.length>1?'s':'')+')':'')+'</b></div><div class="row"><span>Líquido previsto por mês</span><b>'+esc(brl(liqT))+'</b></div>'+(liqT>0?'<div class="row"><span>Saldo cobre</span><b>'+(cob>=1?cob+(cob===1?' mês':' meses'):'menos de 1 mês')+'</b></div>':''); }
-  $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+detFunc(f)+'</div><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
+  $('fnLista').innerHTML = fs_.length ? fs_.map((f,i)=>'<div class="fn-row"><div><b>'+esc('@'+f.user)+'</b>'+detFunc(f)+'</div><div style="display:flex;gap:6px"><button class="sec mini" onclick="editaFuncionario('+i+')">Editar</button><button class="sec mini" onclick="removeFuncionario('+i+')">Remover</button></div></div>').join('') : '<p class="msg">Nenhum funcionário cadastrado ainda.</p>';
   $('flSug').innerHTML = fs_.map(f=>'<option value="@'+esc(f.user)+'">').join('');
   const selAnt=($('flGer').value||'');
   $('flGer').innerHTML = fl.length ? fl.map(x=>'<option value="'+esc(x.user)+'">'+esc('@'+x.user)+'</option>').join('') : '<option value="">Nenhum funcionário na folha</option>';
@@ -2770,7 +2836,7 @@ function desenhaFolha(){
     const liq = ((it.aj||[]).length||(it.rec||[]).length) ? '<div class="fl-liq">Líquido do mês: <b>'+esc(brl(valorFolha(it,it.sal)))+'</b></div>' : '';
     return '<div class="fn-row fl-it"><div class="fl-top"><div><b>'+esc('@'+it.user)+'</b> · '+esc(brl(it.sal))+'<small>'+esc((it.pausado?'PAUSADO · ':'')+quando)+'</small><small>'+prox+'</small></div></div>'+rcTags(it,i)+aj+liq+pg+
       '<button class="fl-pay" onclick="realizarPagFolha('+i+')">Realizar pagamento</button>'+
-      '<div class="fl-btns"><button class="sec mini" onclick="gerenciaFolha('+i+')">Salário · bônus · programar</button><button class="sec mini" onclick="gerenciaFolha('+i+',true)">Automatizar pagamentos</button><button class="sec mini" onclick="holeriteFolha('+i+')">Holerite</button><button class="sec mini" onclick="pausaFolha('+i+')">'+(it.pausado?'Retomar':'Pausar')+'</button><button class="sec mini" onclick="removeFolha('+i+')">Remover</button></div></div>';
+      '<div class="fl-btns"><button class="sec mini" onclick="gerenciaFolha('+i+')">Salário · bônus · programar</button><button class="sec mini" onclick="gerenciaFolha('+i+',true)">Automatizar pagamentos</button><button class="sec mini" onclick="holeriteFolha('+i+')">Holerite</button><button class="sec mini" onclick="editaFolhaItem('+i+')">Editar</button><button class="sec mini" onclick="pausaFolha('+i+')">'+(it.pausado?'Retomar':'Pausar')+'</button><button class="sec mini" onclick="removeFolha('+i+')">Remover</button></div></div>';
   }).join('')+'<div class="fn-tot"><span>Total da folha por mês</span><span>'+esc(brl(folhaTotal()))+'</span></div>' : '<p class="msg">Nenhum salário na folha ainda.</p>';
   const h=movsFolha().filter(m=>m.folha).slice(0,15);
   $('flHistCard').hidden=!h.length;
