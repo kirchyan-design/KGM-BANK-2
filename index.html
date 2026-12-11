@@ -682,6 +682,24 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <button class="sec full" style="margin-top:8px" onclick="baixaCel('duplo')">Baixar os dois juntos (PNG)</button>
     </div>
   </section>
+  <section id="tab-market" hidden>
+    <div class="card"><h2 id="mkTitulo">KGM Marketplace</h2><p class="msg" id="mkMsg"></p>
+      <button type="button" id="mkLink" hidden onclick="mkCopia()">Copiar link da minha página</button>
+      <button type="button" id="mkTodos" hidden onclick="mkAbre('')">Ver todas as lojas</button></div>
+    <div class="card" id="mkVender"><h2>Vender (empresas)</h2>
+      <input id="mkArroba" placeholder="@ da sua empresa" autocapitalize="none">
+      <button type="button" onclick="mkAtiva()">Abrir minha página</button>
+      <div id="mkForm" hidden>
+        <input id="mkNome" placeholder="Nome do produto" maxlength="60">
+        <input id="mkPreco" placeholder="Preço (ex.: 49,90)" inputmode="decimal">
+        <input id="mkImg" type="file" accept="image/png">
+        <label><input type="checkbox" id="mkPix" checked style="width:auto"> Pix</label>
+        <label><input type="checkbox" id="mkCred" checked style="width:auto"> Crédito (até 12x)</label>
+        <button type="button" onclick="mkPublica()">Publicar produto</button>
+      </div></div>
+    <div id="mkLista"></div>
+  </section>
+
   <section id="tab-loja" hidden>
     <div class="card pres-box" style="text-align:center">
       <h2 style="margin-top:0">Loja KGM</h2>
@@ -907,6 +925,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <button class="di" id="diSaldos" hidden onclick="irPara('saldos')">Saldos dos usuários</button>
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" id="diEmp" onclick="irPara('emprestimo')">Empréstimo</button>
+  <button class="di" onclick="irPara('market'); mkAbre('')">KGM Marketplace</button>
   <button class="di" id="diConj" onclick="irPara('conjunta')">Conta conjunta</button>
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
   <button class="di" onclick="irPara('loja')">Loja KGM</button>
@@ -1359,12 +1378,12 @@ function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && !ehKgm()) n='inicio';
   if(n==='online' && !ehKgm()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social','market'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'); if(n==='loja') desenhaLoja();
-  $('hero').hidden = n==='social'||n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online';
+  $('hero').hidden = n==='market'||n==='social'||n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social','emprestimo','conjunta'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social','emprestimo','conjunta','market'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -5400,6 +5419,115 @@ window.addEventListener('pagehide',onSai);
 setInterval(onBate,ON_BATE);
 setInterval(()=>{ onEscuta(); onDesenha(); },3000);
 setTimeout(onBate,2500);
+</script>
+<script>
+// ===== KGM Marketplace =====
+let mkLoja='', mkMinha='', mkOcupado=false;
+const mkEl=(t,txt)=>{ const e=document.createElement(t); if(txt) e.textContent=txt; return e; };
+const mkErro=err=>toast(err&&err.code==='permission-denied'?'Sem permissão. Publique o firestore.rules novo no Firebase.':'Não foi possível agora. Tente de novo.');
+async function mkAbre(loja){
+  mkLoja=loja; mkMinha=''; $('mkForm').hidden=true; $('mkLink').hidden=true;
+  $('mkTitulo').textContent=loja?'Loja '+loja:'KGM Marketplace';
+  $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja;
+  const lista=$('mkLista'); lista.textContent='';
+  if(!fs||!usuario) return $('mkMsg').textContent='Entre na sua conta para ver o Marketplace.';
+  $('mkMsg').textContent='Carregando…';
+  try{
+    const col=fs.collection('marketProdutos'), uid=usuario.uid;
+    const q=await (loja?col.where('loja','==',loja):col.orderBy('ts','desc').limit(40)).get();
+    if(mkLoja!==loja) return;
+    lista.textContent=''; $('mkMsg').textContent=q.empty?'Nenhum produto ainda.':'';
+    q.forEach(d=>lista.appendChild(mkCartao(d.id,d.data())));
+    if(loja){ const l=await fs.collection('marketLojas').doc(loja).get(); if(l.exists&&l.data().uid===uid){ mkMinha=loja; $('mkLink').hidden=false; $('mkVender').hidden=false; $('mkForm').hidden=false; $('mkArroba').value=loja; } }
+  }catch(err){ $('mkMsg').textContent=''; mkErro(err); }
+}
+function mkCartao(id,p){
+  const c=mkEl('div'); c.className='card';
+  const img=mkEl('img'); img.alt=p.nome; img.style.cssText='width:100%;max-height:260px;object-fit:contain'; if(String(p.img).startsWith('data:image/')) img.src=p.img;
+  const loja=mkEl('button','Ver página '+p.loja); loja.type='button'; loja.onclick=()=>mkAbre(p.loja);
+  c.append(img,mkEl('h2',p.nome),mkEl('p',brl(p.preco)));
+  if(!mkLoja) c.append(loja);
+  const botao=(t,fn)=>{ const b=mkEl('button',t); b.type='button'; b.onclick=fn; c.append(b); };
+  if(usuario.uid===p.uid || ehKgm()) botao('Remover produto',async()=>{ if(!confirm('Remover este produto?')) return; try{ await fs.collection('marketProdutos').doc(id).delete(); c.remove(); }catch(err){ mkErro(err); } });
+  if(usuario.uid!==p.uid){
+    if(p.pix) botao('Comprar no Pix',()=>mkCompra(id,1,false));
+    if(p.credito){
+      const s=mkEl('select'); for(let i=1;i<=12;i++){ const o=mkEl('option',i+'x de '+brl(arred2(p.preco/i))); o.value=i; s.append(o); }
+      c.append(s); botao('Comprar no crédito',()=>mkCompra(id,Number(s.value),true));
+    }
+  }
+  return c;
+}
+async function mkAtiva(){
+  if(!fs||!usuario) return toast('Entre na sua conta.');
+  const a=normChave($('mkArroba').value);
+  if(a.charAt(0)!=='@'||!nomeOk(a.slice(1))) return toast('Digite o @ da sua empresa.');
+  try{
+    const k=await fs.collection('chaves').doc(a).get();
+    if(!k.exists||k.data().uid!==usuario.uid||k.data().conta!=='empresa') return toast('Esse @ não é da sua empresa. Cadastre-o na aba Empresa primeiro.');
+    await fs.collection('marketLojas').doc(a).set({uid:usuario.uid, ts:Date.now()});
+    mkAbre(a);
+  }catch(err){ mkErro(err); }
+}
+function mkCopia(){
+  const url=location.origin+location.pathname+'#loja-'+mkMinha.slice(1);
+  navigator.clipboard?.writeText(url).then(()=>toast('Link copiado.'),()=>prompt('Copie o link:',url));
+}
+async function mkPublica(){
+  if(mkOcupado||!mkMinha) return;
+  const nome=$('mkNome').value.trim(), preco=arred2(lerValor('mkPreco')), file=$('mkImg').files[0], pix=$('mkPix').checked, credito=$('mkCred').checked;
+  if(!nome||!(preco>0)) return toast('Informe o nome e o preço.');
+  if(!file||file.type!=='image/png') return toast('Escolha uma imagem PNG.');
+  if(!pix&&!credito) return toast('Marque Pix, crédito ou os dois.');
+  mkOcupado=true;
+  try{
+    const bmp=await createImageBitmap(file); let lado=600, img='';
+    do{ const r=Math.min(1,lado/Math.max(bmp.width,bmp.height)), cv=mkEl('canvas'); cv.width=Math.max(1,Math.round(bmp.width*r)); cv.height=Math.max(1,Math.round(bmp.height*r)); cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height); img=cv.toDataURL('image/png'); lado=Math.round(lado*0.8); }while(img.length>400000&&lado>100);
+    await fs.collection('marketProdutos').add({uid:usuario.uid, loja:mkMinha, nome, preco, img, pix, credito, ts:Date.now()});
+    $('mkNome').value=''; $('mkPreco').value=''; $('mkImg').value=''; toast('Produto publicado.'); mkAbre(mkMinha);
+  }catch(err){ mkErro(err); }
+  finally{ mkOcupado=false; }
+}
+async function mkCompra(id,n,cred){
+  if(mkOcupado) return; mkOcupado=true;
+  try{
+    const d=await fs.collection('marketProdutos').doc(id).get({source:'server'});
+    if(!d.exists) return toast('Produto não está mais à venda.');
+    const p=d.data(), v=arred2(p.preco), motivo=('Marketplace: '+p.nome+(cred?' · crédito '+n+'x':'')).slice(0,140);
+    const pode=()=>{
+      if(!cred) return v<=db.saldo || (toast('Saldo insuficiente.'),false);
+      if(!db.credito||db.credito.bloq) return toast('Crie ou desbloqueie o cartão de crédito na aba Cartões.'),false;
+      return v<=arred2(limiteCredito()-usadoCredito()) || (toast('Acima do limite disponível.'),false);
+    };
+    if(!pode()) return;
+    const k=await fs.collection('chaves').doc(p.loja).get();
+    if(!k.exists||k.data().uid!==p.uid) return toast('Loja indisponível.');
+    const pf=await perfilDoAlvo(p.uid);
+    if(!(await confirmaPixDestino({empresa:true, arroba:p.loja, email:k.data().email||'', foto:pf.foto, chave:p.loja, valor:v, motivo, titulo:'Confirmar compra', ok:'Pagar', forma:cred?'Cartão de crédito · '+n+'x de '+brl(arred2(v/n))+' (parcelas semanais), sem juros':'Pix (saldo da conta)'}))) return;
+    if(!pode()) return;
+    const dados={para_uid:p.uid, para_chave:p.loja, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:usuario.displayName||'', valor:v, motivo, recebido:false, para_conta:'empresa', criado:firebase.firestore.FieldValue.serverTimestamp()};
+    if(cred) Object.assign(dados,{forma:'credito', n, freq:'semanal'});
+    const ref=await fs.collection('pix').add(dados), agora=Date.now();
+    const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:v, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:p.loja, para_chave:p.loja};
+    if(cred){
+      Object.assign(comp,{n, freq:'semanal'});
+      const base=Math.floor(v/n*100)/100, parcelas=[];
+      for(let q=1;q<=n;q++) parcelas.push({k:q, valor:q===n?arred2(v-base*(n-1)):base, venc:agora+q*7*DIA_MS, paga:false});
+      const compra={id:ref.id, desc:motivo, total:v, n, freq:'semanal', ts:agora, parcelas, comp};
+      db.compras=db.compras||[]; db.compras.unshift(compra);
+      const cb=aplicaCashback(v,motivo); if(cb) compra.cashback=cb;
+      salvar(); desenha();
+    } else mov('Compra no Marketplace: '+p.nome, -v, motivo, comp);
+    toast('Compra feita. Pagamento enviado para '+p.loja+'.');
+  }catch(err){ mkErro(err); }
+  finally{ mkOcupado=false; }
+}
+// Link da loja: ...#loja-nomedaempresa
+function mkHash(){
+  const m=location.hash.match(/^#loja-([A-Za-z0-9._-]{3,20})$/); if(!m) return;
+  let t=0; const iv=setInterval(()=>{ if(typeof usuario!=='undefined'&&usuario&&fs){ clearInterval(iv); irPara('market'); mkAbre('@'+m[1].toLowerCase()); } else if(++t>240) clearInterval(iv); },500);
+}
+window.addEventListener('hashchange',mkHash); mkHash();
 </script>
 </body>
 </html>

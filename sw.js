@@ -1,5 +1,5 @@
 // Rede primeiro: sempre busca a versão nova do GitHub (ignorando cache do navegador e da internet); o cache só serve offline.
-const CACHE = 'kgm-cache-v34';
+const CACHE = 'kgm-cache-v35';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys()

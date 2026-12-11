@@ -302,6 +302,27 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
     }
 
+    // KGM Marketplace: a página da loja só pode ser aberta pelo dono do @ de empresa; produtos só na própria loja.
+    match /marketLojas/{loja} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && !bloqueada()
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/chaves/$(loja)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/chaves/$(loja)).data.conta == 'empresa';
+    }
+    match /marketProdutos/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && !bloqueada()
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.uid == request.auth.uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() >= 1 && request.resource.data.nome.size() <= 60
+        && request.resource.data.preco is number && request.resource.data.preco > 0
+        && request.resource.data.img is string && request.resource.data.img.size() <= 400000
+        && request.resource.data.pix is bool && request.resource.data.credito is bool
+        && (request.resource.data.pix || request.resource.data.credito);
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || ehContaKgm());
+    }
+
     // Conta conjunta: duas pessoas, um saldo compartilhado. Só as duas leem e movimentam; os membros e @ nunca mudam depois de criada.
     // A conta @KGM não pode participar de conta conjunta (nem convidar, nem ser convidada, nem aceitar).
     function temKgm(membros){
