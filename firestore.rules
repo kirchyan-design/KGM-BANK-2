@@ -303,12 +303,48 @@ service cloud.firestore {
     }
 
     // KGM Marketplace: a página da loja só pode ser aberta pelo dono do @ de empresa; produtos só na própria loja.
+    // Cada loja começa com limite de 10 produtos ('usados' conta os cadastrados, 'limite' é o máximo). O dono só soma 1 em 'usados' por produto
+    // cadastrado (junto com o produto, na mesma gravação); só o @KGM aumenta o 'limite' (+10) depois de confirmar o Pix de R$ 5,00.
     match /marketLojas/{loja} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && !bloqueada()
+      allow create: if request.auth != null && !bloqueada()
         && request.resource.data.uid == request.auth.uid
         && get(/databases/$(database)/documents/chaves/$(loja)).data.uid == request.auth.uid
-        && get(/databases/$(database)/documents/chaves/$(loja)).data.conta == 'empresa';
+        && get(/databases/$(database)/documents/chaves/$(loja)).data.conta == 'empresa'
+        && request.resource.data.get('usados', 0) == 0
+        && request.resource.data.get('limite', 10) == 10;
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados'])
+        && request.resource.data.usados == resource.data.get('usados', 0) + 1
+        && request.resource.data.usados <= resource.data.get('limite', 10);
+      allow update: if ehContaKgm()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['limite'])
+        && request.resource.data.limite is int
+        && request.resource.data.limite == resource.data.get('limite', 10) + 10;
+    }
+    // Pedido de +10 produtos (id = @ da loja): o dono cria depois de pagar R$ 5,00 no Pix; só o @KGM confirma ('liberado'). Um pedido por vez.
+    match /marketPedidos/{loja} {
+      allow read: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid || ehContaKgm());
+      allow create: if request.auth != null && !bloqueada()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.loja == loja
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.valor == 5
+        && request.resource.data.pagante is string && request.resource.data.pagante.size() <= 60
+        && get(/databases/$(database)/documents/marketLojas/$(loja)).data.uid == request.auth.uid;
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'liberado'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.loja == loja
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.valor == 5
+        && request.resource.data.pagante is string && request.resource.data.pagante.size() <= 60;
+      allow update: if ehContaKgm()
+        && resource.data.status == 'pendente'
+        && request.resource.data.status == 'liberado'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'liberadoEm']);
     }
     match /marketProdutos/{id} {
       allow read: if request.auth != null;
@@ -320,7 +356,9 @@ service cloud.firestore {
         && request.resource.data.img is string && request.resource.data.img.size() <= 400000
         && (!('qtd' in request.resource.data) || (request.resource.data.qtd is int && request.resource.data.qtd >= 1 && request.resource.data.qtd <= 20))
         && request.resource.data.pix is bool && request.resource.data.credito is bool
-        && (request.resource.data.pix || request.resource.data.credito);
+        && (request.resource.data.pix || request.resource.data.credito)
+        && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados == get(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('usados', 0) + 1
+        && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados <= getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('limite', 10);
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || ehContaKgm());
     }
 

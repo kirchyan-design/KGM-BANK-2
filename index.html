@@ -699,6 +699,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <input id="mkArroba" placeholder="@ da sua empresa" autocapitalize="none">
       <button type="button" onclick="mkAtiva()">Abrir minha página</button>
       <div id="mkForm" hidden>
+        <p class="msg" id="mkCota"></p>
         <input id="mkNome" placeholder="Nome do produto" maxlength="60">
         <input id="mkPreco" placeholder="Preço (ex.: 49,90)" inputmode="decimal">
         <input id="mkImg" type="file" accept="image/png" multiple onchange="mkImgEscolhe(this)">
@@ -707,6 +708,15 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <label><input type="checkbox" id="mkCred" checked style="width:auto"> Crédito (até 12x)</label>
         <button type="button" onclick="mkPublica()">Publicar produto</button>
       </div></div>
+    <div class="card" id="mkPagar" hidden><h2>Limite de produtos atingido</h2>
+      <p class="msg" id="mkPagarTxt"></p>
+      <div id="mkPagarAcoes" style="display:flex;flex-direction:column;gap:12px">
+        <input id="mkPagoNome" placeholder="Nome de quem fez o Pix (ajuda a confirmar)" maxlength="60">
+        <button type="button" onclick="mkCopiaPix()">Copiar Pix copia e cola (R$ 5,00)</button>
+        <button type="button" class="sec" onclick="mkCopiaChave()">Copiar só a chave Pix aleatória</button>
+        <button type="button" onclick="mkPedido()">Já paguei, liberar +10 produtos</button>
+      </div></div>
+    <div class="card" id="mkPedidos" hidden><h2>Pedidos de +10 produtos</h2><div id="mkPedidosLista"></div></div>
     <div class="card" id="mkMinhas" hidden><h2>Minhas compras</h2><div id="mkMinhasLista"></div></div>
     <div id="mkLista"></div>
   </section>
@@ -5438,6 +5448,38 @@ setTimeout(onBate,2500);
 <script>
 // ===== KGM Marketplace =====
 let mkLoja='', mkMinha='', mkOcupado=false, mkCompras={};
+// Limite de produtos por empresa: 10 grátis; cada pacote de +10 custa R$ 5,00 (Pix em dinheiro real, chave aleatória abaixo).
+const MK_PIX_REAL='7d70d37d-7bf7-454b-8ad4-fbf94dd8c49d', MK_PACOTE=10, MK_VALOR_PACOTE=5, MK_LIMITE_INICIAL=10;
+function mkCrc16(t){ let c=0xFFFF; for(let i=0;i<t.length;i++){ c^=t.charCodeAt(i)<<8; for(let j=0;j<8;j++) c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF; } return c.toString(16).toUpperCase().padStart(4,'0'); }
+function mkPixPayload(valor,txid){ // Pix "copia e cola" estático com valor fixo (padrão BR Code do Banco Central)
+  const f=(i,v)=>i+String(v.length).padStart(2,'0')+v;
+  const p=f('00','01')+f('26',f('00','br.gov.bcb.pix')+f('01',MK_PIX_REAL))+f('52','0000')+f('53','986')+f('54',valor.toFixed(2))+f('58','BR')+f('59','KGM BANK')+f('60','BRASIL')+f('62',f('05',txid||'***'))+'6304';
+  return p+mkCrc16(p);
+}
+function mkCopiaTexto(t,ok){ navigator.clipboard?.writeText(t).then(()=>toast(ok),()=>prompt('Copie:',t)); if(!navigator.clipboard) prompt('Copie:',t); }
+function mkCopiaPix(){ mkCopiaTexto(mkPixPayload(MK_VALOR_PACOTE,('KGM'+String(mkMinha).replace(/[^A-Za-z0-9]/g,'')).slice(0,25)),'Pix copia e cola copiado. Cole no app do seu banco.'); }
+function mkCopiaChave(){ mkCopiaTexto(MK_PIX_REAL,'Chave Pix copiada. Pague R$ 5,00.'); }
+async function mkPedido(){
+  if(!mkMinha||mkOcupado) return; mkOcupado=true;
+  try{
+    await fs.collection('marketPedidos').doc(mkMinha).set({uid:usuario.uid, loja:mkMinha, status:'pendente', valor:MK_VALOR_PACOTE, pagante:$('mkPagoNome').value.trim().slice(0,60), ts:Date.now()});
+    toast('Pedido enviado. Assim que o pagamento for confirmado, +'+MK_PACOTE+' produtos são liberados.');
+  }catch(err){ if(err&&err.code==='permission-denied') toast('Já existe um pedido aguardando confirmação.'); else mkErro(err); }
+  finally{ mkOcupado=false; }
+  mkAbre(mkMinha);
+}
+async function mkLibera(loja){ // só o @KGM: confirma que recebeu o Pix de R$ 5,00 e libera +10 produtos
+  if(!ehKgm()||mkOcupado) return;
+  if(!confirm('Confirme que você recebeu R$ '+MK_VALOR_PACOTE+',00 no Pix de '+loja+'. Liberar +'+MK_PACOTE+' produtos?')) return;
+  mkOcupado=true;
+  try{
+    const lr=fs.collection('marketLojas').doc(loja), l=await lr.get({source:'server'}); if(!l.exists) return toast('Loja não encontrada.');
+    const b=fs.batch(); b.update(lr,{limite:(l.data().limite||MK_LIMITE_INICIAL)+MK_PACOTE}); b.update(fs.collection('marketPedidos').doc(loja),{status:'liberado', liberadoEm:Date.now()}); await b.commit();
+    toast('Liberado: +'+MK_PACOTE+' produtos para '+loja+'.');
+  }catch(err){ mkErro(err); }
+  finally{ mkOcupado=false; }
+  mkAbre('');
+}
 const MK_DICA='Escolha de 1 a 20 PNGs. O 1º aparece como amostra com marca d’água; os PNGs originais só são liberados depois do pagamento.';
 const mkEl=(t,txt)=>{ const e=document.createElement(t); if(txt) e.textContent=txt; return e; };
 const mkErro=err=>toast(err&&err.code==='permission-denied'?'Sem permissão. Publique o firestore.rules novo no Firebase.':'Não foi possível agora. Tente de novo.');
@@ -5479,7 +5521,7 @@ function mkBotoesBaixar(c,id,nome,qtd,arq){
 async function mkAbre(loja){
   mkLoja=loja; mkMinha=''; $('mkForm').hidden=true; $('mkLink').hidden=true;
   $('mkTitulo').textContent=loja?'Loja '+loja:'KGM Marketplace';
-  $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja; $('mkMinhas').hidden=true;
+  $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja; $('mkMinhas').hidden=true; $('mkPagar').hidden=true; $('mkPedidos').hidden=true; $('mkCota').textContent='';
   const lista=$('mkLista'); lista.textContent='';
   if(!fs||!usuario) return $('mkMsg').textContent='Entre na sua conta para ver o Marketplace.';
   $('mkMsg').textContent='Carregando…';
@@ -5492,7 +5534,20 @@ async function mkAbre(loja){
     q.forEach(d=>lista.appendChild(mkCartao(d.id,d.data())));
     const cs=Object.values(mkCompras).sort((a,b)=>(b.ts||0)-(a.ts||0)), ml=$('mkMinhasLista'); ml.textContent='';
     if(!loja && cs.length){ cs.forEach(x=>{ const c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.nome+' · '+x.loja)); mkBotoesBaixar(c,x.produto,x.nome,x.qtd||1,x.arq!==false); ml.append(c); }); $('mkMinhas').hidden=false; }
-    if(loja){ const l=await fs.collection('marketLojas').doc(loja).get(); if(l.exists&&l.data().uid===uid){ mkMinha=loja; $('mkLink').hidden=false; $('mkVender').hidden=false; $('mkForm').hidden=false; $('mkArroba').value=loja; } }
+    if(!loja && ehKgm()){ // pedidos de +10 produtos aguardando a confirmação do pagamento
+      const q2=await fs.collection('marketPedidos').where('status','==','pendente').get(), pl=$('mkPedidosLista'); pl.textContent='';
+      q2.forEach(d=>{ const x=d.data(), c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.loja+' · R$ '+Number(x.valor||MK_VALOR_PACOTE).toFixed(2).replace('.',',')),mkEl('small','Pagante: '+(x.pagante||'não informado')));
+        const b=mkEl('button','Confirmar pagamento e liberar +'+MK_PACOTE); b.type='button'; b.onclick=()=>mkLibera(x.loja); c.append(b); pl.append(c); });
+      $('mkPedidos').hidden=q2.empty;
+    }
+    if(loja){ const l=await fs.collection('marketLojas').doc(loja).get(); if(l.exists&&l.data().uid===uid){ mkMinha=loja; $('mkLink').hidden=false; $('mkVender').hidden=false; $('mkForm').hidden=false; $('mkArroba').value=loja;
+      const us=l.data().usados||0, li=l.data().limite||MK_LIMITE_INICIAL; $('mkCota').textContent='Produtos cadastrados: '+us+' de '+li+(us>=li?' · limite atingido':'');
+      if(us>=li){
+        let ped=null; try{ const pd=await fs.collection('marketPedidos').doc(loja).get(); if(pd.exists) ped=pd.data(); }catch(e){}
+        const aguarda=!!(ped&&ped.status==='pendente');
+        $('mkPagarTxt').textContent=aguarda?'Pedido enviado. Assim que o pagamento de R$ 5,00 for confirmado, +'+MK_PACOTE+' produtos são liberados.':'Você já cadastrou '+li+' produtos. Para cadastrar mais '+MK_PACOTE+', pague R$ 5,00 por Pix (dinheiro real) e toque em "Já paguei".';
+        $('mkPagarAcoes').hidden=aguarda; $('mkPagar').hidden=false;
+      } } }
   }catch(err){ $('mkMsg').textContent=''; mkErro(err); }
 }
 function mkCartao(id,p){
@@ -5522,7 +5577,9 @@ async function mkAtiva(){
   try{
     const k=await fs.collection('chaves').doc(a).get();
     if(!k.exists||k.data().uid!==usuario.uid||k.data().conta!=='empresa') return toast('Esse @ não é da sua empresa. Cadastre-o na aba Empresa primeiro.');
-    await fs.collection('marketLojas').doc(a).set({uid:usuario.uid, ts:Date.now()});
+    const lr=fs.collection('marketLojas').doc(a), l=await lr.get();
+    if(!l.exists) await lr.set({uid:usuario.uid, ts:Date.now(), usados:0, limite:MK_LIMITE_INICIAL});
+    else if(l.data().uid!==usuario.uid) return toast('Essa loja pertence a outra conta.');
     mkAbre(a);
   }catch(err){ mkErro(err); }
 }
@@ -5568,6 +5625,9 @@ async function mkPublica(){
   if(files.length>20) return toast('Máximo de 20 PNGs por produto.');
   if(files.some(f=>f.type!=='image/png')) return toast('Todos os arquivos precisam ser PNG.');
   if(!pix&&!credito) return toast('Marque Pix, crédito ou os dois.');
+  const lojaRef=fs.collection('marketLojas').doc(mkMinha); let us=0, li=MK_LIMITE_INICIAL;
+  try{ const ld=await lojaRef.get({source:'server'}); if(ld.exists){ us=ld.data().usados||0; li=ld.data().limite||MK_LIMITE_INICIAL; } }catch(err){ return mkErro(err); }
+  if(us>=li){ toast('Limite de '+li+' produtos atingido. Pague R$ 5,00 para liberar mais '+MK_PACOTE+'.'); return mkAbre(mkMinha); }
   mkOcupado=true;
   const id=fs.collection('marketProdutos').doc().id, feitos=[], info=$('mkImgInfo');
   try{
@@ -5578,7 +5638,9 @@ async function mkPublica(){
       await fs.collection('marketArquivos').doc(k).set({uid:usuario.uid, loja:mkMinha, produto:id, n:i+1, png, ts:Date.now()});
       feitos.push(k);
     }
-    await fs.collection('marketProdutos').doc(id).set({uid:usuario.uid, loja:mkMinha, nome, preco, img, qtd:files.length, pix, credito, ts:Date.now()});
+    const b=fs.batch(); // produto + contador da loja na mesma gravação (o Firestore recusa passar do limite)
+    b.set(fs.collection('marketProdutos').doc(id),{uid:usuario.uid, loja:mkMinha, nome, preco, img, qtd:files.length, pix, credito, ts:Date.now()});
+    b.update(lojaRef,{usados:us+1}); await b.commit();
     $('mkNome').value=''; $('mkPreco').value=''; $('mkImg').value=''; toast('Produto publicado com '+files.length+' PNG'+(files.length>1?'s':'')+'.'); mkAbre(mkMinha);
   }catch(err){
     feitos.forEach(k=>fs.collection('marketArquivos').doc(k).delete().catch(()=>{})); // não deixa arquivos soltos se algo falhar
