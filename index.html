@@ -2893,6 +2893,7 @@ function desenhaEmprestimo(){
 // ===== Conta conjunta (duas pessoas, um saldo compartilhado em conjuntas/{idA_idB}) =====
 // Não mexe nos dados pessoais de ninguém: o saldo conjunto vive só no documento compartilhado do Firestore.
 // O saldo pessoal só muda quando a própria pessoa deposita ou saca (lançamento no extrato dela).
+const CJ_SEM_KGM='A conta @KGM não pode participar de conta conjunta.';
 let unsubConj=null, conjUid='', conjLista=[], conjOcupado=false, conjErro='';
 const conjMeuNome = () => '@'+((usuario&&usuario.displayName)||'').trim().toLowerCase();
 const conjAtiva = () => conjLista.find(c=>c.status==='ativa')||null;
@@ -2950,6 +2951,7 @@ async function convidaConjunta(){
   const alvo=normChave($('cjOutro').value);
   if(!alvo||alvo.charAt(0)!=='@'||!nomeOk(alvo.slice(1))) return e.textContent='Digite o @ da outra pessoa (ex.: @maria).';
   if(alvo===conjMeuNome()) return e.textContent='Você não pode abrir uma conta conjunta com você mesmo.';
+  if(ehKgm()||alvo==='@kgm') return e.textContent=CJ_SEM_KGM;
   conjOcupado=true; e.textContent='Procurando a pessoa…';
   try{
     const k=await comTempo(fs.collection('chaves').doc(alvo).get(),8000);
@@ -2967,6 +2969,7 @@ async function convidaConjunta(){
 async function aceitaConjunta(id){
   if(conjOcupado) return; const c=conjLista.find(x=>x.id===id); if(!c||c.status!=='pendente') return;
   const dono=(c.membros||[]).find(x=>x!==usuario.uid), nomeDono=((c.nomes||{})[dono]||'').toLowerCase(), e=$('cjErro'); e.textContent='';
+  if(ehKgm()||nomeDono==='@kgm') return e.textContent=CJ_SEM_KGM;
   if(conjAtiva()) return e.textContent='Você já tem uma conta conjunta ativa.';
   const digitado=normChave($('cjConf_'+id).value);
   if(digitado!==nomeDono) return e.textContent='Digite exatamente o @ de quem te convidou ('+nomeDono+') para confirmar.';

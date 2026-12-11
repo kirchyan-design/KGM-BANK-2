@@ -303,6 +303,10 @@ service cloud.firestore {
     }
 
     // Conta conjunta: duas pessoas, um saldo compartilhado. Só as duas leem e movimentam; os membros e @ nunca mudam depois de criada.
+    // A conta @KGM não pode participar de conta conjunta (nem convidar, nem ser convidada, nem aceitar).
+    function temKgm(membros){
+      return exists(/databases/$(database)/documents/chaves/$('@kgm')) && uidKgm() in membros;
+    }
     match /conjuntas/{id} {
       allow read: if request.auth != null && request.auth.uid in resource.data.membros;
       allow create: if request.auth != null
@@ -312,13 +316,15 @@ service cloud.firestore {
         && request.resource.data.aceitos == [request.auth.uid]
         && request.resource.data.status == 'pendente'
         && request.resource.data.saldo == 0
-        && request.resource.data.mov.size() == 0;
+        && request.resource.data.mov.size() == 0
+        && !temKgm(request.resource.data.membros);
       allow update: if request.auth != null && !bloqueada()
         && request.auth.uid in resource.data.membros
         && request.resource.data.membros == resource.data.membros
         && request.resource.data.nomes == resource.data.nomes
         && request.resource.data.aceitos.hasAll(resource.data.aceitos)
         && request.resource.data.saldo is number
+        && (resource.data.status == 'ativa' || !temKgm(resource.data.membros))
         && request.resource.data.saldo >= 0
         && request.resource.data.mov.size() <= 100
         && (resource.data.status == 'ativa'
