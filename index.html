@@ -1517,7 +1517,7 @@ function saldoDoContato(c){
 }
 function desenhaContatos(){
   const l=db.contatos||[];
-  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
+  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'&&normChave(c.chave)!=='@'+KGM_USUARIO?` <button class="sec mini" onclick="bloqueiaContato(${i})">${contatoBloq(c)?'Desbloquear conta':'Bloquear conta'}</button>`:''}</span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
   $('stripCt').innerHTML = l.map((c,i)=>`<button class="ctb" onclick="usarContato(${i})"><span class="avatar sm">${avatarCt(c)}</span><small>${esc(c.nome)}</small></button>`).join('');
   $('stripCt').hidden = $('lblCt').hidden = !l.length;
 }
@@ -4297,9 +4297,9 @@ function escutaBloqueio(){
 }
 function escutaListaBloq(){
   if(unsubBloqLista||!fs||!usuario||!ehKgm()) return;
-  unsubBloqLista=fs.collection('bloqueados').onSnapshot(snap=>{ bloqLista=snap.docs.map(d=>Object.assign({uid:d.id},d.data())); desenhaSaldos(); },()=>{ unsubBloqLista=null; });
+  unsubBloqLista=fs.collection('bloqueados').onSnapshot(snap=>{ bloqLista=snap.docs.map(d=>Object.assign({uid:d.id},d.data())); try{ desenhaSaldos(); desenhaContatos(); }catch(e){} },()=>{ unsubBloqLista=null; });
 }
-const estaBloq = x => BLOQ_FIXOS.includes(String(x.user||'').toLowerCase()) || bloqLista.some(b=>b.uid===x.uid);
+const estaBloq = x => { try{ return BLOQ_FIXOS.includes(String(x.user||'').toLowerCase().replace(/^@/,'')) || bloqLista.some(b=>b.uid===x.uid); }catch(e){ return false; } };
 async function alternaBloqueio(uid,nome){
   if(!ehKgm()||!uid) return;
   if(String(nome).toLowerCase()===KGM_USUARIO) return toast('A conta @KGM não pode ser bloqueada.');
@@ -4310,6 +4310,18 @@ async function alternaBloqueio(uid,nome){
     else await fs.collection('bloqueados').doc(uid).set({uid:uid,user:nome,em:Date.now()});
     toast(ja?'@'+nome+' desbloqueada.':'@'+nome+' bloqueada.');
   }catch(err){ toast((err&&err.code==='permission-denied')?'Sem permissão. Publique o firestore.rules novo no Firebase.':'Não foi possível agora. Confira a internet.'); }
+}
+function contatoBloq(c){
+  try{ const n=normChave(c.chave).replace(/^@/,''); return BLOQ_FIXOS.includes(n) || bloqLista.some(b=>(c.uid&&b.uid===c.uid)||String(b.user||'').toLowerCase()===n); }catch(e){ return false; }
+}
+async function bloqueiaContato(i){
+  const c=(db.contatos||[])[i]; if(!c||!ehKgm()) return;
+  const chave=normChave(c.chave), nome=chave.replace(/^@/,'');
+  if(!chave.startsWith('@')) return toast('Só dá para bloquear contatos com @usuário.');
+  let uid=c.uid;
+  if(!uid){ try{ const d=await fs.collection('chaves').doc(chave).get(); uid=d.exists?d.data().uid:''; }catch(e){} }
+  if(!uid) return toast('Não encontrei a conta '+chave+'.');
+  alternaBloqueio(uid,nome);
 }
 var unsubUsers=null, usersUid='';
 function paraUsuarios(){ if(unsubUsers){ unsubUsers(); unsubUsers=null; } usersUid=''; const d=document.getElementById('diUsers'); if(d) d.hidden=true; }
@@ -4334,8 +4346,10 @@ function desenhaSaldos(){
   const l=q ? todos.filter(x=>semAcento(x.user).indexOf(q)>=0) : todos;
   $('saldosResumo').innerHTML='<span>'+todos.length+' conta'+(todos.length===1?'':'s')+'</span><span>Total '+esc(brl(total))+'</span>';
   $('listaSaldos').innerHTML = l.length ? l.map(x=>{
-    const ms=x.atualizado && x.atualizado.toMillis ? x.atualizado.toMillis() : 0;
-    return '<div class="fn-row"><div><b>'+esc('@'+x.user)+'</b>'+(estaBloq(x)?'<small style="color:var(--red)">BLOQUEADA</small>':'')+(ms?'<small>Atualizado em '+esc(new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'</div><span style="display:flex;align-items:center;gap:8px"><b>'+esc(brl(Number(x.saldo)||0))+'</b>'+(String(x.user||'').toLowerCase()===KGM_USUARIO?'':'<button class="sec mini" onclick="alternaBloqueio(\''+esc(x.uid)+'\',\''+esc(x.user)+'\')">'+(estaBloq(x)?'Desbloquear':'Bloquear')+'</button>')+'</span></div>';
+    const ms=x.atualizado && x.atualizado.toMillis ? x.atualizado.toMillis() : 0, nome=String(x.user||''), bq=estaBloq(x);
+    return '<div class="fn-row" style="flex-wrap:wrap"><div style="flex:1 1 150px;min-width:0"><b style="overflow-wrap:anywhere">'+esc('@'+nome)+'</b>'+(bq?'<small style="color:var(--red)">BLOQUEADA</small>':'')+(ms?'<small>Atualizado em '+esc(new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'</div>'+
+      '<b style="flex:0 1 auto;max-width:100%;text-align:right;overflow-wrap:anywhere">'+esc(brl(Number(x.saldo)||0))+'</b>'+
+      (nome.toLowerCase()===KGM_USUARIO||!x.uid?'':'<button class="sec mini" style="flex:1 0 100%" onclick="alternaBloqueio(\''+esc(x.uid)+'\',\''+esc(nome)+'\')">'+(bq?'Desbloquear conta':'Bloquear conta')+'</button>')+'</div>';
   }).join('') : '<p class="msg">'+(todos.length?'Nenhuma conta com esse nome.':'Nenhuma conta publicou o saldo ainda. Elas aparecem quando abrirem a versão atual do app.')+'</p>';
 }
 // ---- Presente KGM Bank & Maison Bloom by Lary: aparece uma única vez para cada cliente (flag db.presenteKgm, sincronizada entre aparelhos) ----
