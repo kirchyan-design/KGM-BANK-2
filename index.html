@@ -3913,9 +3913,12 @@ function empLiberada(){ return empLibNuvem || EMPRESAS_LIBERADAS.some(empMatch);
 function aplicaCreditoEmpresa(){
   if(!(db.empresa&&db.empresa.nome)) return;
   const c=empConta(); c.creditos=c.creditos||[]; let mudou=false;
+  // Créditos de empresa valem uma única vez: a lista db.empCreditos NÃO é apagada ao fechar a empresa (limpaEmpresa), então reabrir não dá o crédito de novo.
+  db.empCreditos=db.empCreditos||[];
+  c.creditos.forEach(i=>{ if(!db.empCreditos.includes(i)){ db.empCreditos.push(i); mudou=true; } });
   EMPRESAS_LIBERADAS.forEach(x=>{
-    if(x.credito>0 && x.id && empMatch(x) && !c.creditos.includes(x.id)){
-      c.saldo=Math.round((c.saldo+x.credito)*100)/100; c.mov.unshift({id:'cred:'+x.id, ts:Date.now(), desc:x.desc||'Crédito KGM Bank',v:x.credito,data:hora()}); c.creditos.push(x.id); mudou=true;
+    if(x.credito>0 && x.id && empMatch(x) && !c.creditos.includes(x.id) && !db.empCreditos.includes(x.id)){
+      c.saldo=Math.round((c.saldo+x.credito)*100)/100; c.mov.unshift({id:'cred:'+x.id, ts:Date.now(), desc:x.desc||'Crédito KGM Bank',v:x.credito,data:hora()}); c.creditos.push(x.id); db.empCreditos.push(x.id); mudou=true;
     }
   });
   if(mudou) salvar();
@@ -4066,6 +4069,7 @@ function limpaEmpresa(){
   c.chaves.forEach(k=>{ if(fs&&usuario) fs.collection('chaves').doc(k.valor).delete().catch(()=>{}); });
   if(fs&&usuario&&db.empresa&&db.empresa.nome) fs.collection('chaves').doc('@'+db.empresa.nome.toLowerCase()).delete().catch(()=>{}); // libera o @
   if(fs&&usuario&&db.empresa){ if(db.empresa.cnpj) soltaChaveEmp(cnpjChave(db.empresa.cnpj)); if(db.empresa.email) soltaChaveEmp(db.empresa.email.toLowerCase()); }
+  db.empCreditos=uniaoLista(db.empCreditos,c.creditos); // lembra os créditos já recebidos: reabrir a empresa não ganha de novo
   delete db.empresa; delete db.emp; salvar(); desenhaEmpresa(true); toast('Dados da empresa apagados.');
 }
 async function cadastrarChaveEmp(){
@@ -4155,7 +4159,7 @@ const uniaoPor = (a,b,campo) => { a=(a||[]).slice(); (b||[]).forEach(x=>{ if(!a.
 function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outro contribui com lançamentos, listas e créditos já aplicados
   const r=base, m=mesclaMov(r.mov,outro.mov); r.mov=m.mov; r.saldo=somaSaldo(r.saldo,m.delta);
   if(outro.emp){ r.emp=r.emp||{saldo:0,mov:[],chaves:[]}; const e=mesclaMov(r.emp.mov,outro.emp.mov); r.emp.mov=e.mov; r.emp.saldo=somaSaldo(r.emp.saldo,e.delta); r.emp.creditos=uniaoLista(r.emp.creditos,outro.emp.creditos); r.emp.chaves=uniaoPor(r.emp.chaves,outro.emp.chaves,'valor'); }
-  r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes);
+  r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes); r.empCreditos=uniaoLista(r.empCreditos,outro.empCreditos);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id'); r.emprestimos=uniaoPor(r.emprestimos,outro.emprestimos,'id');
   r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios); r.novLoja=!!(r.novLoja||outro.novLoja);
