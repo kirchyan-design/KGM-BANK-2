@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ var TC={atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||(t0==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t0='atlantico'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
+<script>try{ var TC={atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||(t0==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t0='atlantico'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); if(t0==='atlantico' && localStorage.getItem('kgm_natal')!=='0') document.documentElement.setAttribute('data-natal','1'); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#F5F7F6;--pix:#087C78;--olive:#087C78;--olive2:#C4CDD0;--bg:#123B3C;--card:#174849;--mut:#C4CDD0;--line:#2C5A5B;--red:#E8A9B6}
@@ -367,6 +367,14 @@ html[data-tema="atlantico"] .pres-box{border-color:#C4CDD0}
 html[data-tema="atlantico"] .pres-box h2,html[data-tema="atlantico"] .pres-ass,html[data-tema="atlantico"] .pres-boas,html[data-tema="atlantico"] .loja-preco{color:#C4CDD0}
 html[data-tema="atlantico"] .loja-ok{color:#C4CDD0;border-color:#C4CDD0}
 
+/* ===== Enfeites de Natal: só no tema Atlântico e só com "data-natal"; liga/desliga em Configurações ===== */
+.enf{display:none}
+html[data-natal="1"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.38;background:url(natal-arvore.png) no-repeat center calc(100% - 62px - env(safe-area-inset-bottom))/auto min(80vh,620px)}
+html[data-natal="1"] .card{background:rgba(23,72,73,.88)}
+html[data-natal="1"] #login{background:linear-gradient(rgba(18,59,60,.78),rgba(18,59,60,.78)),url(natal-arvore.png) no-repeat center bottom/auto 78%,var(--bg)}
+html[data-natal="1"] .enf{display:flex;align-items:center;height:66px;margin:-4px 6px 10px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.enf.e-esq{justify-content:flex-start}.enf.e-cen{justify-content:center}.enf.e-dir{justify-content:flex-end}
+.enf img{height:60px;width:auto;max-width:96px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4));-webkit-user-drag:none}
 /* ===== Tema natalino ===== */
 html[data-tema="natal"]{--ink:#FFF6E5;--pix:#B3202C;--olive:#2F8F54;--olive2:#8FD3A3;--bg:#0B2416;--card:#11331F;--mut:#A9CDB5;--line:#245238;--red:#FF9A9A;--gold2:#F6D77A}
 html[data-tema="natal"] .ic.in{background:#17462C}
@@ -791,6 +799,8 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <button class="sec" id="tema-rosa" onclick="setTema('rosa')">🌸 Rosa</button>
         <button class="sec" id="tema-laranja" onclick="setTema('laranja')">🟠 Pôr do sol</button>
       </div>
+      <button class="sec full2" id="btnNatal" onclick="alternaNatal()">🎄 Desativar enfeites de Natal</button>
+      <div class="msg" id="natalNota">Árvore de fundo e enfeites pelas páginas. Aparecem só no tema Atlântico.</div>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -1196,6 +1206,7 @@ function setTema(t){
   const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', TEMAS_COR[t]||'#123B3C');
   if(window.ligaNeve) ligaNeve(t==='natal');
   Object.keys(TEMAS_COR).forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
+  if(typeof aplicaNatal==='function') aplicaNatal();
 }
 
 // ===== Neve caindo (só no tema natalino) =====
@@ -1221,6 +1232,30 @@ function setTema(t){
   addEventListener('resize',()=>{ if(raf) { medida(); } });
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(document.documentElement.getAttribute('data-tema')==='natal' && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
 })();
+
+// ===== Enfeites de Natal (só no tema Atlântico) =====
+const ENF_IMGS=['natal-sinos.png','natal-presentes.png','natal-coroa.png','natal-meia.png','natal-coroa-vila.png'];
+function natalLigado(){ try{ return localStorage.getItem('kgm_natal')!=='0'; }catch(e){ return true; } }
+function enfeitaNatal(){ // espalha os enfeites entre os cartões de cada página (só decoração: não recebem toque)
+  document.querySelectorAll('.enf').forEach(e=>e.remove());
+  if(document.documentElement.getAttribute('data-natal')!=='1') return;
+  const POS=['e-dir','e-esq','e-cen','e-esq','e-dir','e-cen'];
+  let k=0;
+  const poe=(ref,dentro)=>{ const d=document.createElement('div'); d.className='enf '+POS[k%POS.length]; d.setAttribute('aria-hidden','true'); const im=document.createElement('img'); im.src=ENF_IMGS[k%ENF_IMGS.length]; im.alt=''; im.draggable=false; d.appendChild(im); if(dentro) ref.appendChild(d); else ref.after(d); k++; };
+  document.querySelectorAll('main > section').forEach(sec=>{
+    const cs=[...sec.children].filter(c=>c.classList && c.classList.contains('card'));
+    cs.forEach((c,i)=>{ if(i%2===1 && i<cs.length-1) poe(c,false); });
+    if(!cs.length) poe(sec,true); else if(cs.length<3) poe(cs[cs.length-1],false); // páginas sem cartões diretos ganham um enfeite no fim
+  });
+  const lb=document.querySelector('#login .box'); if(lb) poe(lb,true);
+}
+function aplicaNatal(){
+  const de=document.documentElement, on=natalLigado() && de.getAttribute('data-tema')==='atlantico';
+  if(on) de.setAttribute('data-natal','1'); else de.removeAttribute('data-natal');
+  const b=$('btnNatal'); if(b) b.textContent=natalLigado()?'🎄 Desativar enfeites de Natal':'🎄 Ativar enfeites de Natal';
+  enfeitaNatal();
+}
+function alternaNatal(){ try{ localStorage.setItem('kgm_natal', natalLigado()?'0':'1'); }catch(e){} aplicaNatal(); toast(natalLigado()?'Enfeites de Natal ativados.':'Enfeites de Natal desativados.'); }
 function alternaTema(){ const ordem=['atlantico','vinho','dourado','natal','oceano','esmeralda','violeta','rosa','laranja']; const a=document.documentElement.getAttribute('data-tema')||'atlantico'; setTema(ordem[(ordem.indexOf(a)+1)%ordem.length]); } // o botão do menu passa por todos os temas
 (function(){ let t='atlantico'; try{ t=localStorage.getItem('kgm_tema_v2')||'atlantico'; if(t==='normal'||(t==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t='atlantico'; localStorage.setItem('kgm_tema_mig','1'); }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
