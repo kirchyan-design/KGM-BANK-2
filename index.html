@@ -2848,9 +2848,9 @@ function desenhaEmprestimo(){
   const L=db.emprestimos||[]; $('empListaCard').hidden=!L.length;
   $('empLista').innerHTML=L.slice(0,10).map(l=>{
     const pagas=l.parcelas.filter(p=>p.paga).length, prox=l.parcelas.find(p=>!p.paga), atr=prox&&prox.venc<Date.now(), f=FREQ_EMP[l.freq]||FREQ_EMP.mensal;
-    return '<div class="row" style="flex-wrap:wrap"><div>Empréstimo de '+esc(brl(l.principal))+'<small>'+esc(f.nome)+' · '+l.n+(l.n>1?' parcelas':' parcela')+' · total '+esc(brl(l.total))+' · '+pagas+'/'+l.n+' pagas</small>'+
+    return '<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div style="flex:none"><b style="display:block;white-space:normal;font-size:16px">Empréstimo de '+esc(brl(l.principal))+'</b><small>'+esc(f.nome)+' · '+l.n+(l.n>1?' parcelas':' parcela')+' · total '+esc(brl(l.total))+' · '+pagas+'/'+l.n+' pagas</small>'+
       (prox?'<small>Próxima: '+esc(brl(prox.valor))+' em '+esc(dataEmp(prox.venc))+(atr?' · <b style="display:inline;color:var(--red)">atrasada</b>':'')+'</small><small>Falta pagar: '+esc(brl(devedorEmp(l)))+'</small>':'<small>Quitado</small>')+'</div>'+
-      (prox?'<span><button class="sec mini" onclick="pagaParcelasEmp(\''+l.id+'\',false)">Pagar próxima parcela</button> <button class="sec mini" onclick="pagaParcelasEmp(\''+l.id+'\',true)">Quitar tudo</button></span>':'')+'</div>';
+      (prox?'<div style="display:flex;gap:8px;flex-wrap:wrap;flex:none"><button class="sec mini" style="flex:1;min-width:140px" onclick="pagaParcelasEmp(\''+l.id+'\',false)">Pagar próxima parcela</button><button class="sec mini" style="flex:1;min-width:110px" onclick="pagaParcelasEmp(\''+l.id+'\',true)">Quitar tudo</button></div>':'')+'</div>';
   }).join('');
   empSimula();
 }
