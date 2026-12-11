@@ -264,5 +264,34 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       allow delete: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
     }
+
+    // Conta conjunta: duas pessoas, um saldo compartilhado. Só as duas leem e movimentam; os membros e @ nunca mudam depois de criada.
+    match /conjuntas/{id} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.membros;
+      allow create: if request.auth != null
+        && request.auth.uid in request.resource.data.membros
+        && request.resource.data.membros.size() == 2
+        && request.resource.data.membros[0] != request.resource.data.membros[1]
+        && request.resource.data.aceitos == [request.auth.uid]
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.saldo == 0
+        && request.resource.data.mov.size() == 0;
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.membros
+        && request.resource.data.membros == resource.data.membros
+        && request.resource.data.nomes == resource.data.nomes
+        && request.resource.data.aceitos.hasAll(resource.data.aceitos)
+        && request.resource.data.saldo is number
+        && request.resource.data.saldo >= 0
+        && request.resource.data.mov.size() <= 100
+        && (resource.data.status == 'ativa'
+            ? (request.resource.data.status == 'ativa' && request.resource.data.aceitos == resource.data.aceitos)
+            : (request.resource.data.saldo == 0
+               && (request.resource.data.status == 'pendente'
+                   || (request.resource.data.status == 'ativa' && request.resource.data.aceitos.size() == 2))));
+      allow delete: if request.auth != null
+        && request.auth.uid in resource.data.membros
+        && (resource.data.status == 'pendente' || resource.data.saldo == 0);
+    }
   }
 }

@@ -555,6 +555,13 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     </div>
     <div class="card" id="empListaCard" hidden><h2>Meus empréstimos</h2><div id="empLista"></div></div>
   </section>
+  <section id="tab-conjunta" hidden>
+    <div class="card"><h2>Conta conjunta</h2>
+      <p class="msg" style="margin:0 0 8px">Uma conta compartilhada entre duas pessoas: o saldo é um só e aparece igual nos dois apps, em tempo real. Cada pessoa continua com a sua conta normal, que nunca é alterada ou misturada: só o que você depositar ou sacar aqui mexe no seu saldo.</p>
+      <div id="cjBox"></div>
+    </div>
+    <div class="card" id="cjMovCard" hidden><h2>Movimentações da conta conjunta</h2><div id="cjMov"></div></div>
+  </section>
   <section id="tab-funcionarios" hidden>
     <div class="card"><h2>Lista de funcionários</h2>
       <p class="msg" style="margin-top:0">Cadastre o @ de cada funcionário que tem conta no KGM Bank.</p>
@@ -887,6 +894,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <button class="di" id="diSaldos" hidden onclick="irPara('saldos')">Saldos dos usuários</button>
   <button class="di" onclick="irPara('cartao')">Cartão virtual</button>
   <button class="di" id="diEmp" onclick="irPara('emprestimo')">Empréstimo</button>
+  <button class="di" id="diConj" onclick="irPara('conjunta')">Conta conjunta</button>
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
   <button class="di" onclick="irPara('loja')">Loja KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
@@ -1337,16 +1345,17 @@ function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && !ehKgm()) n='inicio';
   if(n==='online' && !ehKgm()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','emprestimo','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'); if(n==='loja') desenhaLoja();
   $('hero').hidden = n==='social'||n==='config'||n==='contatos'||n==='empresa'||n==='comentarios'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social','emprestimo'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social','emprestimo','conjunta'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
   if(n==='emprestimo') desenhaEmprestimo();
+  if(n==='conjunta') escutaConjunta(); else paraConjunta();
   if(n==='empresa') desenhaEmpresa(true);
   if(n==='comentarios') escutaComentarios(); else paraComentarios();
   if(n==='inicio') aplicaInicio(); else paraFeed();
@@ -2863,6 +2872,136 @@ function desenhaEmprestimo(){
       (prox?'<div style="display:flex;gap:8px;flex-wrap:wrap;flex:none"><button class="sec mini" style="flex:1;min-width:140px" onclick="pagaParcelasEmp(\''+l.id+'\',false)">Pagar próxima parcela</button><button class="sec mini" style="flex:1;min-width:110px" onclick="pagaParcelasEmp(\''+l.id+'\',true)">Quitar tudo</button></div>':'')+'</div>';
   }).join('');
   empSimula();
+}
+
+// ===== Conta conjunta (duas pessoas, um saldo compartilhado em conjuntas/{idA_idB}) =====
+// Não mexe nos dados pessoais de ninguém: o saldo conjunto vive só no documento compartilhado do Firestore.
+// O saldo pessoal só muda quando a própria pessoa deposita ou saca (lançamento no extrato dela).
+let unsubConj=null, conjUid='', conjLista=[], conjOcupado=false, conjErro='';
+const conjMeuNome = () => '@'+((usuario&&usuario.displayName)||'').trim().toLowerCase();
+const conjAtiva = () => conjLista.find(c=>c.status==='ativa')||null;
+const conjOutro = c => { const u=(c.membros||[]).find(x=>x!==usuario.uid); return (c.nomes&&c.nomes[u])||'outra pessoa'; };
+function paraConjunta(){ if(unsubConj){ unsubConj(); unsubConj=null; } }
+function escutaConjunta(){
+  if(!fs||!usuario){ conjLista=[]; desenhaConjunta(); return; }
+  if(unsubConj && conjUid===usuario.uid){ desenhaConjunta(); return; }
+  paraConjunta(); conjUid=usuario.uid; conjLista=[]; conjErro=''; desenhaConjunta();
+  const uid=usuario.uid;
+  unsubConj=fs.collection('conjuntas').where('membros','array-contains',uid).onSnapshot(snap=>{
+    if(!usuario||usuario.uid!==uid) return;
+    conjLista=[]; snap.forEach(d=>conjLista.push(Object.assign({id:d.id},d.data()))); conjErro=''; desenhaConjunta();
+  },err=>{ conjErro=(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique o firestore.rules novo no Firebase.':'Não foi possível carregar a conta conjunta. Confira a internet.'; desenhaConjunta(); });
+}
+async function convidaConjunta(){
+  if(conjOcupado) return; const e=$('cjErro'); e.textContent='';
+  if(ehEmpresarial()) return e.textContent='Contas empresariais não têm conta conjunta.';
+  if(!fs||!usuario) return e.textContent='Entre na sua conta para criar a conta conjunta.';
+  if(!usuario.displayName) return e.textContent='Defina o seu nome de usuário (@) antes.';
+  if(conjAtiva()) return e.textContent='Você já tem uma conta conjunta ativa.';
+  const alvo=normChave($('cjOutro').value);
+  if(!alvo||alvo.charAt(0)!=='@'||!nomeOk(alvo.slice(1))) return e.textContent='Digite o @ da outra pessoa (ex.: @maria).';
+  if(alvo===conjMeuNome()) return e.textContent='Você não pode abrir uma conta conjunta com você mesmo.';
+  conjOcupado=true; e.textContent='Procurando a pessoa…';
+  try{
+    const k=await comTempo(fs.collection('chaves').doc(alvo).get(),8000);
+    if(!k.exists||k.data().tipo!=='usuario'||k.data().conta==='empresa'||!k.data().uid){ e.textContent='Não encontrei o usuário '+alvo+' no KGM Bank.'; return; }
+    const outroUid=k.data().uid; if(outroUid===usuario.uid) return e.textContent='Você não pode abrir uma conta conjunta com você mesmo.';
+    const id=[usuario.uid,outroUid].sort().join('_'), ja=conjLista.find(c=>c.id===id);
+    if(ja) return e.textContent=(ja.aceitos||[]).includes(usuario.uid)?'Você já convidou '+alvo+'. Aguarde a confirmação.':alvo+' já convidou você. Confirme o convite abaixo.';
+    if(!confirm('Convidar '+alvo+' para uma conta conjunta? Ela precisa digitar o seu @ para confirmar.')) { e.textContent=''; return; }
+    const nomes={}; nomes[usuario.uid]=conjMeuNome(); nomes[outroUid]=alvo;
+    await fs.collection('conjuntas').doc(id).set({membros:[usuario.uid,outroUid].sort(), nomes, aceitos:[usuario.uid], status:'pendente', saldo:0, mov:[], criado:Date.now(), v:1});
+    $('cjOutro').value=''; e.textContent=''; toast('Convite enviado para '+alvo+'.');
+  }catch(err){ e.textContent=(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique o firestore.rules novo no Firebase.':'Não foi possível enviar o convite agora. Tente de novo.'; }
+  finally{ conjOcupado=false; }
+}
+async function aceitaConjunta(id){
+  if(conjOcupado) return; const c=conjLista.find(x=>x.id===id); if(!c||c.status!=='pendente') return;
+  const dono=(c.membros||[]).find(x=>x!==usuario.uid), nomeDono=((c.nomes||{})[dono]||'').toLowerCase(), e=$('cjErro'); e.textContent='';
+  if(conjAtiva()) return e.textContent='Você já tem uma conta conjunta ativa.';
+  const digitado=normChave($('cjConf_'+id).value);
+  if(digitado!==nomeDono) return e.textContent='Digite exatamente o @ de quem te convidou ('+nomeDono+') para confirmar.';
+  conjOcupado=true;
+  try{
+    await fs.runTransaction(async tx=>{
+      const ref=fs.collection('conjuntas').doc(id), d=await tx.get(ref); if(!d.exists) throw new Error('sumiu');
+      const x=d.data(); if(x.status!=='pendente') throw new Error('estado');
+      tx.update(ref,{status:'ativa', aceitos:[...new Set([...(x.aceitos||[]),usuario.uid])], v:(x.v||0)+1});
+    });
+    toast('Conta conjunta ativada!');
+  }catch(err){ e.textContent=(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique o firestore.rules novo no Firebase.':'Não foi possível confirmar agora. Tente de novo.'; }
+  finally{ conjOcupado=false; desenhaConjunta(); }
+}
+async function removeConjunta(id,msgOk){
+  if(conjOcupado) return; conjOcupado=true;
+  try{ await fs.collection('conjuntas').doc(id).delete(); toast(msgOk); }
+  catch(err){ toast('Não foi possível agora. Tente de novo.'); }
+  finally{ conjOcupado=false; }
+}
+function recusaConjunta(id){ if(confirm('Recusar/cancelar este convite?')) removeConjunta(id,'Convite removido.'); }
+function encerraConjunta(id){
+  const c=conjLista.find(x=>x.id===id); if(!c) return;
+  if(arred2(c.saldo||0)>0) return toast('Antes de encerrar, saque todo o saldo da conta conjunta.');
+  if(confirm('Encerrar a conta conjunta com '+conjOutro(c)+'? Vale para as duas pessoas.')) removeConjunta(id,'Conta conjunta encerrada.');
+}
+async function movimentaConjunta(tipo){ // 'dep' = da minha conta para a conjunta · 'saq' = da conjunta para a minha
+  if(conjOcupado) return; const c=conjAtiva(), e=$('cjErro'); e.textContent=''; if(!c) return;
+  const v=arred2(lerValor(tipo==='dep'?'cjDep':'cjSaq'));
+  if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
+  if(tipo==='dep' && v>db.saldo) return e.textContent='Saldo insuficiente na sua conta.';
+  if(tipo==='saq' && v>arred2(c.saldo||0)) return e.textContent='A conta conjunta não tem esse saldo.';
+  const outro=conjOutro(c);
+  if(!confirm((tipo==='dep'?'Depositar ':'Sacar ')+brl(v)+(tipo==='dep'?' na conta conjunta com ':' da conta conjunta com ')+outro+'?')) return;
+  conjOcupado=true;
+  try{
+    const agora=Date.now(), idm=novoIdMov();
+    await fs.runTransaction(async tx=>{
+      const ref=fs.collection('conjuntas').doc(c.id), d=await tx.get(ref); if(!d.exists) throw new Error('sumiu');
+      const x=d.data(); if(x.status!=='ativa') throw new Error('estado');
+      const novo=arred2((x.saldo||0)+(tipo==='dep'?v:-v)); if(novo<0) throw new Error('saldo');
+      const m=[{id:idm,ts:agora,uid:usuario.uid,nome:conjMeuNome(),v:tipo==='dep'?v:-v,desc:tipo==='dep'?'Depósito':'Saque'}].concat(x.mov||[]).slice(0,100);
+      tx.update(ref,{saldo:novo, mov:m, v:(x.v||0)+1});
+    });
+    // só depois de gravar na conta conjunta, lança no extrato pessoal (uma vez)
+    db.saldo=arred2(db.saldo+(tipo==='dep'?-v:v));
+    db.mov.unshift({id:idm,ts:agora,desc:(tipo==='dep'?'Depósito na conta conjunta com ':'Saque da conta conjunta com ')+outro,v:tipo==='dep'?-v:v,data:hora(),motivo:'Conta conjunta'});
+    salvar(); desenha(); $(tipo==='dep'?'cjDep':'cjSaq').value='';
+    toast(tipo==='dep'?'Depósito feito.':'Saque feito.');
+  }catch(err){
+    e.textContent=(err&&err.message==='saldo')?'A conta conjunta não tem esse saldo.':(err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique o firestore.rules novo no Firebase.':'Não foi possível concluir agora. Seu saldo não foi alterado.';
+  }finally{ conjOcupado=false; desenhaConjunta(); }
+}
+function desenhaConjunta(){
+  const box=$('cjBox'); if(!box) return; const movC=$('cjMovCard'); movC.hidden=true;
+  if(ehEmpresarial()){ box.innerHTML='<p class="msg">Contas empresariais não têm conta conjunta.</p>'; return; }
+  if(!usuario||!fs){ box.innerHTML='<p class="msg">Entre na sua conta (com internet) para usar a conta conjunta.</p>'; return; }
+  let h=conjErro?'<p class="msg" style="color:var(--red)">'+esc(conjErro)+'</p>':'';
+  const at=conjAtiva();
+  if(at){
+    const por={}; (at.mov||[]).forEach(m=>{ por[m.uid]=arred2((por[m.uid]||0)+m.v); });
+    h+='<div class="row"><div>Conta conjunta com <b style="display:inline;white-space:normal">'+esc(conjOutro(at))+'</b><small>Você: '+esc(conjMeuNome())+'</small></div></div>'+
+      '<div class="row" style="flex-direction:column;align-items:flex-start;gap:2px"><small>Saldo da conta conjunta</small><b style="font-size:26px">'+esc(brl(arred2(at.saldo||0)))+'</b></div>'+
+      (at.membros||[]).map(u=>'<div class="row"><div>'+esc((at.nomes||{})[u]||'')+(u===usuario.uid?' (você)':'')+'<small>Saldo líquido colocado por esta pessoa</small></div><b>'+esc(brl(por[u]||0))+'</b></div>').join('')+
+      '<label for="cjDep">Depositar (da minha conta para a conjunta)</label><div class="inv-form"><input id="cjDep" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00"><button onclick="movimentaConjunta(\'dep\')">Depositar</button></div>'+
+      '<label for="cjSaq">Sacar (da conjunta para a minha conta)</label><div class="inv-form"><input id="cjSaq" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00"><button class="sec" onclick="movimentaConjunta(\'saq\')">Sacar</button></div>'+
+      '<p class="msg" id="cjErro"></p>'+
+      '<button class="sec full" style="margin-top:6px" onclick="encerraConjunta(\''+at.id+'\')">Encerrar conta conjunta</button>';
+    const L=(at.mov||[]).slice(0,30); movC.hidden=!L.length;
+    $('cjMov').innerHTML=L.map(m=>'<div class="row"><div>'+esc(m.desc)+' · '+esc(m.nome||'')+'<small>'+esc(dataHora(m.ts))+'</small></div><b style="color:'+(m.v>=0?'var(--ok,#4ade80)':'var(--red)')+'">'+(m.v>=0?'+':'')+esc(brl(m.v))+'</b></div>').join('');
+  } else {
+    const rec=conjLista.filter(c=>c.status==='pendente'&&!(c.aceitos||[]).includes(usuario.uid));
+    const env=conjLista.filter(c=>c.status==='pendente'&&(c.aceitos||[]).includes(usuario.uid));
+    rec.forEach(c=>{ const dono=(c.nomes||{})[(c.membros||[]).find(x=>x!==usuario.uid)]||''; h+=
+      '<div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><div style="flex:none"><b style="display:block;white-space:normal;font-size:16px">'+esc(dono)+' convidou você</b><small>Para aceitar, digite o @ dessa pessoa abaixo.</small></div>'+
+      '<input id="cjConf_'+c.id+'" placeholder="'+esc(dono)+'" autocomplete="off" autocapitalize="none">'+
+      '<div style="display:flex;gap:8px"><button class="mini" style="flex:1" onclick="aceitaConjunta(\''+c.id+'\')">Aceitar</button><button class="sec mini" style="flex:1" onclick="recusaConjunta(\''+c.id+'\')">Recusar</button></div></div>'; });
+    env.forEach(c=>{ h+='<div class="row" style="flex-wrap:wrap"><div>Convite enviado para '+esc(conjOutro(c))+'<small>Aguardando a outra pessoa digitar o seu @ para confirmar.</small></div><button class="sec mini" onclick="recusaConjunta(\''+c.id+'\')">Cancelar</button></div>'; });
+    h+='<label for="cjOutro">@ da outra pessoa</label><input id="cjOutro" placeholder="ex.: @maria" autocomplete="off" autocapitalize="none">'+
+      '<button style="margin-top:8px;width:100%" onclick="convidaConjunta()">Criar conta conjunta</button><p class="msg" id="cjErro"></p>'+
+      '<p class="msg" style="font-size:12px">Você convida pelo @ e a outra pessoa confirma digitando o seu @. Depois disso o saldo da conta conjunta é o mesmo nos dois apps.</p>';
+  }
+  const foco=document.activeElement&&document.activeElement.id, val=foco&&document.activeElement.value;
+  box.innerHTML=h; if(foco&&$(foco)&&val!=null&&/^cj/.test(foco)){ $(foco).value=val; }
 }
 
 // ===== Comprovante do Pix (tela + PDF, sem bibliotecas externas) =====
