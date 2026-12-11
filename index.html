@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B2416">
+<meta name="theme-color" content="#123B3C">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ var TC={vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2')||'natal'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
+<script>try{ var TC={atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||(t0==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t0='atlantico'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
 <title>KGM Bank</title>
 <style>
-:root{--ink:#EEF0E3;--pix:#713746;--olive:#737653;--olive2:#A9AD8E;--bg:#171717;--card:#22221E;--mut:#A9AD8E;--line:#3E402F;--red:#E8A9B6}
+:root{--ink:#F5F7F6;--pix:#087C78;--olive:#087C78;--olive2:#C4CDD0;--bg:#123B3C;--card:#174849;--mut:#C4CDD0;--line:#2C5A5B;--red:#E8A9B6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
 main{max-width:480px;margin:auto;padding:16px}
@@ -53,8 +53,8 @@ html,body{overscroll-behavior-y:contain}
 .versao a{color:var(--olive2)}
 
 /* ===== Visual banco digital ===== */
-:root{--card:#22221E;--line:#3E402F;--gold2:#C9CCAE}
-body{background:#171717}
+:root{--card:#174849;--line:#2C5A5B;--gold2:#C4CDD0}
+body{background:var(--bg)}
 main{padding:12px 16px 16px}
 .top{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
 .top img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 2px var(--olive)}
@@ -350,6 +350,22 @@ html[data-tema="rosa"] .in,html[data-tema="rosa"] .pos{color:#B7E8C0}
 html[data-tema="laranja"]{--ink:#FFF3E6;--pix:#C2540A;--olive:#F08A24;--olive2:#F7BE7E;--bg:#1A0E05;--card:#2A1809;--mut:#D2AE86;--line:#523016;--red:#FF9F8A;--gold2:#FAD9AE}
 html[data-tema="laranja"] .ic.in{background:#3A2810}
 html[data-tema="laranja"] .in,html[data-tema="laranja"] .pos{color:#BFE8A8}
+
+/* ===== Tema Atlântico (padrão): Verde Atlântico #087C78, Verde Profundo #123B3C, Prata #C4CDD0, Branco #F5F7F6 ===== */
+html[data-tema="atlantico"]{--ink:#F5F7F6;--pix:#087C78;--olive:#087C78;--olive2:#C4CDD0;--bg:#123B3C;--card:#174849;--mut:#C4CDD0;--line:#2C5A5B;--red:#E8A9B6;--gold2:#C4CDD0}
+html[data-tema="atlantico"] .ic.in{background:#0E2F30}
+html[data-tema="atlantico"] .in,html[data-tema="atlantico"] .pos{color:#6FE0D8}
+html[data-tema="atlantico"] .hero.saldo-card{background:linear-gradient(120deg,#087C78 0%,#087C78 45%,#123B3C 185%)}
+html[data-tema="atlantico"] nav button.on{box-shadow:inset 0 3px 0 #087C78}
+html[data-tema="atlantico"] .mv-ic.in{background:rgba(8,124,120,.28);color:#6FE0D8}
+html[data-tema="atlantico"] .cv{color:#F5F7F6;background:linear-gradient(135deg,#123B3C 0%,#087C78 60%,#C4CDD0 140%)}
+html[data-tema="atlantico"] .cv.corp{background:linear-gradient(135deg,#0A2324 0%,#123B3C 55%,#C4CDD0 135%);border:1px solid rgba(196,205,208,.35)}
+html[data-tema="atlantico"] .cv.cred{background:linear-gradient(135deg,#0E2F30 0%,#087C78 55%,#C4CDD0 140%)}
+html[data-tema="atlantico"] .cv .chip{background:linear-gradient(135deg,#F5F7F6,#C4CDD0)}
+html[data-tema="atlantico"] .cv::after{background:radial-gradient(circle,rgba(245,247,246,.22),transparent 70%)}
+html[data-tema="atlantico"] .pres-box{border-color:#C4CDD0}
+html[data-tema="atlantico"] .pres-box h2,html[data-tema="atlantico"] .pres-ass,html[data-tema="atlantico"] .pres-boas,html[data-tema="atlantico"] .loja-preco{color:#C4CDD0}
+html[data-tema="atlantico"] .loja-ok{color:#C4CDD0;border-color:#C4CDD0}
 
 /* ===== Tema natalino ===== */
 html[data-tema="natal"]{--ink:#FFF6E5;--pix:#B3202C;--olive:#2F8F54;--olive2:#8FD3A3;--bg:#0B2416;--card:#11331F;--mut:#A9CDB5;--line:#245238;--red:#FF9A9A;--gold2:#F6D77A}
@@ -765,8 +781,8 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <div class="card"><h2>Aparência</h2>
       <div class="msg" style="margin-top:0">Escolha como o app aparece para você.</div>
       <div class="tema-op">
-        <button class="sec" id="tema-natal" onclick="setTema('natal')">🎄 Natalino (padrão)</button>
-        <button class="sec" id="tema-normal" onclick="setTema('normal')">Normal</button>
+        <button class="sec" id="tema-atlantico" onclick="setTema('atlantico')">🌊 Atlântico (padrão)</button>
+        <button class="sec" id="tema-natal" onclick="setTema('natal')">🎄 Natalino</button>
         <button class="sec" id="tema-vinho" onclick="setTema('vinho')">Noturno vinho</button>
         <button class="sec" id="tema-dourado" onclick="setTema('dourado')">Preto e dourado</button>
         <button class="sec" id="tema-oceano" onclick="setTema('oceano')">🔵 Oceano</button>
@@ -1172,14 +1188,14 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 
 <script>
 const $ = id => document.getElementById(id);
-const TEMAS_COR={vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; // cor da barra do navegador de cada tema
+const TEMAS_COR={atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; // cor da barra do navegador de cada tema
 function setTema(t){
-  if(!TEMAS_COR[t]) t='normal';
-  if(t==='normal') document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema',t);
+  if(t==='normal'||!TEMAS_COR[t]) t='atlantico';
+  document.documentElement.setAttribute('data-tema',t);
   try{ localStorage.setItem('kgm_tema_v2', t); }catch(e){}
-  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', TEMAS_COR[t]||'#171717');
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', TEMAS_COR[t]||'#123B3C');
   if(window.ligaNeve) ligaNeve(t==='natal');
-  ['normal'].concat(Object.keys(TEMAS_COR)).forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
+  Object.keys(TEMAS_COR).forEach(x=>{ const bt=$('tema-'+x); if(bt) bt.classList.toggle('on', x===t); });
 }
 
 // ===== Neve caindo (só no tema natalino) =====
@@ -1205,8 +1221,8 @@ function setTema(t){
   addEventListener('resize',()=>{ if(raf) { medida(); } });
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(document.documentElement.getAttribute('data-tema')==='natal' && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
 })();
-function alternaTema(){ const ordem=['normal','vinho','dourado','natal','oceano','esmeralda','violeta','rosa','laranja']; const a=document.documentElement.getAttribute('data-tema')||'normal'; setTema(ordem[(ordem.indexOf(a)+1)%ordem.length]); } // o botão do menu passa por todos os temas
-(function(){ let t='natal'; try{ t=localStorage.getItem('kgm_tema_v2')||'natal'; }catch(e){} setTema(t); })();
+function alternaTema(){ const ordem=['atlantico','vinho','dourado','natal','oceano','esmeralda','violeta','rosa','laranja']; const a=document.documentElement.getAttribute('data-tema')||'atlantico'; setTema(ordem[(ordem.indexOf(a)+1)%ordem.length]); } // o botão do menu passa por todos os temas
+(function(){ let t='atlantico'; try{ t=localStorage.getItem('kgm_tema_v2')||'atlantico'; if(t==='normal'||(t==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t='atlantico'; localStorage.setItem('kgm_tema_mig','1'); }catch(e){} setTema(t); })();
 const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
 // ===== CAMPOS DE VALOR (R$) =====
