@@ -414,7 +414,7 @@ html[data-tema="natal"] .in,html[data-tema="natal"] .pos{color:#9BE3B0}
 html[data-tema="natal"] .hero.saldo-card{background:linear-gradient(120deg,#8E1822 0%,#B3202C 50%,#1E6B3E 170%)}
 html[data-tema="natal"] nav button.on{box-shadow:inset 0 3px 0 #D9323F}
 #neve{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;display:none}
-html[data-tema="natal"] #neve{display:block}
+html[data-tema="natal"] #neve,html[data-natal="1"] #neve{display:block}
 html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:13px;color:var(--gold2)}
 
 /* Campos de valor (R$): faixa ao lado do campo + valor interpretado embaixo */
@@ -832,7 +832,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <button class="sec" id="tema-laranja" onclick="setTema('laranja')">🟠 Pôr do sol</button>
       </div>
       <button class="sec full2" id="btnNatal" onclick="alternaNatal()">🎄 Desativar enfeites de Natal</button>
-      <div class="msg" id="natalNota">Árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
+      <div class="msg" id="natalNota">Neve caindo, árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -1257,12 +1257,14 @@ function setTema(t){
     g.globalAlpha=1;
   }
   window.ligaNeve=function(on){
+    if(on && raf) return; // já está nevando: não reinicia os flocos
     cancelAnimationFrame(raf); raf=0;
+    if(on && matchMedia('(prefers-reduced-motion:reduce)').matches) on=false; // respeita quem desliga animações
     if(!on){ g.clearRect(0,0,cv.width,cv.height); return; }
     medida(); const n=Math.round(Math.min(130,Math.max(60,W/4))); fl=[]; for(let k=0;k<n;k++) fl.push(nasce(false)); ult=performance.now(); raf=requestAnimationFrame(quadro);
   };
   addEventListener('resize',()=>{ if(raf) { medida(); } });
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(document.documentElement.getAttribute('data-tema')==='natal' && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if((document.documentElement.getAttribute('data-tema')==='natal'||document.documentElement.getAttribute('data-natal')==='1') && !raf){ ult=performance.now(); raf=requestAnimationFrame(quadro); } });
 })();
 
 // ===== Enfeites de Natal (só no tema Atlântico) =====
@@ -1313,6 +1315,7 @@ function aplicaNatal(){
   if(on) de.setAttribute('data-natal','1'); else de.removeAttribute('data-natal');
   const b=$('btnNatal'); if(b) b.textContent=natalLigado()?'🎄 Desativar enfeites de Natal':'🎄 Ativar enfeites de Natal';
   enfeitaNatal();
+  if(window.ligaNeve) ligaNeve(on || de.getAttribute('data-tema')==='natal'); // neve cai com os enfeites (Atlântico) e no tema Natalino
 }
 function alternaNatal(){ try{ localStorage.setItem('kgm_natal', natalLigado()?'0':'1'); }catch(e){} aplicaNatal(); toast(natalLigado()?'Enfeites de Natal ativados.':'Enfeites de Natal desativados.'); }
 function alternaTema(){ const ordem=['atlantico','vinho','dourado','natal','oceano','esmeralda','violeta','rosa','laranja']; const a=document.documentElement.getAttribute('data-tema')||'atlantico'; setTema(ordem[(ordem.indexOf(a)+1)%ordem.length]); } // o botão do menu passa por todos os temas
