@@ -938,7 +938,9 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <button class="full2" onclick="addContato()">Salvar contato</button>
       <p class="msg" id="erroCt"></p>
     </div>
-    <div class="card"><h2>Meus contatos</h2><div id="listaCt"></div></div>
+    <div class="card"><h2>Meus contatos</h2>
+      <input id="buscaCt" type="search" placeholder="Buscar contato por nome, @ ou e-mail" autocomplete="off" autocapitalize="none" oninput="desenhaContatos()" hidden>
+      <div id="listaCt" style="margin-top:8px"></div></div>
     <div class="card" id="cardEmpKgm" hidden><h2>Empresas cadastradas</h2>
       <div class="msg" style="margin-top:0">Lista automática, só para o @KGM: toda empresa que se cadastra entra aqui sozinha.</div>
       <input id="buscaEmpKgm" placeholder="Buscar por @, CNPJ ou e-mail" autocomplete="off" autocapitalize="none" oninput="desenhaEmpKgm()">
@@ -1670,7 +1672,11 @@ function saldoDoContato(c){
 }
 function desenhaContatos(){
   const l=db.contatos||[];
-  $('listaCt').innerHTML = l.length ? l.map((c,i)=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'&&normChave(c.chave)!=='@'+KGM_USUARIO?` <button class="sec mini" onclick="bloqueiaContato(${i})">${contatoBloq(c)?'Desbloquear conta':'Bloquear conta'}</button>`:''}</span></div>`).join('') : '<p class="msg">Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.</p>';
+  const bx=$('buscaCt'); if(bx) bx.hidden=!l.length;
+  const q=semAcento(((bx&&bx.value)||'').replace(/^@/,''));
+  // mantém o índice original (i) para que Enviar Pix / Excluir / Bloquear atuem no contato certo mesmo filtrado
+  const vis=l.map((c,i)=>[c,i]).filter(([c])=>!q||semAcento(c.nome).indexOf(q)>=0||semAcento(String(c.chave||'').replace(/^@/,'')).indexOf(q)>=0);
+  $('listaCt').innerHTML = vis.length ? vis.map(([c,i])=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'&&normChave(c.chave)!=='@'+KGM_USUARIO?` <button class="sec mini" onclick="bloqueiaContato(${i})">${contatoBloq(c)?'Desbloquear conta':'Bloquear conta'}</button>`:''}</span></div>`).join('') : '<p class="msg">'+(l.length?'Nenhum contato encontrado.':'Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.')+'</p>';
   $('stripCt').innerHTML = l.map((c,i)=>`<button class="ctb" onclick="usarContato(${i})"><span class="avatar sm">${avatarCt(c)}</span><small>${esc(c.nome)}</small></button>`).join('');
   $('stripCt').hidden = $('lblCt').hidden = !l.length;
 }
@@ -4441,7 +4447,7 @@ function publicaSaldo2(){
   },1200);
 }
 // ---- Bloqueio de contas: bloqueados/{uid} (só o @KGM grava). Além disso, BLOQ_FIXOS bloqueia pelo @ direto no app. ----
-const BLOQ_FIXOS=['kgm1'];
+const BLOQ_FIXOS=[]; // lista fixa desativada: ela impedia o desbloqueio. Bloqueie/desbloqueie pelos botões (grava em bloqueados/{uid}).
 var unsubBloq=null, bloqUid='', bloqLista=[], unsubBloqLista=null;
 const nomeBloqFixo=()=>BLOQ_FIXOS.includes(((usuario&&usuario.displayName)||'').trim().toLowerCase().replace(/^@/,''));
 function mostraBloqueio(sim){ const t=document.getElementById('bloqTela'); if(t) t.hidden=!sim; }
@@ -4460,16 +4466,23 @@ function escutaListaBloq(){
   unsubBloqLista=fs.collection('bloqueados').onSnapshot(snap=>{ bloqLista=snap.docs.map(d=>Object.assign({uid:d.id},d.data())); try{ desenhaSaldos(); desenhaContatos(); }catch(e){} },()=>{ unsubBloqLista=null; });
 }
 const estaBloq = x => { try{ return BLOQ_FIXOS.includes(String(x.user||'').toLowerCase().replace(/^@/,'')) || bloqLista.some(b=>b.uid===x.uid); }catch(e){ return false; } };
+var bloqOcupado=false;
 async function alternaBloqueio(uid,nome){
-  if(!ehKgm()||!uid) return;
+  if(!ehKgm()||!uid||bloqOcupado) return;
   if(String(nome).toLowerCase()===KGM_USUARIO) return toast('A conta @KGM não pode ser bloqueada.');
-  const ja=bloqLista.some(b=>b.uid===uid);
-  if(!confirm((ja?'Desbloquear':'Bloquear')+' a conta @'+nome+'?')) return;
+  bloqOcupado=true;
   try{
+    // lê o estado real no servidor (não depende da lista em cache, que pode estar vazia ou desatualizada)
+    let ja; try{ ja=(await fs.collection('bloqueados').doc(uid).get({source:'server'})).exists; }catch(e){ ja=bloqLista.some(b=>b.uid===uid); }
+    if(!confirm((ja?'Desbloquear':'Bloquear')+' a conta @'+nome+'?')) return;
     if(ja) await fs.collection('bloqueados').doc(uid).delete();
     else await fs.collection('bloqueados').doc(uid).set({uid:uid,user:nome,em:Date.now()});
+    // atualiza a tela na hora, sem esperar o listener
+    bloqLista=bloqLista.filter(b=>b.uid!==uid); if(!ja) bloqLista.push({uid:uid,user:nome,em:Date.now()});
+    try{ desenhaSaldos(); desenhaContatos(); }catch(e){}
     toast(ja?'@'+nome+' desbloqueada.':'@'+nome+' bloqueada.');
   }catch(err){ toast((err&&err.code==='permission-denied')?'Sem permissão. Publique o firestore.rules novo no Firebase.':'Não foi possível agora. Confira a internet.'); }
+  finally{ bloqOcupado=false; }
 }
 function contatoBloq(c){
   try{ const n=normChave(c.chave).replace(/^@/,''); return BLOQ_FIXOS.includes(n) || bloqLista.some(b=>(c.uid&&b.uid===c.uid)||String(b.user||'').toLowerCase()===n); }catch(e){ return false; }
