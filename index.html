@@ -5003,19 +5003,19 @@ setInterval(avisaCelular, 3000);
 // Versão nativa do APK instalado, deduzida do que ele traz: 1 = antigo (sem notificações), 2 = com notificações push.
 // Para exigir uma versão nova no futuro: faça o APK novo trazer um recurso novo, reconheça-o aqui e aumente APK_VERSAO_NECESSARIA.
 const pushPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) || null;
-const APK_VERSAO_NECESSARIA = 3;
+const APK_VERSAO_NECESSARIA = 2; // o KGM-Bank.apk do repositório é a versão 2 (push); com 3 o aviso nunca sumia. Só suba para 3 depois de publicar um APK gerado com KGMApk/3
 const apkVersaoInstalada = () => { const m=/KGMApk\/(\d+)/.exec(navigator.userAgent||''); return m ? +m[1] : (pushPlugin() ? 2 : 1); }; // APKs novos se identificam como KGMApk/3 (ver apk.yml)
 const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'') && !!urlApk() && apkVersaoInstalada() < APK_VERSAO_NECESSARIA;
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
-function avisaAtualizacaoApk(){ // no máximo uma vez por dia, até instalar o APK novo
+function avisaAtualizacaoApk(){ // no máximo uma vez a cada 7 dias, até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
   if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; try{ localStorage.removeItem('kgm_apk_aviso'); }catch(e){} return; }
-  let ult=''; try{ ult=localStorage.getItem('kgm_apk_aviso')||''; }catch(e){}
-  if(ult===hojeChave()) return;
+  let ult=0; try{ ult=Number(localStorage.getItem('kgm_apk_aviso'))||0; }catch(e){}
+  if(Date.now()-ult < 7*24*3600*1000) return; // depois de fechar ou baixar, só volta a avisar em 7 dias
   ov.hidden=false;
 }
-function fechaAvisoApk(){ try{ localStorage.setItem('kgm_apk_aviso', hojeChave()); }catch(e){} $('updAviso').hidden=true; }
+function fechaAvisoApk(){ try{ localStorage.setItem('kgm_apk_aviso', String(Date.now())); }catch(e){} $('updAviso').hidden=true; }
 function baixaAtualizacaoApk(){ fechaAvisoApk(); baixarApp(); }
 function mostraBaixarApp(){
   const jaInstalado = ehApp() || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
