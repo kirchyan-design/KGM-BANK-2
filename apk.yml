@@ -1,0 +1,216 @@
+name: Gerar APK
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Preparar arquivos do app
+        run: |
+          mkdir www
+          cp index.html sw.js manifest.json logo.png icon-*.png apple-touch-icon.png favicon.png www/
+          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          REPO="${GITHUB_REPOSITORY#*/}"
+          echo "PAGES_URL=https://${OWNER}.github.io/${REPO}/" >> "$GITHUB_ENV"
+
+      - name: Criar projeto Android (Capacitor)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          # Notificações push: só entram no APK se o segredo GOOGLE_SERVICES_JSON existir no GitHub
+          if [ -n "$GSJ" ]; then npm install @capacitor/push-notifications@6; fi
+          cat > capacitor.config.json <<JSON
+          {
+            "appId": "com.kgmbank.app",
+            "appName": "KGM Bank",
+            "webDir": "www",
+            "server": { "url": "${PAGES_URL}", "cleartext": false },
+            "android": { "appendUserAgent": "KGMApk/3" }
+          }
+          JSON
+          npx cap add android
+          if [ -n "$GSJ" ]; then
+            if printf '%s' "$GSJ" | head -c1 | grep -q '{'; then printf '%s' "$GSJ" > android/app/google-services.json; else printf '%s' "$GSJ" | base64 -d > android/app/google-services.json; fi
+            grep -q '"project_id"' android/app/google-services.json || { echo "google-services.json inválido"; exit 1; }
+          else
+            echo "Sem GOOGLE_SERVICES_JSON: APK gerado sem notificações push."
+          fi
+          npx cap sync android
+
+      - name: Aplicar ícone do KGM Bank (fundo transparente)
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          res = "android/app/src/main/res"
+          src = Image.open("icon-512.png").convert("RGBA")
+          logo = src.crop(src.getchannel("A").getbbox())
+          side = max(logo.size)
+          sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+          sq.paste(logo, ((side - logo.width) // 2, (side - logo.height) // 2), logo)
+          legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          frente = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+          for d, s in legacy.items():
+              # Android antigo (sem ícone adaptativo): logo inteiro, fundo transparente
+              for n in ("ic_launcher.png", "ic_launcher_round.png"):
+                  sq.resize((s, s), Image.LANCZOS).save(f"{res}/mipmap-{d}/{n}")
+              # Android 8+: camada da frente (o logo ocupa a zona segura de 61% do quadro)
+              S = frente[d]
+              inner = round(S * 0.61)
+              c = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+              c.alpha_composite(sq.resize((inner, inner), Image.LANCZOS), ((S - inner) // 2, (S - inner) // 2))
+              c.save(f"{res}/mipmap-{d}/ic_launcher_foreground.png")
+          # Android 8+: camada de trás transparente
+          os.makedirs(f"{res}/mipmap-anydpi-v26", exist_ok=True)
+          xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                 '  <background android:drawable="@android:color/transparent"/>\n'
+                 '  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+                 '</adaptive-icon>\n')
+          for n in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              open(f"{res}/mipmap-anydpi-v26/{n}", "w").write(xml)
+          PY
+
+      - name: Versão crescente e chave de assinatura fixa
+        env:
+          KS_B64: ${{ secrets.KGM_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KGM_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KGM_KEY_ALIAS }}
+        run: |
+          # 1) versionCode sempre maior que o do APK anterior (o Android exige isso para instalar por cima)
+          VC=$((GITHUB_RUN_NUMBER + 100))
+          sed -i "s/versionCode 1/versionCode ${VC}/; s/versionName \"1.0\"/versionName \"1.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          grep -q "versionCode ${VC}" android/app/build.gradle || { echo "Não encontrei o versionCode no build.gradle"; exit 1; }
+          # 2) mesma chave em todo APK (o Android exige isso para instalar por cima).
+          #    Se existir o segredo KGM_KEYSTORE_BASE64 no GitHub, usa ele; senão usa o arquivo kgm-signing.keystore do repositório.
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/kgm.keystore"
+            KS="$RUNNER_TEMP/kgm.keystore"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-kgm}"
+          else
+            KS="$GITHUB_WORKSPACE/kgm-signing.keystore"; PASS="kgmbank2026"; ALIAS="kgm"
+          fi
+          test -f "$KS" || { echo "Chave de assinatura não encontrada"; exit 1; }
+          cat >> android/app/build.gradle <<GRADLE
+
+          android {
+              signingConfigs {
+                  kgm {
+                      storeFile file("$KS")
+                      storePassword "$PASS"
+                      keyAlias "$ALIAS"
+                      keyPassword "$PASS"
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.kgm
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Permissões de armazenamento (salvar comprovantes)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />#' "$M"
+          sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' "$M"
+          grep -q "WRITE_EXTERNAL_STORAGE" "$M" || { echo "Não consegui incluir a permissão de armazenamento"; exit 1; }
+          grep -q "requestLegacyExternalStorage" "$M" || { echo "Não consegui ajustar o manifesto"; exit 1; }
+
+      - name: Permissão de notificações (Android 13+)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q "POST_NOTIFICATIONS" "$M" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' "$M"
+          grep -q "POST_NOTIFICATIONS" "$M" || { echo "Não consegui incluir a permissão de notificações"; exit 1; }
+
+      - name: Bloquear print de tela na aba Loja KGM (FLAG_SECURE)
+        run: |
+          D=android/app/src/main/java/com/kgmbank/app
+          test -d "$D" || { echo "Pasta do MainActivity não encontrada"; exit 1; }
+          cat > "$D/MainActivity.java" <<'JAVA'
+          package com.kgmbank.app;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              public class KgmSecure {
+                  @JavascriptInterface
+                  public void proteger(final boolean ligado) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              if (ligado) {
+                                  getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+                              } else {
+                                  getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                              }
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getBridge().getWebView().addJavascriptInterface(new KgmSecure(), "KgmSecure");
+              }
+          }
+          JAVA
+          grep -q "FLAG_SECURE" "$D/MainActivity.java"
+
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Nomear APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk KGM-Bank.apk
+
+      - name: Publicar APK (arquivo da execução)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KGM-Bank-apk
+          path: KGM-Bank.apk
+
+      - name: Publicar APK na aba Releases (link fixo)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: KGM Bank - APK mais recente
+          body: APK mais recente do KGM Bank. Instale por cima do app antigo, sem desinstalar.
+          files: KGM-Bank.apk
+          make_latest: true
+
+      - name: Guardar o APK no repositório (botão "Baixar o app" do site e do app)
+        continue-on-error: true
+        run: |
+          cp KGM-Bank.apk "$RUNNER_TEMP/KGM-Bank.apk"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git fetch origin main
+          git checkout -f -B main origin/main
+          cp "$RUNNER_TEMP/KGM-Bank.apk" KGM-Bank.apk
+          git add KGM-Bank.apk
+          git diff --cached --quiet && { echo "APK sem mudanças"; exit 0; }
+          git commit -m "APK atualizado (build ${GITHUB_RUN_NUMBER})"
+          git push origin HEAD:main
