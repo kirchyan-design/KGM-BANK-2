@@ -173,7 +173,7 @@ footer a:hover{color:var(--gold2)}
   // APK: o endereço vem do endereço do site (usuario.github.io/repositorio/site/)
   var m=location.hostname.match(/^([^.]+)\.github\.io$/), r=location.pathname.split('/').filter(Boolean)[0];
   var apk=document.getElementById('apk');
-  if(m&&r) apk.href='https://github.com/'+m[1]+'/'+r+'/releases/download/apk-latest/KGM-Bank.apk';
+  if(m&&r) apk.href='https://github.com/'+m[1]+'/'+r+'/raw/main/KGM-Bank.apk';
   else apk.href='../';
   var ios=/iPhone|iPad|iPod/.test(navigator.userAgent), and=/Android/.test(navigator.userAgent);
   if(ios){ apk.textContent='Abrir o app'; apk.href='../'; }
