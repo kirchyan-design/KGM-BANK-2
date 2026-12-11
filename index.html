@@ -442,6 +442,16 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<style>
+.cj-home{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;text-align:left;background:var(--pix);color:var(--ink);border:1px solid var(--olive);border-radius:14px}
+.cj-home[hidden]{display:none}
+.cj-home .cj-txt{flex:1;min-width:0}.cj-home b{display:block;font-size:14px;letter-spacing:.4px}.cj-home small{display:block;color:var(--mut);overflow-wrap:anywhere}
+.cj-home .cj-seta{font-size:24px;color:var(--gold2)}
+.cj-foto{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.cj-foto .avatar{width:72px;height:72px;flex:none;cursor:pointer}
+.cj-foto .avatar img{width:100%;height:100%;object-fit:cover}
+.cj-foto small{color:var(--mut)}
+</style>
 </head>
 <body>
 <canvas id="neve" aria-hidden="true"></canvas>
@@ -471,6 +481,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <div class="hero saldo-card" id="hero" role="button" tabindex="0" onclick="alternaSaldo()" onkeydown="if(event.key==='Enter')alternaSaldo()" aria-label="Mostrar ou esconder o saldo"><span class="sc-ic"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h2"/></svg></span><div class="sc-txt"><span class="lbl">Seu saldo</span><div class="saldo" id="saldo"></div></div><span class="sc-olho" id="olho"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div>
 
   <section id="tab-inicio">
+    <button type="button" class="cj-home" id="cjHome" hidden onclick="irPara('conjunta')"><span class="avatar sm" id="cjHomeAv"></span><span class="cj-txt"><b>MUDAR PARA CONTA CONJUNTA</b><small id="cjHomeSub"></small></span><span class="cj-seta">›</span></button>
     <div class="seg"><button id="sgRede" class="on" onclick="inicioModo('rede')">Rede KGM</button><button id="sgMov" onclick="inicioModo('mov')">Minhas movimentações</button></div>
     <div id="painelRede">
       <div class="st-bar" id="storiesBar"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
@@ -558,7 +569,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <section id="tab-conjunta" hidden>
     <div class="card"><h2>Conta conjunta</h2>
       <p class="msg" style="margin:0 0 8px">Uma conta compartilhada entre duas pessoas: o saldo é um só e aparece igual nos dois apps, em tempo real. Cada pessoa continua com a sua conta normal, que nunca é alterada ou misturada: só o que você depositar ou sacar aqui mexe no seu saldo.</p>
-      <div id="cjBox"></div>
+      <input type="file" id="cjFotoIn" accept="image/*" hidden onchange="cjEscolheFoto(this)"><div id="cjBox"></div>
     </div>
     <div class="card" id="cjMovCard" hidden><h2>Movimentações da conta conjunta</h2><div id="cjMov"></div></div>
   </section>
@@ -1355,7 +1366,7 @@ function aba(n){
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
   if(n==='emprestimo') desenhaEmprestimo();
-  if(n==='conjunta') escutaConjunta(); else paraConjunta();
+  if(n==='conjunta') escutaConjunta();
   if(n==='empresa') desenhaEmpresa(true);
   if(n==='comentarios') escutaComentarios(); else paraComentarios();
   if(n==='inicio') aplicaInicio(); else paraFeed();
@@ -1416,6 +1427,7 @@ function desenha(){
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
   desenhaExtrato(); desenhaRecentes(); desenhaSino();
+  try{ if(usuario&&fs&&!ehEmpresarial()&&(!unsubConj||conjUid!==usuario.uid)) escutaConjunta(); else desenhaBotaoConjunta(); }catch(e){}
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
   { const cp=$('chavesPix'); if(cp) cp.innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves. Toque em "Gerar chave Pix".</p>'; }
 }
@@ -2882,6 +2894,39 @@ const conjMeuNome = () => '@'+((usuario&&usuario.displayName)||'').trim().toLowe
 const conjAtiva = () => conjLista.find(c=>c.status==='ativa')||null;
 const conjOutro = c => { const u=(c.membros||[]).find(x=>x!==usuario.uid); return (c.nomes&&c.nomes[u])||'outra pessoa'; };
 function paraConjunta(){ if(unsubConj){ unsubConj(); unsubConj=null; } }
+const cjFotoHtml = c => (c&&c.foto) ? '<img alt="Foto da conta conjunta" src="'+c.foto+'">' : SVG_PESSOA;
+function desenhaBotaoConjunta(){
+  const b=document.getElementById('cjHome'); if(!b) return;
+  const at=(usuario&&!ehEmpresarial())?conjAtiva():null;
+  b.hidden=!at; if(!at) return;
+  $('cjHomeAv').innerHTML=cjFotoHtml(at);
+  $('cjHomeSub').textContent='Com '+conjOutro(at)+' · saldo '+brl(arred2(at.saldo||0));
+}
+function cjEscolheFoto(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; const c=conjAtiva(); if(!f||!c) return;
+  const e=$('cjErro'); const msg=t=>{ if(e) e.textContent=t; else toast(t); };
+  if(!/^image\//.test(f.type)) return msg('Escolha um arquivo de imagem.');
+  const rd=new FileReader();
+  rd.onerror=()=>msg('Não foi possível ler a imagem.');
+  rd.onload=()=>{
+    const im=new Image();
+    im.onerror=()=>msg('Imagem inválida.');
+    im.onload=async()=>{
+      const t=Math.min(im.naturalWidth,im.naturalHeight), cv=document.createElement('canvas'); cv.width=cv.height=256;
+      cv.getContext('2d').drawImage(im,(im.naturalWidth-t)/2,(im.naturalHeight-t)/2,t,t,0,0,256,256);
+      const foto=cv.toDataURL('image/jpeg',0.85);
+      try{ await fs.collection('conjuntas').doc(c.id).update({foto}); toast('Foto da conta conjunta atualizada.'); }
+      catch(err){ msg((err&&err.code==='permission-denied')?'Sem permissão no Firestore. Publique o firestore.rules novo no Firebase.':'Não foi possível salvar a foto agora. Confira a internet.'); }
+    };
+    im.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+async function cjRemoveFoto(){
+  const c=conjAtiva(); if(!c||!c.foto) return;
+  try{ await fs.collection('conjuntas').doc(c.id).update({foto:''}); toast('Foto removida.'); }
+  catch(err){ toast('Não foi possível remover a foto agora.'); }
+}
 function escutaConjunta(){
   if(!fs||!usuario){ conjLista=[]; desenhaConjunta(); return; }
   if(unsubConj && conjUid===usuario.uid){ desenhaConjunta(); return; }
@@ -2972,6 +3017,7 @@ async function movimentaConjunta(tipo){ // 'dep' = da minha conta para a conjunt
   }finally{ conjOcupado=false; desenhaConjunta(); }
 }
 function desenhaConjunta(){
+  try{ desenhaBotaoConjunta(); }catch(e){}
   const box=$('cjBox'); if(!box) return; const movC=$('cjMovCard'); movC.hidden=true;
   if(ehEmpresarial()){ box.innerHTML='<p class="msg">Contas empresariais não têm conta conjunta.</p>'; return; }
   if(!usuario||!fs){ box.innerHTML='<p class="msg">Entre na sua conta (com internet) para usar a conta conjunta.</p>'; return; }
@@ -2979,6 +3025,7 @@ function desenhaConjunta(){
   const at=conjAtiva();
   if(at){
     const por={}; (at.mov||[]).forEach(m=>{ por[m.uid]=arred2((por[m.uid]||0)+m.v); });
+    h+='<div class="cj-foto"><button type="button" class="avatar" onclick="document.getElementById(\'cjFotoIn\').click()" aria-label="Foto da conta conjunta">'+cjFotoHtml(at)+'</button><div><b style="display:block">Foto da conta conjunta</b><small>Toque na foto para trocar. Vale para as duas pessoas.</small>'+(at.foto?'<br><button type="button" class="sec mini" style="margin-top:6px" onclick="cjRemoveFoto()">Remover foto</button>':'')+'</div></div>';
     h+='<div class="row"><div>Conta conjunta com <b style="display:inline;white-space:normal">'+esc(conjOutro(at))+'</b><small>Você: '+esc(conjMeuNome())+'</small></div></div>'+
       '<div class="row" style="flex-direction:column;align-items:flex-start;gap:2px"><small>Saldo da conta conjunta</small><b style="font-size:26px">'+esc(brl(arred2(at.saldo||0)))+'</b></div>'+
       (at.membros||[]).map(u=>'<div class="row"><div>'+esc((at.nomes||{})[u]||'')+(u===usuario.uid?' (você)':'')+'<small>Saldo líquido colocado por esta pessoa</small></div><b>'+esc(brl(por[u]||0))+'</b></div>').join('')+
@@ -3769,7 +3816,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); cancelaEmpLib(); paraComentarios(); paraFeed(true); cancelaSync(false); usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); cancelaEmpLib(); paraComentarios(); paraFeed(true); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
   const o=outraConta();
   if(o>=0){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
