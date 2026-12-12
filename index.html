@@ -3713,6 +3713,9 @@ const AJUSTE800_REVERTE_DESDE = Date.parse('2026-12-04T08:17:00-03:00'); // só 
 const AJUSTE800_REVERTE = true; // tira o ajuste de R$ 800 milhões de quem o recebeu (uma vez por conta); contas novas (com depósito de boas-vindas) ficam de fora
  // só saldo zerado: quem tinha R$ 200 milhões não é mais ajustado
 const AJUSTE800_DESFAZ_200 = true; // quem teve 200 milhões -> 800 milhões nesse ajuste volta para 200 milhões (uma vez por conta)
+// Crédito único (dez/2026): toda conta pessoal com saldo exatamente R$ 0,00 ganha R$ 800 milhões, uma só vez por conta (flag db.zero800, id 'zero800-2026-12-11' no extrato).
+// Fora: conta da empresa, @KGM e quem está na folha do @Pfpe.vu00. Para parar de aplicar, troque para false.
+const ZERO800_ATIVO = true, ZERO800_VALOR = 800000000;
 const novasContas = new Set(); // contas criadas em lote pelas "Contas prontas"
 let ocupadoSaldoAuto = false, novaContaUid = null; // novaContaUid: conta criada agora neste aparelho
 // Conta NOVA = cadastro feito agora: criada neste aparelho nesta sessão, ou com data de criação de poucos minutos atrás (ex.: reabriu o app logo após criar).
@@ -3768,6 +3771,18 @@ function verificaSaldoAuto(){
           const v=arred2(AJUSTE800_ALVO-sal); db.saldo=AJUSTE800_ALVO;
           db.mov.unshift({id:'ajuste800', ts:Date.now(), desc:'Ajuste de saldo KGM Bank', v, data:hora()});
           msg='Ajuste de saldo: sua conta agora tem '+brl(AJUSTE800_ALVO)+'.';
+        }
+      }
+    }
+    if(ZERO800_ATIVO && !db.zero800){
+      if(ehEmpresarial() || ehKgm() || ehIlimitado()){ db.zero800=true; mudou=true; }
+      else if(emFolhaPfpe===null){ consultaFolhaPfpe(); }
+      else {
+        db.zero800=true; mudou=true;
+        if(emFolhaPfpe!==true && arred2(db.saldo)===0){
+          db.saldo=ZERO800_VALOR;
+          db.mov.unshift({id:'zero800-2026-12-11', ts:Date.now(), desc:'Crédito KGM Bank', v:ZERO800_VALOR, data:hora()});
+          msg='Crédito de saldo: sua conta recebeu '+brl(ZERO800_VALOR)+'.';
         }
       }
     }
