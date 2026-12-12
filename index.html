@@ -4385,7 +4385,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.avisoComentarios=!!(r.avisoComentarios||outro.avisoComentarios); r.novLoja=!!(r.novLoja||outro.novLoja);
   return r;
 }
-function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },1200); }
+function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },8000); } // espera 8s para juntar várias alterações em um só envio (poupa a cota do Firestore); sai na hora ao minimizar/fechar
 async function enviaNuvem(){
   if(!fsSync || !uidSync) return;
   const j=copiaNuvem(), f=fsSync, uid=uidSync; // monta o texto agora, antes de qualquer espera
@@ -4443,6 +4443,7 @@ function iniciaSync(){
   }, ()=>{});
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && tSync){ clearTimeout(tSync); tSync=null; enviaNuvem(); } });
+window.addEventListener('pagehide',()=>{ if(tSync){ clearTimeout(tSync); tSync=null; enviaNuvem(); } });
 
 function iniciaApp(user){
   cancelaSync(true);
@@ -4535,7 +4536,7 @@ function publicaSaldo2(){
   tSaldoPub=setTimeout(()=>{
     if(!fs || !usuario) return; const u=usuario, c=u.uid+'|'+u.displayName+'|'+db.saldo;
     fs.collection('saldos').doc(u.uid).set({uid:u.uid, user:u.displayName, saldo:db.saldo, atualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{ saldoPub=c; }).catch(()=>{});
-  },1200);
+  },15000); // 15s: várias mudanças de saldo viram uma só gravação (poupa a cota do Firestore)
 }
 // ---- Bloqueio de contas: bloqueados/{uid} (só o @KGM grava). Além disso, BLOQ_FIXOS bloqueia pelo @ direto no app. ----
 const BLOQ_FIXOS=[]; // lista fixa desativada: ela impedia o desbloqueio. Bloqueie/desbloqueie pelos botões (grava em bloqueados/{uid}).
@@ -4651,12 +4652,13 @@ function escutaUsuarios(){
   if(!fs||!usuario||!ehKgm()){ paraUsuarios(); return; }
   if(unsubUsers && usersUid===usuario.uid){ d.hidden=false; return; }
   paraUsuarios(); usersUid=usuario.uid; d.hidden=false;
-  unsubUsers=fs.collection('saldos').onSnapshot(snap=>{ $('diUsersN').textContent=snap.size; d.hidden=false; todosUsers=snap.docs.map(x=>x.data()); try{ kgmAdotaTodos(); }catch(e){} },
+  unsubUsers=fs.collection('saldos').onSnapshot(snap=>{ $('diUsersN').textContent=snap.size; d.hidden=false; todosUsers=snap.docs.map(x=>x.data()); saldosCache=todosUsers; if(unsubSaldos){ try{ desenhaSaldos(); desenhaContatos(); }catch(e){} } try{ kgmAdotaTodos(); }catch(e){} },
     err=>{ unsubUsers=null; usersUid=''; $('diUsersN').textContent='—'; });
 }
 function paraSaldos(){ if(unsubSaldos){ unsubSaldos(); unsubSaldos=null; } }
 function escutaSaldos(){
   if(unsubSaldos || !fs || !usuario || !ehKgm()) return;
+  if(unsubUsers){ unsubSaldos=()=>{}; saldosCache=(todosUsers||[]).slice(); try{ desenhaSaldos(); desenhaContatos(); }catch(e){} return; } // já existe uma escuta de 'saldos' ligada: reaproveita em vez de abrir outra (metade das leituras)
   unsubSaldos=fs.collection('saldos').onSnapshot(snap=>{ saldosCache=snap.docs.map(d=>d.data()); desenhaSaldos(); desenhaContatos(); },
     err=>{ unsubSaldos=null; $('listaSaldos').innerHTML='<p class="msg">Não foi possível carregar os saldos. '+((err&&err.code==='permission-denied')?'Publique as regras do arquivo firestore.rules no Firebase.':'Confira a internet e tente de novo.')+'</p>'; });
 }
@@ -5633,7 +5635,7 @@ async function abrePerfil(uid,nome){
 <script>
 // ----- Pessoas online em tempo real (só o @KGM vê, no topo da tela inicial) -----
 // Cada conta aberta e visível grava um sinal em 'presenca/{uid}' a cada 30 s; conta como online quem tem sinal dos últimos 90 s.
-const ON_BATE=120000, ON_VALE=300000; let onUn=null, onDocs=[];
+const ON_BATE=120000, ON_VALE=300000; let onUn=null, onDocs=[], onBuscando=false, onUltBusca=0;
 function onBate(){
   if(!fs||!usuario||document.hidden) return;
   fs.collection('presenca').doc(usuario.uid).set({uid:usuario.uid, user:usuario.displayName||'', ts:Date.now()}).catch(()=>{});
@@ -5652,9 +5654,11 @@ function onDesenha(){
 }
 function onEscuta(){
   if(!fs||!usuario) return;
-  if(!ehKgm()){ if(onUn){ onUn(); onUn=null; onDocs=[]; } onDesenha(); return; }
-  if(onUn) return;
-  onUn=fs.collection('presenca').onSnapshot(sn=>{ onDocs=sn.docs.map(d=>d.data()); onDesenha(); },()=>{});
+  if(!ehKgm()){ if(onUn){ onUn(); onUn=null; } onDocs=[]; onUltBusca=0; onDesenha(); return; }
+  // antes: escuta ao vivo (cada batimento de cada usuário virava uma leitura). Agora: uma consulta a cada 4 min, só com o app visível.
+  if(document.hidden || onBuscando || Date.now()-onUltBusca<240000) return;
+  onBuscando=true; onUltBusca=Date.now();
+  fs.collection('presenca').get().then(sn=>{ onDocs=sn.docs.map(d=>d.data()); onDesenha(); }).catch(()=>{ onUltBusca=0; }).finally(()=>{ onBuscando=false; });
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) onSai(); else onBate(); });
 window.addEventListener('pagehide',onSai);
