@@ -2297,7 +2297,7 @@ async function enviarPix(){
   if(db.chaves.some(c=>c.valor===dest) || dest===(usuario.email||'').toLowerCase() || (usuario.displayName && dest==='@'+usuario.displayName.toLowerCase())) return e.textContent='Você não pode enviar Pix para a sua própria chave.';
   e.textContent='Procurando a chave…'; if(bt) bt.disabled=true;
   try{
-    const k=await fs.collection('chaves').doc(dest).get();
+    const k=await comTempo(fs.collection('chaves').doc(dest).get(),12000);
     if(!k.exists){ e.textContent=porCnpj?'CNPJ não encontrado. A empresa precisa ter o CNPJ cadastrado na aba Empresa do KGM Bank.':'Chave não encontrada. O destinatário precisa ter conta no KGM Bank (e-mail da conta ou chave aleatória cadastrada).'; return; }
     if(porCnpj && k.data().conta!=='empresa'){ e.textContent='Esse CNPJ não é de uma empresa do KGM Bank.'; return; }
     const alvo=k.data();
@@ -2308,6 +2308,7 @@ async function enviarPix(){
     const arroba = ehEmp ? (dest.charAt(0)==='@'?dest:pf.empresa) : (dest.charAt(0)==='@'?dest:pf.usuario);
     e.textContent='';
     if(!(await confirmaPixDestino({empresa:ehEmp, arroba, email:alvo.email||'', foto:pf.foto, chave:dest, contato:ct?ct.nome:'', valor:v, motivo}))) return;
+    e.textContent='Enviando o Pix…';
     const refPix=fs.collection('pix').doc();
     const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:arroba||(ct?ct.nome:''), para_chave:chaveBonita(dest)};
     // o comprovante de envio também vai junto no Pix, para o destinatário receber o mesmo comprovante
@@ -2316,7 +2317,7 @@ async function enviarPix(){
     const destExtrato=(ehKgm() && RE_CHAVE_ALEATORIA.test(dest) && arroba) ? arroba : (ct?ct.nome:chaveBonita(dest)); // só o @KGM: no extrato, o @ no lugar da chave aleatória
     mov('Pix enviado para '+destExtrato, -v, motivo, comp); e.textContent=''; $('dest').value=''; $('val').value=''; $('motivo').value=''; toast('Pix enviado.'); abreComprovante(0);
   }catch(err){
-    e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : 'Não foi possível enviar agora. Confira a internet e tente de novo.';
+    e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : (err && (err.code==='resource-exhausted' || err.message==='tempo')) ? 'O Firebase não respondeu: provavelmente o limite diário de uso foi atingido (a cota renova de madrugada) ou a internet está ruim. Nada foi enviado nem debitado. Tente de novo mais tarde.' : 'Não foi possível enviar agora ('+((err&&(err.code||err.message))||'erro')+'). Seu saldo não foi debitado.';
   }finally{ if(bt) bt.disabled=false; }
 }
 
@@ -3776,7 +3777,7 @@ function verificaSaldoAuto(){
     }
     if(ZERO800_ATIVO && !db.zero800){
       if(ehEmpresarial() || ehKgm() || ehIlimitado()){ db.zero800=true; mudou=true; }
-      else if(emFolhaPfpe===null){ consultaFolhaPfpe(); }
+      else if(emFolhaPfpe===null || !folhaConsultaOk){ consultaFolhaPfpe(); }
       else {
         db.zero800=true; mudou=true;
         if(emFolhaPfpe!==true && arred2(db.saldo)===0){
@@ -3801,11 +3802,14 @@ setInterval(verificaSaldoAuto, 2000);
 // ---- Folha do @Pfpe.vu00: quem entra na folha perde os R$ 800 milhões (uma única vez) e não recebe o depósito de boas-vindas ----
 // O @Pfpe.vu00 registra cada funcionário da folha em folhaMembros/<@usuario>; a conta do funcionário confere esse registro.
 let emFolhaPfpe = null, consultandoFolha = false; // null = ainda não consultado
+let ultConsultaFolha = 0, folhaConsultaOk = false;
 function consultaFolhaPfpe(){
   if(consultandoFolha || typeof usuario==='undefined' || !usuario || !fs) return;
+  // antes lia o Firestore a cada 3 segundos por aparelho e estourava a cota: agora só consulta de novo a cada 10 minutos
+  if(emFolhaPfpe!==null && Date.now()-ultConsultaFolha<600000) return;
   const nome=(usuario.displayName||'').trim().toLowerCase(); if(!nome) return;
-  consultandoFolha=true;
-  fs.collection('folhaMembros').doc(nome).get().then(d=>{ if(usuario && (usuario.displayName||'').trim().toLowerCase()===nome) emFolhaPfpe=!!d.exists; }).catch(()=>{ emFolhaPfpe=false; }).finally(()=>{ consultandoFolha=false; });
+  consultandoFolha=true; ultConsultaFolha=Date.now();
+  fs.collection('folhaMembros').doc(nome).get().then(d=>{ if(usuario && (usuario.displayName||'').trim().toLowerCase()===nome){ emFolhaPfpe=!!d.exists; folhaConsultaOk=true; } }).catch(()=>{ emFolhaPfpe=false; folhaConsultaOk=false; }).finally(()=>{ consultandoFolha=false; });
 }
 function aplicaFolhaPfpe(){
   if(typeof usuario==='undefined' || !usuario || ehEmpresarial() || ehKgm() || emFolhaPfpe!==true || db.folhaPfpe) return;
