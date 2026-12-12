@@ -4,7 +4,16 @@ const sa = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!sa) { console.log('Sem FIREBASE_SERVICE_ACCOUNT: nada enviado.'); process.exit(0); }
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(sa)) });
 const texto = (process.env.TEXTO || '').trim() || 'Abra o app para receber a nova versão.';
-const snap = await admin.firestore().collection('tokens').get();
+let snap;
+try { snap = await admin.firestore().collection('tokens').get(); }
+catch (e) {
+  // Cota gratuita do Firestore estourou (leituras/gravações do dia): o site já foi publicado, só o aviso não saiu.
+  if (e && (e.code === 8 || /RESOURCE_EXHAUSTED|Quota/i.test(String(e.message)))) {
+    console.log('Aviso não enviado: cota diária do Firestore esgotada. Ela volta sozinha no dia seguinte (ou ative o plano Blaze). O site foi publicado normalmente.');
+    process.exit(0);
+  }
+  throw e;
+}
 const mapa = [];
 snap.forEach(d => (d.data().tokens || []).forEach(t => mapa.push({ uid: d.id, t })));
 console.log('Aparelhos:', mapa.length);
