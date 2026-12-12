@@ -49,13 +49,6 @@ exports.avisaPixRecebido = onDocumentCreated({ document: 'pix/{id}', region: REG
   await envia(await aparelhos(p.para_uid), 'Pix recebido', 'Você recebeu ' + brl(p.valor) + ' de ' + de + '.', 'pix');
 });
 
-exports.avisaNovaPostagem = onDocumentCreated({ document: 'posts/{id}', region: REGION }, async (event) => {
-  const p = event.data && event.data.data();
-  if (!p) return;
-  const quem = p.nome ? '@' + String(p.nome).replace(/^@/, '') : 'Alguém';
-  await envia(await aparelhos(null, p.uid), 'Nova postagem na Rede KGM', quem + ' postou' + (p.texto ? ': ' + corta(p.texto, 90) : '.'), 'post');
-});
-
 exports.avisaNovoProduto = onDocumentCreated({ document: 'lojaProdutos/{id}', region: REGION }, async (event) => {
   const p = event.data && event.data.data();
   if (!p) return;
