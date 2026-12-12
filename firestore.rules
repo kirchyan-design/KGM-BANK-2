@@ -116,7 +116,7 @@ service cloud.firestore {
       allow create, update, delete: if ehContaKgm();
     }
 
-    // uid da conta @KGM (todo mundo vira amigo e seguidor dela automaticamente).
+    // uid da conta @KGM (usado na regra de conta conjunta).
     function uidKgm(){
       return get(/databases/$(database)/documents/chaves/$('@kgm')).data.uid;
     }
@@ -203,7 +203,7 @@ service cloud.firestore {
         && request.resource.data.saldo is number;
     }
 
-    // Rede KGM: stories de 24h (cada um mostrado por 20 s no app) e amizades.
+    // Rede KGM: stories de 24h (cada um mostrado por 20 s no app).
     match /stories/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
@@ -238,57 +238,6 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/stories/$(id)).data.uid == request.auth.uid);
       }
     }
-    // Seguir (estilo Instagram): o documento 'quemSegue_quemÉSeguido' mostra quem segue quem. Qualquer conta logada vê contagens e listas;
-    // cada pessoa só cria o próprio 'seguir' e pode desfazê-lo; o seguido também pode remover um seguidor.
-    match /seguidores/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.de == request.auth.uid
-        && request.resource.data.para is string
-        && request.resource.data.para != request.auth.uid
-        && id == request.auth.uid + '_' + request.resource.data.para
-        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
-        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40
-        && request.resource.data.ts is number;
-      // Seguir o @KGM (a própria pessoa ou o @KGM cadastrando a conta como seguidora).
-      allow create: if request.auth != null
-        && exists(/databases/$(database)/documents/chaves/$('@kgm'))
-        && request.resource.data.para == uidKgm()
-        && request.resource.data.de is string
-        && request.resource.data.de != request.resource.data.para
-        && (request.resource.data.de == request.auth.uid || request.auth.uid == uidKgm())
-        && id == request.resource.data.de + '_' + request.resource.data.para
-        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
-        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40
-        && request.resource.data.ts is number;
-      allow delete: if request.auth != null
-        && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
-    }
-    match /amigos/{id} {
-      allow read: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
-      allow create: if request.auth != null && request.resource.data.de == request.auth.uid
-        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
-        && id == request.auth.uid + '_' + request.resource.data.para
-        && request.resource.data.status == 'pendente'
-        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
-        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40;
-      // Amizade já aceita com o @KGM (a própria pessoa ou o @KGM cadastrando a conta).
-      allow create: if request.auth != null
-        && exists(/databases/$(database)/documents/chaves/$('@kgm'))
-        && request.resource.data.para == uidKgm()
-        && request.resource.data.de is string
-        && request.resource.data.de != request.resource.data.para
-        && (request.resource.data.de == request.auth.uid || request.auth.uid == uidKgm())
-        && id == request.resource.data.de + '_' + request.resource.data.para
-        && request.resource.data.status == 'aceito'
-        && request.resource.data.deNome is string && request.resource.data.deNome.size() <= 40
-        && request.resource.data.paraNome is string && request.resource.data.paraNome.size() <= 40;
-      allow update: if request.auth != null && resource.data.para == request.auth.uid
-        && resource.data.status == 'pendente' && request.resource.data.status == 'aceito'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-      allow delete: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
-    }
-
     // KGM Marketplace: a página da loja só pode ser aberta pelo dono do @ de empresa; produtos só na própria loja.
     // Cada loja começa com limite de 10 produtos ('usados' conta os cadastrados, 'limite' é o máximo). O dono só soma 1 em 'usados' por produto
     // cadastrado (junto com o produto, na mesma gravação); só o @KGM aumenta o 'limite' (+10) depois de confirmar o Pix de R$ 5,00.

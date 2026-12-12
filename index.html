@@ -910,13 +910,6 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     </div>
   </section>
 
-  <section id="tab-social" hidden>
-    <div class="card"><h2>Adicionar amigo</h2>
-      <input id="amNome" placeholder="@usuário do amigo" autocomplete="off" autocapitalize="none">
-      <button class="full2" onclick="amPede()">Enviar solicitação</button><p class="msg" id="amErro"></p></div>
-    <div class="card" id="amPendCard" hidden><h2>Solicitações recebidas</h2><div id="amPend"></div></div>
-    <div class="card"><h2>Meus amigos</h2><div id="amLista"><p class="msg">Carregando…</p></div></div>
-  </section>
   <section id="tab-contatos" hidden>
     <div class="card"><h2>Novo contato</h2>
       <label for="ctChave">E-mail do contato</label><input id="ctChave" type="text" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="E-mail, @usuário ou chave aleatória">
@@ -997,7 +990,6 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
   <button class="di" onclick="irPara('loja')">Loja KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
-  <button class="di" onclick="irPara('social')">Amigos</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
   <button class="di baixa-app" hidden onclick="fechaMenuLat();baixarApp()">Baixar o app</button>
   <button class="di atualiza-app" hidden onclick="fechaMenuLat();baixarApp()">Atualizar o app (baixar APK)</button>
@@ -1493,12 +1485,12 @@ function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
   if(n==='online' && (!ehKgm() || !ONLINE_ATIVO)) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','social','market'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'); if(n==='loja') desenhaLoja();
-  $('hero').hidden = n==='market'||n==='social'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online';
+  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','loja','saldos','online','social','emprestimo','conjunta','market'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','loja','saldos','online','emprestimo','conjunta','market'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -1507,7 +1499,6 @@ function aba(n){
   if(n==='empresa') desenhaEmpresa(true);
   if(n==='inicio') aplicaInicio(); else paraFeed();
   if(n==='config') desenhaStatusPush();
-  if(n==='social') socialAbre(); else if(typeof socialPara==='function') socialPara();
   if(n==='saldos'||n==='contatos') escutaSaldos(); else paraSaldos();
 }
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -1563,7 +1554,7 @@ function desenha(){
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
   desenhaExtrato(); desenhaRecentes(); desenhaSino();
-  try{ escutaUsuarios(); escutaBloqueio(); escutaListaBloq(); kgmAutoAmigo(); if(ehKgm()) kgmAdotaTodos(); }catch(e){}
+  try{ escutaUsuarios(); escutaBloqueio(); escutaListaBloq(); }catch(e){}
   try{ if(usuario&&fs&&!ehEmpresarial()&&(!unsubConj||conjUid!==usuario.uid)) escutaConjunta(); else desenhaBotaoConjunta(); }catch(e){}
   $('chaves').innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="trocarChave(${i})">Trocar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves cadastradas.</p>';
   { const cp=$('chavesPix'); if(cp) cp.innerHTML = db.chaves.length ? db.chaves.map((c,i)=>`<div class="row"><div>${TIPOS[c.tipo]}<small>${c.valor}</small></div><span><button class="sec mini" onclick="copiar(${i})">Copiar</button> <button class="sec mini" onclick="removerChave(${i})">Excluir</button></span></div>`).join('') : '<p class="msg">Você ainda não tem chaves. Toque em "Gerar chave Pix".</p>'; }
@@ -4527,63 +4518,7 @@ async function bloqueiaContato(i){
   if(!uid) return toast('Não encontrei a conta '+chave+'.');
   alternaBloqueio(uid,nome);
 }
-// ---- @KGM como amigo e seguidor de todo mundo ----
-// Todo usuário (novo ou antigo) vira amigo e seguidor do @KGM ao abrir o app; e, com o @KGM online, ele também
-// adota todas as contas que já existem e todos os contatos da lista dele. Cada conta é processada uma única vez
-// (se a pessoa remover a amizade depois, o app não recoloca).
-var todosUsers=[], kgmUidCache='', autoAmgOcupado=false, kgmAdotaOcupado=false;
-const lsFeito = (chave) => { try{ return JSON.parse(localStorage.getItem(chave)||'[]'); }catch(e){ return []; } };
-const lsMarca = (chave,id) => { try{ const l=lsFeito(chave); if(!l.includes(id)){ l.push(id); localStorage.setItem(chave,JSON.stringify(l)); } }catch(e){} };
-async function uidDoKgm(){
-  if(kgmUidCache) return kgmUidCache;
-  try{ const d=await fs.collection('chaves').doc('@'+KGM_USUARIO).get(); if(d.exists) kgmUidCache=d.data().uid||''; }catch(e){}
-  return kgmUidCache;
-}
-// garante amizade aceita + seguidor entre 'pessoa' (uid, nome) e o @KGM; quem chama pode ser a própria pessoa ou o @KGM
-async function mapaAmigos(uid){ // amizades em que a conta participa (consulta, como a regra exige)
-  const A=fs.collection('amigos'), m={};
-  const [a,b]=await Promise.all([A.where('de','==',uid).get(),A.where('para','==',uid).get()]);
-  a.docs.concat(b.docs).forEach(d=>{ m[d.id]=d.data(); }); return m;
-}
-async function ligaComKgm(pessoaUid,pessoaNome,kgmUid,souKgm,mapa){
-  const A=fs.collection('amigos'), S=fs.collection('seguidores');
-  const idP=pessoaUid+'_'+kgmUid, idK=kgmUid+'_'+pessoaUid;
-  mapa=mapa||await mapaAmigos(souKgm?kgmUid:pessoaUid);
-  const sP=await S.doc(idP).get(), dP={exists:!!mapa[idP],data:()=>mapa[idP]}, dK={exists:!!mapa[idK],data:()=>mapa[idK]};
-  const ok=(dP.exists&&dP.data().status==='aceito')||(dK.exists&&dK.data().status==='aceito');
-  if(!ok){
-    if(dP.exists){ // pedido da pessoa ao KGM ainda pendente
-      if(souKgm) await A.doc(idP).update({status:'aceito'}); else { await A.doc(idP).delete(); await A.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,status:'aceito',ts:Date.now()}); }
-    } else if(dK.exists){ // pedido do KGM à pessoa ainda pendente
-      if(souKgm){ await A.doc(idK).delete(); await A.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,status:'aceito',ts:Date.now()}); }
-      else await A.doc(idK).update({status:'aceito'});
-    } else {
-      await A.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,status:'aceito',ts:Date.now()});
-    }
-  }
-  if(!sP.exists) await S.doc(idP).set({de:pessoaUid,para:kgmUid,deNome:pessoaNome,paraNome:KGM_USUARIO,ts:Date.now()});
-}
-async function kgmAutoAmigo(){ // conta comum: vira amigo e seguidor do @KGM
-  if(!fs||!usuario||ehKgm()||autoAmgOcupado) return; const nome=(usuario.displayName||'').trim(); if(!nome) return;
-  const uid=usuario.uid; if(lsFeito('kgm_auto_amigo').includes(uid)) return;
-  autoAmgOcupado=true;
-  try{ const k=await uidDoKgm(); if(!k||k===uid) return; await ligaComKgm(uid,nome,k,false); lsMarca('kgm_auto_amigo',uid); }
-  catch(e){} finally{ autoAmgOcupado=false; }
-}
-async function kgmAdotaTodos(){ // @KGM: adota todas as contas conhecidas e os contatos dele
-  if(!fs||!usuario||!ehKgm()||kgmAdotaOcupado) return;
-  const k=usuario.uid, feitos=lsFeito('kgm_adotados'), alvos={};
-  (todosUsers||[]).forEach(u=>{ if(u&&u.uid&&u.uid!==k&&u.user) alvos[u.uid]=String(u.user).replace(/^@/,''); });
-  for(const c of (db.contatos||[])){
-    const ch=normChave(c.chave||''); if(!ch.startsWith('@')||ch==='@'+KGM_USUARIO) continue;
-    let uid=c.uid; if(!uid){ try{ const d=await fs.collection('chaves').doc(ch).get(); uid=d.exists?d.data().uid:''; }catch(e){} }
-    if(uid&&uid!==k) alvos[uid]=ch.slice(1);
-  }
-  const lista=Object.keys(alvos).filter(u=>!feitos.includes(u)); if(!lista.length) return;
-  kgmAdotaOcupado=true;
-  try{ const mapa=await mapaAmigos(k); for(const uid of lista){ try{ await ligaComKgm(uid,alvos[uid],k,true,mapa); lsMarca('kgm_adotados',uid); }catch(e){ if(e&&e.code==='permission-denied') break; } } }
-  finally{ kgmAdotaOcupado=false; }
-}
+var todosUsers=[];
 var unsubUsers=null, usersUid='';
 function paraUsuarios(){ if(unsubUsers){ unsubUsers(); unsubUsers=null; } usersUid=''; const d=document.getElementById('diUsers'); if(d) d.hidden=true; }
 function escutaUsuarios(){
@@ -5222,12 +5157,9 @@ if(!configurado){
 .pf-box{max-width:480px;margin:0 auto;padding:12px 16px 28px}
 .pf-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.pf-top button{background:none;border:0;font-size:24px;color:inherit;cursor:pointer;padding:4px 8px}
 .pf-id{display:flex;align-items:center;gap:16px;margin-bottom:8px}
-.pf-stats{display:flex;flex:1;justify-content:space-around;text-align:center}.pf-stats>*{background:none;border:0;padding:4px 6px;color:inherit;font:inherit;cursor:pointer}.pf-stats>div{cursor:default}
+.pf-stats{display:flex;flex:1;justify-content:space-around;text-align:center}.pf-stats>*{padding:4px 6px}
 .pf-stats b{display:block;font-size:20px}.pf-stats span{display:block;font-size:12px;color:var(--mut)}
 .pf-nome{display:block;font-size:17px;overflow-wrap:anywhere}
-.pf-lista{position:fixed;left:0;right:0;bottom:0;max-height:75%;z-index:10001;background:var(--card,#fff);color:var(--ink,#222);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35);padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto}
-.pf-lista .pf-lt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pf-lista .pf-lt button{background:none;border:0;font-size:20px;color:inherit;cursor:pointer}
-.pf-lista .am-l button{padding:6px 12px}
 .pf-id .pf-av{width:96px;height:96px;flex:none;font-size:34px;cursor:pointer}
 .pf-id b{display:block;font-size:20px;overflow-wrap:anywhere}.pf-id small{display:block;color:var(--mut);margin-top:4px}
 .pf-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.pf-acoes button{padding:9px 16px}.pf-acoes .pf-tag{align-self:center;color:var(--mut);font-size:14px}
@@ -5240,17 +5172,15 @@ if(!configurado){
 <script>
 // ---- Rede KGM: stories (20 s), amizades e chat ----
 const ST_SEG=20, ST_MAX=140000, DIA=86400000;
-let stUnsub=null, stGrupos=[], stAtual=null, stTimer=null, amUn=[], amDe=[], amPara=[];
+let stUnsub=null, stGrupos=[], stAtual=null, stTimer=null;
 const sUid=()=>usuario&&usuario.uid;
 const ini=n=>esc((n||'?').replace('@','').charAt(0).toUpperCase());
 const fotoPf={}; // uid -> foto de perfil ('' = sem foto)
 function av(uid,nome){
   const f=fotoPf[uid];
-  if(f===undefined){ fotoPf[uid]=''; fs.collection('perfis').doc(uid).get().then(d=>{ fotoPf[uid]=(d.exists&&d.data().foto)||''; if(fotoPf[uid]){ stDesenha(); amDesenha(); } }).catch(()=>{}); }
+  if(f===undefined){ fotoPf[uid]=''; fs.collection('perfis').doc(uid).get().then(d=>{ fotoPf[uid]=(d.exists&&d.data().foto)||''; if(fotoPf[uid]){ stDesenha(); } }).catch(()=>{}); }
   return f?'<img src="'+esc(f)+'" alt="" style="width:100%;height:100%;object-fit:cover">':ini(nome);
 }
-function socialAbre(){ amEscuta(); }
-function socialPara(){ amParaEsc(); }
 // ----- stories -----
 function stEscuta(){
   if(stUnsub||!fs||!usuario) return;
@@ -5325,36 +5255,6 @@ async function stApaga(){ const s=stGrupos[stAtual.g].its[stAtual.i]; stFecha();
     try{ const [v,l]=await Promise.all([R.collection('views').get(),R.collection('likes').get()]); await Promise.all(v.docs.concat(l.docs).map(d=>d.ref.delete())); }catch(e){}
     await R.delete(); toast('Story apagado.'); }catch(e){} }
 setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
-// ----- amizades -----
-function amEscuta(){
-  amParaEsc(); if(!fs||!usuario) return; const A=fs.collection('amigos'), u=sUid();
-  amUn=[A.where('de','==',u).onSnapshot(s=>{amDe=s.docs.map(d=>({id:d.id,...d.data()}));amDesenha();},()=>{}),
-        A.where('para','==',u).onSnapshot(s=>{amPara=s.docs.map(d=>({id:d.id,...d.data()}));amDesenha();},()=>{})];
-}
-function amParaEsc(){ amUn.forEach(f=>f()); amUn=[]; }
-function amDesenha(){
-  const u=sUid(), pend=amPara.filter(x=>x.status==='pendente'), ok=[...amDe,...amPara].filter(x=>x.status==='aceito');
-  $('amPendCard').hidden=!pend.length;
-  $('amPend').innerHTML=pend.map(x=>'<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" data-perfil="'+esc(x.de)+'" data-nome="'+esc(x.deNome)+'">'+av(x.de,x.deNome)+'</div><b data-perfil="'+esc(x.de)+'" data-nome="'+esc(x.deNome)+'">@'+esc(x.deNome)+'</b><button onclick="amAceita(\''+x.id+'\')">Aceitar</button><button class="sec" onclick="amRemove(\''+x.id+'\')">Recusar</button></div>').join('');
-  const env=amDe.filter(x=>x.status==='pendente');
-  $('amLista').innerHTML=(ok.map(x=>{ const o=x.de===u?x.para:x.de, n=x.de===u?x.paraNome:x.deNome;
-    return '<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" data-perfil="'+esc(o)+'" data-nome="'+esc(n)+'">'+av(o,n)+'</div><b data-perfil="'+esc(o)+'" data-nome="'+esc(n)+'">@'+esc(n)+'</b><button class="sec" onclick="amRemove(\''+x.id+'\')">Remover</button></div>'; }).join('')
-    ||'<p class="msg">Você ainda não tem amigos. Envie uma solicitação acima.</p>')+
-    (env.length?'<p class="msg">Aguardando resposta: '+env.map(x=>'@'+esc(x.paraNome)).join(', ')+'</p>':'');
-}
-async function amPede(){
-  const e=$('amErro'); e.textContent=''; const n=($('amNome').value||'').trim().replace(/^@/,'').toLowerCase(); if(!n) return;
-  try{
-    const k=await fs.collection('chaves').doc('@'+n).get(); if(!k.exists) return e.textContent='Usuário não encontrado.';
-    const o=k.data().uid, u=sUid(); if(o===u) return e.textContent='Esse é você.';
-    const ja=[...amDe,...amPara].find(x=>x.de===o||x.para===o);
-    if(ja){ if(ja.status==='pendente'&&ja.para===u){ await amAceita(ja.id); return; } return e.textContent=ja.status==='aceito'?'Vocês já são amigos.':'Solicitação já enviada.'; }
-    await fs.collection('amigos').doc(u+'_'+o).set({de:u,para:o,deNome:usuario.displayName||'',paraNome:n,status:'pendente',ts:Date.now()});
-    $('amNome').value=''; toast('Solicitação enviada!');
-  }catch(err){ e.textContent='Não foi possível enviar. '+erroFs(err); }
-}
-async function amAceita(id){ try{ await fs.collection('amigos').doc(id).update({status:'aceito'}); toast('Amizade aceita!'); }catch(e){ toast('Não foi possível aceitar.'); } }
-async function amRemove(id){ try{ await fs.collection('amigos').doc(id).delete(); }catch(e){} }
 </script>
 <style>
 .nov-lista{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.45}
@@ -5492,7 +5392,7 @@ desenhaNovidades();
 }catch(e){}})();
 </script>
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('nativo');}catch(e){}</script>
-<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div><div class="pf-stats"><div><b id="pfNPost">0</b><span>publicações</span></div><button type="button" onclick="pfListaAbre('seguidores')"><b id="pfNSeg">0</b><span>seguidores</span></button><button type="button" onclick="pfListaAbre('seguindo')"><b id="pfNSgd">0</b><span>seguindo</span></button></div></div><b id="pfNome" class="pf-nome"></b><small id="pfInfo"></small><div class="pf-acoes" id="pfAcoes"></div><h4>📷 Fotos publicadas</h4><div class="pf-grid" id="pfGrid"></div><p class="msg" id="pfMsg"></p></div><div class="pf-lista" id="pfLista" hidden></div></div>
+<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div><div class="pf-stats"><div><b id="pfNPost">0</b><span>publicações</span></div></div></div><b id="pfNome" class="pf-nome"></b><h4>📷 Fotos publicadas</h4><div class="pf-grid" id="pfGrid"></div><p class="msg" id="pfMsg"></p></div></div>
 <script>
 // ----- Perfil de cada usuário: abre ao tocar na foto ou no @ (feed, comentários, listas); mostra a foto de perfil e as fotos que a pessoa publicou -----
 let pfSeq=0, pfUid='', pfNomeAt='';
@@ -5502,68 +5402,23 @@ document.addEventListener('click',e=>{
 },true);
 function pfAmplia(){ const im=$('pfAv').querySelector('img'); if(im) ampliaFoto(im.src); }
 function fechaPerfil(){
-  pfSeq++; pfUid=''; pfListaFecha(); pfSegPara(); $('perfilView').hidden=true;
+  pfSeq++; pfUid=''; $('perfilView').hidden=true;
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden && $('stPn').hidden){ $('stView').classList.remove('pausa'); stMostra(); }
 }
-// Seguir (estilo Instagram): 'seguidores/{quemSegue}_{quemÉSeguido}' = {de, para, deNome, paraNome, ts}. Qualquer conta logada vê contagens e listas.
-let segEu=[], segUnEu=null, segUidEu='', pfSegUn=[], pfSeguidores=[], pfSeguindo=[], pfListaTipo='';
-function segEscutaEu(){
-  const u=sUid();
-  if(!fs||!u){ if(segUnEu){ segUnEu(); segUnEu=null; } segEu=[]; segUidEu=''; return; }
-  if(segUnEu&&segUidEu===u) return; if(segUnEu) segUnEu();
-  segUidEu=u; segUnEu=fs.collection('seguidores').where('de','==',u).onSnapshot(sn=>{ segEu=sn.docs.map(d=>({id:d.id,...d.data()})); pfSegDesenha(); },()=>{});
-}
-setInterval(segEscutaEu,2000);
-function pfSegPara(){ pfSegUn.forEach(f=>{try{f();}catch(e){}}); pfSegUn=[]; pfSeguidores=[]; pfSeguindo=[]; }
-function pfSegEscuta(uid){
-  pfSegPara(); if(!fs) return; const A=fs.collection('seguidores');
-  pfSegUn=[A.where('para','==',uid).onSnapshot(sn=>{ if(pfUid!==uid) return; pfSeguidores=sn.docs.map(d=>({id:d.id,...d.data()})); pfSegDesenha(); },()=>{}),
-           A.where('de','==',uid).onSnapshot(sn=>{ if(pfUid!==uid) return; pfSeguindo=sn.docs.map(d=>({id:d.id,...d.data()})); pfSegDesenha(); },()=>{})];
-}
-async function segToggle(uid,nome){
-  const u=sUid(); if(!fs||!u||!uid||uid===u) return; const id=u+'_'+uid, ja=segEu.some(x=>x.para===uid);
-  try{
-    if(ja){ if(!confirm('Deixar de seguir'+(nome?' @'+nome:'')+'?')) return; await fs.collection('seguidores').doc(id).delete(); }
-    else{ if(!nome) return toast('Não foi possível identificar o usuário.'); await fs.collection('seguidores').doc(id).set({de:u,para:uid,deNome:usuario.displayName||'',paraNome:nome,ts:Date.now()}); }
-  }catch(err){ toast('Não foi possível concluir. '+erroFs(err)); }
-}
-async function segRemoveSeguidor(id){ if(!confirm('Remover este seguidor?')) return; try{ await fs.collection('seguidores').doc(id).delete(); }catch(e){ toast('Não foi possível remover.'); } }
-function pfSegDesenha(){
-  const box=$('pfAcoes'); if(!box) return; const u=sUid();
-  $('pfNSeg').textContent=pfSeguidores.length; $('pfNSgd').textContent=pfSeguindo.length;
-  const euSigo=segEu.some(x=>x.para===pfUid), meSegue=!!u&&pfSeguindo.some(x=>x.para===u);
-  $('pfInfo').textContent=(pfUid&&u&&pfUid!==u&&meSegue)?'Segue você':'';
-  if(!pfUid||!u||pfUid===u) box.innerHTML='';
-  else box.innerHTML='<button type="button" class="'+(euSigo?'sec':'')+'" onclick="segToggle(pfUid,pfNomeAt)">'+(euSigo?'Seguindo':(meSegue?'Seguir de volta':'Seguir'))+'</button>';
-  if(!$('pfLista').hidden) pfListaDesenha();
-}
-function pfListaAbre(tipo){ pfListaTipo=tipo; $('pfLista').hidden=false; pfListaDesenha(); }
-function pfListaFecha(){ const l=$('pfLista'); if(l) l.hidden=true; }
-function pfListaDesenha(){
-  const u=sUid(), seg=pfListaTipo==='seguidores', l=(seg?pfSeguidores:pfSeguindo).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
-  const linhas=l.map(x=>{
-    const o=seg?x.de:x.para, n=(seg?x.deNome:x.paraNome)||'', ds='data-perfil="'+esc(o)+'" data-nome="'+esc(n)+'"';
-    let bt='';
-    if(o!==u){ const sigo=segEu.some(y=>y.para===o); bt='<button type="button" class="'+(sigo?'sec':'')+'" onclick="segToggle(\''+esc(o)+'\',\''+esc(n)+'\')">'+(sigo?'Seguindo':'Seguir')+'</button>'; }
-    if(seg&&pfUid===u) bt+='<button type="button" class="sec" onclick="segRemoveSeguidor(\''+esc(x.id)+'\')">Remover</button>';
-    return '<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" '+ds+'>'+av(o,n)+'</div><b '+ds+'>@'+esc(n)+'</b>'+bt+'</div>';
-  }).join('');
-  $('pfLista').innerHTML='<div class="pf-lt"><b>'+(seg?'Seguidores ('+l.length+')':'Seguindo ('+l.length+')')+'</b><button type="button" onclick="pfListaFecha()" aria-label="Fechar">✕</button></div>'+(linhas||'<p class="msg">'+(seg?'Ainda não tem seguidores.':'Ainda não segue ninguém.')+'</p>');
-}
 async function abrePerfil(uid,nome){
-  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid; pfUid=uid; pfNomeAt=nome||''; pfListaFecha(); pfSegEscuta(uid); pfSegDesenha(); $('pfNPost').textContent='…';
+  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid; pfUid=uid; pfNomeAt=nome||''; $('pfNPost').textContent='…';
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden){ clearTimeout(stTimer); $('stView').classList.add('pausa'); }
   $('perfilView').hidden=false; $('perfilView').scrollTop=0;
   $('pfNome').textContent=(nome?'@'+nome:'Usuário')+(eu?' (você)':'');
-  $('pfInfo').textContent=''; $('pfGrid').innerHTML=''; $('pfMsg').textContent='';
+  $('pfGrid').innerHTML=''; $('pfMsg').textContent='';
   pintaAvatar($('pfAv'),uid,nome); carregaPerfilFeed(uid);
-  if(!fs){ $('pfInfo').textContent=''; return $('pfMsg').textContent='Entre na sua conta para ver o perfil.'; }
+  if(!fs){ return $('pfMsg').textContent='Entre na sua conta para ver o perfil.'; }
   try{
     const Q=fs.collection('posts').where('uid','==',uid);
     let sn; try{ sn=await Q.orderBy('ts','desc').limit(60).get(); }catch(e){ if(e&&e.code==='failed-precondition') sn=await Q.limit(60).get(); else throw e; }
     if(my!==pfSeq) return;
     const l=sn.docs.map(d=>d.data()).sort((a,b)=>(b.ts||0)-(a.ts||0)), fotos=l.filter(x=>x.foto);
-    if(!nome&&l[0]&&l[0].nome){ pfNomeAt=l[0].nome; pfSegDesenha(); $('pfNome').textContent='@'+l[0].nome+(eu?' (você)':''); pintaAvatar($('pfAv'),uid,l[0].nome); }
+    if(!nome&&l[0]&&l[0].nome){ pfNomeAt=l[0].nome; $('pfNome').textContent='@'+l[0].nome+(eu?' (você)':''); pintaAvatar($('pfAv'),uid,l[0].nome); }
     $('pfNPost').textContent=l.length>=60?'60+':l.length;
     const g=$('pfGrid');
     fotos.forEach(x=>{ const b=document.createElement('button'), im=document.createElement('img'); b.type='button'; im.alt='Foto publicada'; im.loading='lazy'; im.src=x.foto; b.title=tempoFeed(x.ts); b.onclick=()=>ampliaFoto(x.foto); b.appendChild(im); g.appendChild(b); });
