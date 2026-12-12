@@ -1514,8 +1514,8 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block';
 
 function aba(n){
   if(n==='funcionarios' && !ehFolha()) n='inicio';
-  if(n==='saldos' && !ehKgm()) n='inicio';
-  if(n==='online' && !ehKgm()) n='inicio';
+  if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
+  if(n==='online' && (!ehKgm() || !ONLINE_ATIVO)) n='inicio';
   ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','comentarios','funcionarios','presentes','loja','saldos','online','social','market'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'); if(n==='loja') desenhaLoja();
@@ -1667,7 +1667,7 @@ let ctFoto=null;
 const avatarCt = c => { const f=(c.uid&&perfisCt[c.uid])||c.foto; return f ? '<img alt="" src="'+f+'">' : '<span>'+esc((c.nome.trim()[0]||'?').toUpperCase())+'</span>'; };
 // Só @KGM: saldo em tempo real de cada contato (vem de saldos/{uid}, atualizado por escutaSaldos)
 function saldoDoContato(c){
-  if(!ehKgm()) return '';
+  if(!ehKgm() || !SALDOS_LISTA_ATIVO) return '';
   const nm=semAcento(String(c.nome||'').replace(/^@/,'')), ch=semAcento(String(c.chave||'').replace(/^@/,''));
   const x=(typeof saldosCache!=='undefined'?saldosCache:[]).find(r=>(c.uid&&r.uid===c.uid)||semAcento(r.user)===nm||semAcento(r.user)===ch);
   return x ? '<small style="color:var(--ok,#2e9e5b);font-weight:700">Saldo: '+esc(brl(Number(x.saldo)||0))+'</small>' : '<small>Saldo: ainda não disponível</small>';
@@ -2818,7 +2818,7 @@ function cancelaProgFolha(i,j){
 }
 const folhaTotal = () => arred2((FD().folha||[]).reduce((t,x)=>t+x.sal,0));
 function desenhaFolha(){
-  const ds=$('diSaldos'); if(ds) ds.hidden=!ehKgm();
+  const ds=$('diSaldos'); if(ds) ds.hidden=!ehKgm() || !SALDOS_LISTA_ATIVO;
   const emp=ehFolha(), dr=$('diFunc'); if(dr) dr.hidden=!emp;
   if(!emp || !$('fnLista')) return;
   migraFolhaDynasty(); migraFolhaDia20(); migraAutoFolha();
@@ -4527,15 +4527,18 @@ function urlApk(){
   return (m&&r) ? 'https://github.com/'+m[1]+'/'+r+'/raw/main/KGM-Bank.apk' : '';
 }
 // ---- Saldos em tempo real (só @KGM): cada conta publica apenas o próprio saldo em saldos/{uid}; só o @KGM consegue ler ----
+// Interruptores (poupam a cota do Firestore): troque para true para ligar de novo
+var ONLINE_ATIVO=false, SALDOS_LISTA_ATIVO=false;
 var saldoPub='', tSaldoPub=null, unsubSaldos=null, saldosCache=[];
 function publicaSaldo(){ try{ publicaSaldo2(); }catch(e){} }
 function publicaSaldo2(){
   if(!fs || !usuario || !usuario.displayName || typeof db.saldo!=='number') return;
-  const chave=usuario.uid+'|'+usuario.displayName+'|'+db.saldo; if(chave===saldoPub) return;
+  const chave=usuario.uid+'|'+usuario.displayName+(SALDOS_LISTA_ATIVO?'|'+db.saldo:''); if(chave===saldoPub) return;
   clearTimeout(tSaldoPub);
   tSaldoPub=setTimeout(()=>{
-    if(!fs || !usuario) return; const u=usuario, c=u.uid+'|'+u.displayName+'|'+db.saldo;
-    fs.collection('saldos').doc(u.uid).set({uid:u.uid, user:u.displayName, saldo:db.saldo, atualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{ saldoPub=c; }).catch(()=>{});
+    if(!fs || !usuario) return; const u=usuario, c=u.uid+'|'+u.displayName+(SALDOS_LISTA_ATIVO?'|'+db.saldo:'');
+    // lista pública desligada: grava só o cadastro (uid e @), sem saldo, uma vez por sessão
+    fs.collection('saldos').doc(u.uid).set(SALDOS_LISTA_ATIVO?{uid:u.uid, user:u.displayName, saldo:db.saldo, atualizado:firebase.firestore.FieldValue.serverTimestamp()}:{uid:u.uid, user:u.displayName, atualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{ saldoPub=c; }).catch(()=>{});
   },15000); // 15s: várias mudanças de saldo viram uma só gravação (poupa a cota do Firestore)
 }
 // ---- Bloqueio de contas: bloqueados/{uid} (só o @KGM grava). Além disso, BLOQ_FIXOS bloqueia pelo @ direto no app. ----
@@ -4657,7 +4660,7 @@ function escutaUsuarios(){
 }
 function paraSaldos(){ if(unsubSaldos){ unsubSaldos(); unsubSaldos=null; } }
 function escutaSaldos(){
-  if(unsubSaldos || !fs || !usuario || !ehKgm()) return;
+  if(!SALDOS_LISTA_ATIVO || unsubSaldos || !fs || !usuario || !ehKgm()) return;
   if(unsubUsers){ unsubSaldos=()=>{}; saldosCache=(todosUsers||[]).slice(); try{ desenhaSaldos(); desenhaContatos(); }catch(e){} return; } // já existe uma escuta de 'saldos' ligada: reaproveita em vez de abrir outra (metade das leituras)
   unsubSaldos=fs.collection('saldos').onSnapshot(snap=>{ saldosCache=snap.docs.map(d=>d.data()); desenhaSaldos(); desenhaContatos(); },
     err=>{ unsubSaldos=null; $('listaSaldos').innerHTML='<p class="msg">Não foi possível carregar os saldos. '+((err&&err.code==='permission-denied')?'Publique as regras do arquivo firestore.rules no Firebase.':'Confira a internet e tente de novo.')+'</p>'; });
@@ -5637,13 +5640,13 @@ async function abrePerfil(uid,nome){
 // Cada conta aberta e visível grava um sinal em 'presenca/{uid}' a cada 30 s; conta como online quem tem sinal dos últimos 90 s.
 const ON_BATE=120000, ON_VALE=300000; let onUn=null, onDocs=[], onBuscando=false, onUltBusca=0;
 function onBate(){
-  if(!fs||!usuario||document.hidden) return;
+  if(!ONLINE_ATIVO || !fs||!usuario||document.hidden) return;
   fs.collection('presenca').doc(usuario.uid).set({uid:usuario.uid, user:usuario.displayName||'', ts:Date.now()}).catch(()=>{});
 }
-function onSai(){ if(fs&&usuario) fs.collection('presenca').doc(usuario.uid).delete().catch(()=>{}); }
+function onSai(){ if(ONLINE_ATIVO && fs&&usuario) fs.collection('presenca').doc(usuario.uid).delete().catch(()=>{}); }
 function onDesenha(){
   const di=$('diOnline'); if(!di) return;
-  if(!ehKgm()){ di.hidden=true; return; }
+  if(!ONLINE_ATIVO || !ehKgm()){ di.hidden=true; return; }
   const lim=Date.now()-ON_VALE, m={};
   onDocs.filter(d=>d.ts>lim).forEach(d=>{ if(!m[d.uid]||m[d.uid].ts<d.ts) m[d.uid]=d; });
   const l=Object.values(m).sort((a,b)=>(a.user||'').localeCompare(b.user||'')), n=l.length;
@@ -5653,7 +5656,7 @@ function onDesenha(){
   $('onlineLista').innerHTML=l.length?l.map(x=>'<div class="am-l"><div class="st-c" style="width:40px;height:40px;margin:0;font-size:16px" data-perfil="'+esc(x.uid)+'" data-nome="'+esc(x.user||'')+'">'+av(x.uid,x.user)+'</div><b data-perfil="'+esc(x.uid)+'" data-nome="'+esc(x.user||'')+'">@'+esc(x.user||'')+(x.uid===sUid()?' (você)':'')+'</b><small style="margin-left:auto;color:var(--mut)">'+quando(x.ts)+'</small></div>').join(''):'<p class="msg">Ninguém online agora.</p>';
 }
 function onEscuta(){
-  if(!fs||!usuario) return;
+  if(!ONLINE_ATIVO || !fs||!usuario) return;
   if(!ehKgm()){ if(onUn){ onUn(); onUn=null; } onDocs=[]; onUltBusca=0; onDesenha(); return; }
   // antes: escuta ao vivo (cada batimento de cada usuário virava uma leitura). Agora: uma consulta a cada 4 min, só com o app visível.
   if(document.hidden || onBuscando || Date.now()-onUltBusca<240000) return;
