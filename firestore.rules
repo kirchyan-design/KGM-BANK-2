@@ -293,8 +293,22 @@ service cloud.firestore {
         && (!('qtd' in request.resource.data) || (request.resource.data.qtd is int && request.resource.data.qtd >= 1 && request.resource.data.qtd <= 20))
         && request.resource.data.pix is bool && request.resource.data.credito is bool
         && (request.resource.data.pix || request.resource.data.credito)
+        && (!('estoque' in request.resource.data) || (request.resource.data.estoque is int && request.resource.data.estoque >= 1 && request.resource.data.estoque <= 100000))
         && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados == get(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('usados', 0) + 1
         && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados <= getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('limite', 10);
+      // Estoque: o vendedor renova/altera (0 a 100000); o comprador baixa 1 unidade, só junto com o registro da própria compra.
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estoque'])
+        && request.resource.data.estoque is int
+        && request.resource.data.estoque >= 0 && request.resource.data.estoque <= 100000;
+      allow update: if request.auth != null && !bloqueada()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estoque'])
+        && resource.data.get('estoque', null) is int
+        && resource.data.estoque >= 1
+        && request.resource.data.estoque == resource.data.estoque - 1
+        && !exists(/databases/$(database)/documents/marketCompras/$(request.auth.uid + '_' + id))
+        && existsAfter(/databases/$(database)/documents/marketCompras/$(request.auth.uid + '_' + id));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || ehContaKgm());
     }
 

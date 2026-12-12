@@ -759,6 +759,8 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
         <input id="mkPreco" placeholder="Preço (ex.: 49,90)" inputmode="decimal">
         <input id="mkImg" type="file" accept="image/png" multiple onchange="mkImgEscolhe(this)">
         <p class="msg" id="mkImgInfo">Escolha de 1 a 20 PNGs. O 1º aparece como amostra com marca d’água; os PNGs originais só são liberados depois do pagamento.</p>
+        <input id="mkEstoque" type="number" inputmode="numeric" min="1" max="100000" step="1" placeholder="Quantidade em estoque (opcional)">
+        <p class="msg">Deixe o estoque em branco para vender sem limite. Quando chegar a 0, o produto fica com o selo “Produto indisponível” e você escolhe renovar o estoque ou remover o produto.</p>
         <label><input type="checkbox" id="mkPix" checked style="width:auto"> Pix</label>
         <label><input type="checkbox" id="mkCred" checked style="width:auto"> Crédito (até 12x)</label>
         <button type="button" onclick="mkPublica()">Publicar produto</button>
@@ -5501,7 +5503,12 @@ const mkEl=(t,txt)=>{ const e=document.createElement(t); if(txt) e.textContent=t
 const mkErro=err=>toast(err&&err.code==='permission-denied'?'Sem permissão. Publique o firestore.rules novo no Firebase.':'Não foi possível agora. Tente de novo.');
 // Registro da compra (libera o download dos PNGs). Fica em marketCompras/{uid}_{produto}; o Firestore confere o Pix pago.
 async function mkGravaCompra(x){
-  await fs.collection('marketCompras').doc(usuario.uid+'_'+x.produto).set({uid:usuario.uid, produto:x.produto, pix:x.pix, loja:x.loja, nome:x.nome, qtd:x.qtd, arq:x.arq, ts:x.ts});
+  const cr=fs.collection('marketCompras').doc(usuario.uid+'_'+x.produto), dados={uid:usuario.uid, produto:x.produto, pix:x.pix, loja:x.loja, nome:x.nome, qtd:x.qtd, arq:x.arq, ts:x.ts};
+  if(x.est){ // produto com estoque: registra a compra e baixa 1 unidade na mesma gravação
+    try{ const b=fs.batch(); b.set(cr,dados); b.update(fs.collection('marketProdutos').doc(x.produto),{estoque:firebase.firestore.FieldValue.increment(-1)}); await b.commit(); return; }
+    catch(e){ /* estoque zerou ou produto removido: a compra já foi paga, então registra mesmo assim */ }
+  }
+  await cr.set(dados);
 }
 async function mkCarregaCompras(){
   mkCompras={};
@@ -5571,13 +5578,20 @@ function mkCartao(id,p){
   const img=mkEl('img'); img.alt=p.nome; if(String(p.img).startsWith('data:image/')) img.src=p.img;
   const loja=mkEl('button','Ver página '+p.loja); loja.type='button'; loja.onclick=()=>mkAbre(p.loja);
   c.append(img,mkEl('h2',p.nome),mkEl('p',brl(p.preco)));
-  const dono=usuario.uid===p.uid||ehKgm(), pago=!!mkCompras[id];
+  const dono=usuario.uid===p.uid||ehKgm(), pago=!!mkCompras[id], temEst=typeof p.estoque==='number', esgotado=temEst&&p.estoque<=0, vendedor=usuario.uid===p.uid;
+  if(esgotado){ const sl=mkEl('span','Produto indisponível'); sl.style.cssText='align-self:flex-start;background:#b3261e;color:#fff;font-weight:700;border-radius:8px;padding:6px 12px'; img.style.opacity='.45'; c.append(sl); }
+  else if(temEst) c.append(mkEl('small','Em estoque: '+p.estoque+' unidade'+(p.estoque>1?'s':'')));
   if(!dono&&!pago) c.append(mkEl('small',(qtd>1?qtd+' PNGs · ':'PNG · ')+'download liberado depois do pagamento'));
   if(!mkLoja) c.append(loja);
   const botao=(t,fn)=>{ const b=mkEl('button',t); b.type='button'; b.onclick=fn; c.append(b); };
   if(dono||pago){ c.append(mkEl('small',dono&&!pago?'Arquivos do produto ('+qtd+' PNG'+(qtd>1?'s':'')+')':'Pago · download liberado')); mkBotoesBaixar(c,id,p.nome,qtd,arq); }
+  if(vendedor&&temEst) botao(esgotado?'Renovar estoque':'Alterar estoque',async()=>{
+    const v=prompt('Nova quantidade em estoque (1 a 100000):',''); if(v===null) return;
+    const n=Number(String(v).trim()); if(!(Number.isInteger(n)&&n>=1&&n<=100000)) return toast('Digite um número inteiro de 1 a 100000.');
+    try{ await fs.collection('marketProdutos').doc(id).update({estoque:n}); toast('Estoque atualizado: '+n+' unidade'+(n>1?'s':'')+'.'); mkAbre(mkLoja); }catch(err){ mkErro(err); }
+  });
   if(usuario.uid===p.uid || ehKgm()) botao('Remover produto',async()=>{ if(!confirm('Remover este produto? Quem já comprou continua podendo baixar os PNGs em "Minhas compras".')) return; try{ await fs.collection('marketProdutos').doc(id).delete(); c.remove(); }catch(err){ mkErro(err); } });
-  if(usuario.uid!==p.uid && !pago){
+  if(usuario.uid!==p.uid && !pago && !esgotado){
     if(p.pix) botao('Comprar no Pix',()=>mkCompra(id,1,false));
     if(p.credito){
       const s=mkEl('select'); for(let i=1;i<=12;i++){ const o=mkEl('option',i+'x de '+brl(arred2(p.preco/i))); o.value=i; s.append(o); }
@@ -5641,6 +5655,8 @@ async function mkPublica(){
   if(files.length>20) return toast('Máximo de 20 PNGs por produto.');
   if(files.some(f=>f.type!=='image/png')) return toast('Todos os arquivos precisam ser PNG.');
   if(!pix&&!credito) return toast('Marque Pix, crédito ou os dois.');
+  const estTxt=$('mkEstoque').value.trim(), estoque=estTxt===''?null:Number(estTxt);
+  if(estoque!==null&&!(Number.isInteger(estoque)&&estoque>=1&&estoque<=100000)) return toast('Estoque: use um número inteiro de 1 a 100000 ou deixe em branco.');
   const lojaRef=fs.collection('marketLojas').doc(mkMinha); let us=0, li=MK_LIMITE_INICIAL;
   try{ const ld=await lojaRef.get({source:'server'}); if(ld.exists){ us=ld.data().usados||0; li=ld.data().limite||MK_LIMITE_INICIAL; } }catch(err){ return mkErro(err); }
   if(us>=li){ toast('Limite de '+li+' produtos atingido. Pague R$ 5,00 para liberar mais '+MK_PACOTE+'.'); return mkAbre(mkMinha); }
@@ -5655,9 +5671,10 @@ async function mkPublica(){
       feitos.push(k);
     }
     const b=fs.batch(); // produto + contador da loja na mesma gravação (o Firestore recusa passar do limite)
-    b.set(fs.collection('marketProdutos').doc(id),{uid:usuario.uid, loja:mkMinha, nome, preco, img, qtd:files.length, pix, credito, ts:Date.now()});
+    const prod={uid:usuario.uid, loja:mkMinha, nome, preco, img, qtd:files.length, pix, credito, ts:Date.now()}; if(estoque!==null) prod.estoque=estoque;
+    b.set(fs.collection('marketProdutos').doc(id),prod);
     b.update(lojaRef,{usados:us+1}); await b.commit();
-    $('mkNome').value=''; $('mkPreco').value=''; $('mkImg').value=''; toast('Produto publicado com '+files.length+' PNG'+(files.length>1?'s':'')+'.'); mkAbre(mkMinha);
+    $('mkNome').value=''; $('mkPreco').value=''; $('mkEstoque').value=''; $('mkImg').value=''; toast('Produto publicado com '+files.length+' PNG'+(files.length>1?'s':'')+'.'); mkAbre(mkMinha);
   }catch(err){
     feitos.forEach(k=>fs.collection('marketArquivos').doc(k).delete().catch(()=>{})); // não deixa arquivos soltos se algo falhar
     if(err&&err.message==='grande') toast('Um dos PNGs é pesado demais. Use imagens menores.'); else mkErro(err);
@@ -5669,6 +5686,7 @@ async function mkCompra(id,n,cred){
   try{
     const d=await fs.collection('marketProdutos').doc(id).get({source:'server'});
     if(!d.exists) return toast('Produto não está mais à venda.');
+    if(typeof d.data().estoque==='number'&&d.data().estoque<=0){ toast('Produto indisponível: estoque esgotado.'); mkAbre(mkLoja); return; }
     const p=d.data(), v=arred2(p.preco), motivo=('Marketplace: '+p.nome+(cred?' · crédito '+n+'x':'')).slice(0,140);
     const pode=()=>{
       if(!cred) return v<=db.saldo || (toast('Saldo insuficiente.'),false);
@@ -5684,7 +5702,7 @@ async function mkCompra(id,n,cred){
     const dados={produto:id, para_uid:p.uid, para_chave:p.loja, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:usuario.displayName||'', valor:v, motivo, recebido:false, para_conta:'empresa', criado:firebase.firestore.FieldValue.serverTimestamp()};
     if(cred) Object.assign(dados,{forma:'credito', n, freq:'semanal'});
     const ref=await fs.collection('pix').add(dados), agora=Date.now();
-    const reg={produto:id, pix:ref.id, loja:p.loja, nome:p.nome, qtd:p.qtd||1, arq:!!p.qtd, ts:agora}; let liberou=true;
+    const reg={produto:id, pix:ref.id, loja:p.loja, nome:p.nome, qtd:p.qtd||1, arq:!!p.qtd, ts:agora, est:typeof p.estoque==='number'}; let liberou=true;
     try{ await mkGravaCompra(reg); mkCompras[id]=reg; }catch(e){ liberou=false; db.mkPend=db.mkPend||[]; db.mkPend.push(reg); }
     const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:v, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:p.loja, para_chave:p.loja};
     if(cred){
