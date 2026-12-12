@@ -611,7 +611,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <section id="tab-emprestimo" hidden>
     <div class="card"><h2>Empréstimo KGM</h2>
       <p class="msg" style="margin:0 0 8px">Até R$ 500 milhões com juros de 0,5% ao mês. Pague por dia, por semana ou por mês. O valor cai na hora no seu saldo.</p>
-      <div id="empResumo"></div>
+      <div id="emprResumo"></div>
     </div>
     <div class="card" id="empForm"><h2>Pedir um empréstimo</h2>
       <label for="empV">Valor (R$) · máximo R$ 500.000.000,00</label><input id="empV" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="0,00" oninput="empSimula()">
@@ -3102,7 +3102,7 @@ function pagaParcelasEmp(id,tudo){
   } finally { empOcupado=false; desenhaEmprestimo(); }
 }
 function desenhaEmprestimo(){
-  const res=$('empResumo'); if(!res) return;
+  const res=$('emprResumo'); if(!res) return;
   const ab=(db.emprestimos||[]).filter(l=>!l.quitado), dev=arred2(ab.reduce((a,l)=>a+devedorEmp(l),0)), emp=ehEmpresarial();
   $('empForm').hidden=emp;
   res.innerHTML=emp?'<p class="msg">Contas empresariais não têm empréstimo.</p>':
