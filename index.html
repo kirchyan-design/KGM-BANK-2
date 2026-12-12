@@ -457,19 +457,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 @keyframes celBrilho{0%{opacity:0;transform:scale(.2)}35%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
 @keyframes celSobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.cel-caixa,.cel-stage.tremendo .cel-caixa{animation:none}.cel-caixa img,.cel-aparelho{transition-duration:.01s;transition-delay:0s}}
-/* ===== Rede KGM (tela inicial estilo rede social) ===== */
-.nova-post{padding:14px}
-.nova-post .np-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.nova-post .np-top b{overflow-wrap:anywhere}
-.nova-post textarea{min-height:92px}
-.np-prev{position:relative;margin-top:10px}
-.np-prev img{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:14px}
-.np-prev button{position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:0;font-size:18px;line-height:1}
-.np-acoes{display:flex;gap:8px;align-items:center;margin-top:10px}
-.np-acoes .sec{width:auto;display:inline-flex;align-items:center;gap:6px;padding:10px 14px}
-.np-acoes .sec svg,.post-acoes button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.np-acoes .np-cont{margin:0 0 0 auto}
-.np-acoes #postBtn{width:auto;padding:10px 20px}
+/* ===== Stories e avatares da tela inicial ===== */
 .post{background:var(--card);border-radius:20px;padding:14px;margin-bottom:12px}
 .post-top{display:flex;align-items:center;gap:10px}
 .post-quem{flex:1;min-width:0}.post-quem b{display:block;overflow-wrap:anywhere}.post-quem small{color:var(--mut)}
@@ -538,11 +526,8 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 
   <section id="tab-inicio">
     <button type="button" class="cj-home" id="cjHome" hidden onclick="irPara('conjunta')"><span class="avatar sm" id="cjHomeAv"></span><span class="cj-txt"><b>MUDAR PARA CONTA CONJUNTA</b><small id="cjHomeSub"></small></span><span class="cj-seta">›</span></button>
-    <div class="seg"><button id="sgRede" class="on" onclick="inicioModo('rede')">Rede KGM</button><button id="sgMov" onclick="inicioModo('mov')">Minhas movimentações</button></div>
-    <div id="painelRede">
-      <div class="st-bar" id="storiesBar"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
-    </div>
-    <div id="painelMov" hidden>
+    <div class="st-bar" id="storiesBar"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
+    <div id="painelMov">
     <p class="aviso-sim" role="note">ⓘ Dinheiro virtual simulado — nada aqui é real.</p>
     <div class="sec-cab"><h2>Movimentações recentes</h2><button class="link" id="verTodas" onclick="alternaExtratoCompleto()">Ver todas ›</button></div>
     <div class="card mv-card" id="recentes"></div>
@@ -1484,7 +1469,7 @@ function aba(n){
   if(n==='emprestimo') desenhaEmprestimo();
   if(n==='conjunta') escutaConjunta();
   if(n==='empresa') desenhaEmpresa(true);
-  if(n==='inicio') aplicaInicio();
+
   if(n==='config') desenhaStatusPush();
   if(n==='saldos'||n==='contatos') escutaSaldos(); else paraSaldos();
 }
@@ -1723,15 +1708,9 @@ async function convertePixChavesKgm(){
   } finally { convertendoChaves=false; }
 }
 setInterval(convertePixChavesKgm, 15000);
-// ---- Rede KGM: tela inicial (stories) e avatares ----
+// ---- Stories da tela inicial e avatares ----
 const POST_FOTO_MAX=380000; // limite de tamanho das fotos reduzidas (usado nos stories)
-let inicioModoAtual='rede', perfisFeed={};
-function inicioModo(m){ inicioModoAtual=m; aplicaInicio(); }
-function aplicaInicio(){
-  const rede=inicioModoAtual==='rede';
-  $('painelRede').hidden=!rede; $('painelMov').hidden=rede;
-  $('sgRede').classList.toggle('on',rede); $('sgMov').classList.toggle('on',!rede);
-}
+let perfisFeed={};
 function tempoFeed(ts){
   const s=Math.max(0,(Date.now()-(ts||Date.now()))/1000);
   if(s<60) return 'agora'; if(s<3600) return Math.floor(s/60)+' min'; if(s<86400) return Math.floor(s/3600)+' h'; if(s<604800) return Math.floor(s/86400)+' d';
@@ -4889,8 +4868,7 @@ function desenhaStatusPush(){
 }
 function abreTipoPush(t){ // ao tocar na notificação, abre a tela certa
   if(!usuario) return;
-  if(t==='post'){ inicioModoAtual='rede'; irPara('inicio'); }
-  else if(t==='pix'){ inicioModoAtual='mov'; irPara('inicio'); }
+  if(t==='pix') irPara('inicio');
   else if(t==='presente') irPara('presentes');
   else if(t==='loja') irPara('loja');
   else if(t==='atualizacao') recarrega();
@@ -4991,7 +4969,7 @@ if(!configurado){
 .am-l{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.am-l b{flex:1}.am-l button{padding:6px 12px}
 </style>
 <script>
-// ---- Rede KGM: stories (20 s), amizades e chat ----
+// ---- Stories (20 s) ----
 const ST_SEG=20, ST_MAX=140000, DIA=86400000;
 let stUnsub=null, stGrupos=[], stAtual=null, stTimer=null;
 const sUid=()=>usuario&&usuario.uid;
@@ -5149,18 +5127,11 @@ desenhaNovidades();
   html:not(.nativo) main>section>div{margin-bottom:0;min-width:0}
   html:not(.nativo) .seg{max-width:560px}
 
-  /* Início: feed em colunas; extrato ao lado das movimentações */
-  html:not(.nativo) #tab-inicio>#painelRede:not([hidden]),
+  /* Início: stories e extrato ao lado das movimentações */
   html:not(.nativo) #tab-inicio>#painelMov:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:22px;align-items:start}
-  html:not(.nativo) #painelRede>.st-bar,
-  html:not(.nativo) #painelRede>#feedMsg,
-  html:not(.nativo) #painelRede>#feedMais,
-  html:not(.nativo) #painelRede>#feedLista,
+  html:not(.nativo) #tab-inicio>.st-bar,
   html:not(.nativo) #painelMov>.aviso-sim,
   html:not(.nativo) #painelMov>.sec-cab{grid-column:1/-1}
-  html:not(.nativo) #painelRede>.nova-post{grid-column:1/-1;max-width:820px;margin:0}
-  html:not(.nativo) #feedLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:22px;align-items:start}
-  html:not(.nativo) #feedLista .post{margin-bottom:0}
   html:not(.nativo) .st-bar{padding-bottom:16px}
 
   /* Loja: produtos em grade */
@@ -5183,9 +5154,7 @@ desenhaNovidades();
 /* Telas muito grandes (monitor largo): usa ainda mais espaço */
 @media (min-width:1700px) and (pointer:fine) and (display-mode:browser){
   html:not(.nativo) main>section:not([hidden]),
-  html:not(.nativo) #tab-inicio>#painelRede:not([hidden]),
-  html:not(.nativo) #tab-inicio>#painelMov:not([hidden]),
-  html:not(.nativo) #feedLista{grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
+  html:not(.nativo) #tab-inicio>#painelMov:not([hidden]){grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
 }
 </style>
 <script>
