@@ -48,19 +48,6 @@ service cloud.firestore {
         && request.resource.data.foto.size() < 200000;
     }
 
-    // Comentários sobre o app: qualquer conta logada lê; cada pessoa cria os seus (até 500 letras, nota de 1 a 5 opcional) e apaga só os próprios.
-    match /comentarios/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.texto is string
-        && request.resource.data.texto.size() >= 1
-        && request.resource.data.texto.size() <= 500
-        && (!('nota' in request.resource.data)
-            || (request.resource.data.nota is number && request.resource.data.nota >= 1 && request.resource.data.nota <= 5));
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
-    }
-
     // Rede KGM (tela inicial): publicações com texto (até 1000 letras) e foto opcional. Qualquer conta logada lê;
     // cada pessoa cria as suas e apaga só as próprias. Qualquer conta logada curte/descurta (só o próprio uid na lista
     // 'curtidas') e mexe no contador 'ncom' de comentários em 1 por vez; o resto da publicação ninguém altera.
