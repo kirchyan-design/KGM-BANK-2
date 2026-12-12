@@ -5613,7 +5613,7 @@ async function abrePerfil(uid,nome){
 <script>
 // ----- Pessoas online em tempo real (só o @KGM vê, no topo da tela inicial) -----
 // Cada conta aberta e visível grava um sinal em 'presenca/{uid}' a cada 30 s; conta como online quem tem sinal dos últimos 90 s.
-const ON_BATE=30000, ON_VALE=90000; let onUn=null, onDocs=[];
+const ON_BATE=120000, ON_VALE=300000; let onUn=null, onDocs=[];
 function onBate(){
   if(!fs||!usuario||document.hidden) return;
   fs.collection('presenca').doc(usuario.uid).set({uid:usuario.uid, user:usuario.displayName||'', ts:Date.now()}).catch(()=>{});
