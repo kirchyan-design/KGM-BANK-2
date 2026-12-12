@@ -541,21 +541,6 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <div class="seg"><button id="sgRede" class="on" onclick="inicioModo('rede')">Rede KGM</button><button id="sgMov" onclick="inicioModo('mov')">Minhas movimentações</button></div>
     <div id="painelRede">
       <div class="st-bar" id="storiesBar"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
-      <div class="card nova-post">
-        <div class="np-top"><span class="avatar sm" id="postAv"></span><b id="postQuem">Olá!</b></div>
-        <textarea id="postTexto" maxlength="1000" placeholder="O que você quer compartilhar na Rede KGM?" oninput="$('postContador').textContent=this.value.length+'/1000'"></textarea>
-        <div class="np-prev" id="postPrev" hidden><img id="postPrevImg" alt="Foto escolhida"><button type="button" onclick="feedTiraFoto()" aria-label="Remover foto">✕</button></div>
-        <input type="file" id="postFoto" accept="image/*" hidden onchange="feedEscolheFoto(this)">
-        <div class="np-acoes">
-          <button type="button" class="sec" onclick="$('postFoto').click()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10.5" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>Foto</button>
-          <span class="msg np-cont" id="postContador">0/1000</span>
-          <button type="button" id="postBtn" onclick="publicaPost()">Publicar</button>
-        </div>
-        <p class="msg" id="feedErro"></p>
-      </div>
-      <p class="msg" id="feedMsg">Carregando…</p>
-      <div id="feedLista"></div>
-      <button type="button" class="sec full" id="feedMais" hidden onclick="feedMaisPosts()">Ver mais publicações</button>
     </div>
     <div id="painelMov" hidden>
     <p class="aviso-sim" role="note">ⓘ Dinheiro virtual simulado — nada aqui é real.</p>
@@ -1261,7 +1246,7 @@ function enfeitaNatal(){ // espalha os enfeites por todas as páginas, em camada
   };
   document.querySelectorAll('main > section').forEach(sec=>{
     sec.insertBefore(mkLuz(), sec.firstChild);
-    const pais=new Set(); sec.querySelectorAll('.card').forEach(c=>{ if(!c.parentElement.closest('.card') && c.parentElement.id!=='feedLista') pais.add(c.parentElement); });
+    const pais=new Set(); sec.querySelectorAll('.card').forEach(c=>{ if(!c.parentElement.closest('.card')) pais.add(c.parentElement); });
     pais.forEach(pai=>{
       const cs=[...pai.children].filter(c=>c.classList.contains('card'));
       const passo=cs.length>8?3:1; // listas longas ganham menos divisórias
@@ -1499,7 +1484,7 @@ function aba(n){
   if(n==='emprestimo') desenhaEmprestimo();
   if(n==='conjunta') escutaConjunta();
   if(n==='empresa') desenhaEmpresa(true);
-  if(n==='inicio') aplicaInicio(); else paraFeed();
+  if(n==='inicio') aplicaInicio();
   if(n==='config') desenhaStatusPush();
   if(n==='saldos'||n==='contatos') escutaSaldos(); else paraSaldos();
 }
@@ -1738,26 +1723,14 @@ async function convertePixChavesKgm(){
   } finally { convertendoChaves=false; }
 }
 setInterval(convertePixChavesKgm, 15000);
-// ---- Rede KGM: tela inicial estilo rede social (coleção 'posts' + subcoleção 'comentarios') ----
-// Publicação: foto (opcional, reduzida no aparelho) + texto de até 1000 letras. Todos curtem e comentam; cada um apaga só o que é seu
-// (o dono da publicação também apaga comentários feitos nela).
-const POST_MAX=1000, POSTCOM_MAX=500, POST_FOTO_MAX=380000;
-let inicioModoAtual='rede', unsubFeed=null, feedUid='', feedLimite=20, feedEls={}, feedAbertos=new Set(), feedUnsubCom={}, feedFotoDados='', feedEnviando=false, ultimoPost=0, ultimoComFeed=0, perfisFeed={}, feedCurtindo=new Set();
-const IC_CURTIR='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.4 3.3 4.2 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>';
-const IC_COMENTAR='<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.400-4.800A8 8 0 1 1 21 12z"/></svg>';
+// ---- Rede KGM: tela inicial (stories) e avatares ----
+const POST_FOTO_MAX=380000; // limite de tamanho das fotos reduzidas (usado nos stories)
+let inicioModoAtual='rede', perfisFeed={};
 function inicioModo(m){ inicioModoAtual=m; aplicaInicio(); }
 function aplicaInicio(){
   const rede=inicioModoAtual==='rede';
   $('painelRede').hidden=!rede; $('painelMov').hidden=rede;
   $('sgRede').classList.toggle('on',rede); $('sgMov').classList.toggle('on',!rede);
-  if(rede){ desenhaPostAutor(); escutaFeed(); } else paraFeed();
-}
-function desenhaPostAutor(){
-  if(!usuario) return;
-  const n=usuario.displayName||'', av=$('postAv');
-  av.innerHTML = db.foto ? '<img alt="" src="'+db.foto+'">' : '<span>'+esc((n.trim()[0]||'?').toUpperCase())+'</span>';
-  $('postQuem').textContent = n ? '@'+n : 'Você';
-  av.dataset.perfil=usuario.uid; av.dataset.nome=n; $('postQuem').dataset.perfil=usuario.uid; $('postQuem').dataset.nome=n;
 }
 function tempoFeed(ts){
   const s=Math.max(0,(Date.now()-(ts||Date.now()))/1000);
@@ -1773,137 +1746,6 @@ function carregaPerfilFeed(uid){
     perfisFeed[uid]=d.exists?(d.data().foto||''):'';
     document.querySelectorAll('[data-av="'+uid+'"]').forEach(sp=>{ sp.innerHTML=avatarFeed(uid,sp.dataset.nome); });
   }).catch(()=>{});
-}
-function escutaFeed(){
-  if(!fs||!usuario) return;
-  if(unsubFeed && feedUid!==usuario.uid) paraFeed(true);
-  if(unsubFeed) return;
-  feedUid=usuario.uid;
-  unsubFeed=fs.collection('posts').orderBy('ts','desc').limit(feedLimite).onSnapshot(snap=>{
-    desenhaFeed(snap.docs.map(d=>Object.assign({id:d.id},d.data())), snap.size>=feedLimite);
-  },err=>{ paraFeed(true); $('feedMsg').hidden=false; $('feedMsg').textContent='Não foi possível carregar a Rede KGM. '+erroFs(err); });
-}
-function paraFeed(limpa){
-  if(unsubFeed){ unsubFeed(); unsubFeed=null; }
-  Object.keys(feedUnsubCom).forEach(k=>{ feedUnsubCom[k](); delete feedUnsubCom[k]; });
-  if(limpa){ feedEls={}; feedAbertos=new Set(); feedLimite=20; const f=$('feedLista'); if(f) f.innerHTML=''; const m=$('feedMais'); if(m) m.hidden=true; }
-}
-function feedMaisPosts(){ feedLimite+=20; if(unsubFeed){ unsubFeed(); unsubFeed=null; } escutaFeed(); }
-function criaPostEl(p){
-  const el=document.createElement('article'); el.className='post'; el.id='post-'+p.id;
-  el.innerHTML='<div class="post-top"><span class="avatar sm"></span><div class="post-quem"><b></b><small></small></div><button type="button" class="post-del" hidden>Excluir</button></div>'
-    +'<p class="post-txt"></p><img class="post-img" alt="Foto da publicação" hidden loading="lazy">'
-    +'<div class="post-acoes"><button type="button" class="curt"></button><button type="button" class="comb"></button></div>'
-    +'<div class="post-coms" hidden><div class="post-lista"></div><div class="post-nova"><input type="text" maxlength="'+POSTCOM_MAX+'" placeholder="Escreva um comentário…" autocomplete="off"><button type="button">Enviar</button></div><p class="msg post-erro"></p></div>';
-  const id=p.id;
-  el.querySelector('.post-del').onclick=()=>apagaPost(id);
-  el.querySelector('.curt').onclick=()=>curtePost(id);
-  el.querySelector('.comb').onclick=()=>alternaComFeed(id);
-  el.querySelector('.post-img').onclick=e=>ampliaFoto(e.target.src);
-  const inp=el.querySelector('.post-nova input'); inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); enviaComFeed(id); } };
-  el.querySelector('.post-nova button').onclick=()=>enviaComFeed(id);
-  return el;
-}
-function atualizaPostEl(el,p){
-  const nome=p.nome?'@'+p.nome:'Usuário', av=el.querySelector('.avatar');
-  if(av.dataset.av!==p.uid) pintaAvatar(av,p.uid,p.nome);
-  av.dataset.perfil=p.uid; av.dataset.nome=p.nome||'';
-  const bq=el.querySelector('.post-quem b'); bq.dataset.perfil=p.uid; bq.dataset.nome=p.nome||'';
-  el.querySelector('.post-quem b').textContent=nome;
-  el.querySelector('.post-quem small').textContent=tempoFeed(p.ts);
-  el.querySelector('.post-txt').textContent=p.texto||'';
-  const img=el.querySelector('.post-img'); if(p.foto){ if(img.dataset.ok!==String(p.foto.length)){ img.src=p.foto; img.dataset.ok=String(p.foto.length); } img.hidden=false; } else img.hidden=true;
-  const cs=Array.isArray(p.curtidas)?p.curtidas:[], eu=usuario&&cs.indexOf(usuario.uid)>=0;
-  el.dataset.curtiu=eu?'1':'0';
-  const cb=el.querySelector('.curt'); cb.classList.toggle('on',!!eu); cb.innerHTML=IC_CURTIR+'<span>'+cs.length+'</span>'; cb.setAttribute('aria-label',(eu?'Descurtir':'Curtir')+' ('+cs.length+')');
-  el.querySelector('.comb').innerHTML=IC_COMENTAR+'<span>'+(Number(p.ncom)||0)+'</span>';
-  el.querySelector('.comb').setAttribute('aria-label','Comentários ('+(Number(p.ncom)||0)+')');
-  el.querySelector('.post-del').hidden=!(usuario&&p.uid===usuario.uid);
-  el.dataset.dono=p.uid;
-}
-function desenhaFeed(l,temMais){
-  const box=$('feedLista'), ids=new Set(l.map(p=>p.id));
-  Object.keys(feedEls).forEach(id=>{ if(!ids.has(id)){ fechaComFeed(id,true); feedEls[id].remove(); delete feedEls[id]; } });
-  l.forEach((p,i)=>{
-    let el=feedEls[p.id]; if(!el){ el=feedEls[p.id]=criaPostEl(p); }
-    atualizaPostEl(el,p); carregaPerfilFeed(p.uid);
-    if(box.children[i]!==el) box.insertBefore(el, box.children[i]||null);
-  });
-  const m=$('feedMsg'); m.hidden=l.length>0; if(!l.length) m.textContent='Ainda não há publicações. Faça a primeira!';
-  $('feedMais').hidden=!temMais;
-  feedAbertos.forEach(id=>{ if(feedEls[id]&&!feedUnsubCom[id]) abreComFeed(id); });
-}
-async function curtePost(id){
-  if(feedCurtindo.has(id)||!fs||!usuario) return;
-  const el=feedEls[id], ja=el&&el.dataset.curtiu==='1', F=firebase.firestore.FieldValue;
-  feedCurtindo.add(id);
-  try{ await fs.collection('posts').doc(id).update({curtidas: ja?F.arrayRemove(usuario.uid):F.arrayUnion(usuario.uid)}); }
-  catch(err){ toast('Não foi possível curtir agora.'); }
-  finally{ feedCurtindo.delete(id); }
-}
-function alternaComFeed(id){ if(feedAbertos.has(id)) fechaComFeed(id); else abreComFeed(id); }
-function abreComFeed(id){
-  const el=feedEls[id]; if(!el||!fs) return;
-  feedAbertos.add(id); el.querySelector('.post-coms').hidden=false;
-  if(feedUnsubCom[id]) return;
-  feedUnsubCom[id]=fs.collection('posts').doc(id).collection('comentarios').orderBy('ts','asc').limit(100).onSnapshot(snap=>{
-    desenhaComsFeed(id,snap.docs.map(d=>Object.assign({id:d.id},d.data())));
-  },err=>{ const e=feedEls[id]; if(e) e.querySelector('.post-erro').textContent='Não foi possível carregar os comentários. '+erroFs(err); });
-}
-function fechaComFeed(id,semDom){
-  feedAbertos.delete(id);
-  if(feedUnsubCom[id]){ feedUnsubCom[id](); delete feedUnsubCom[id]; }
-  const el=feedEls[id]; if(el&&!semDom) el.querySelector('.post-coms').hidden=true;
-}
-function desenhaComsFeed(id,l){
-  const el=feedEls[id]; if(!el) return;
-  const lista=el.querySelector('.post-lista'), dono=el.dataset.dono;
-  lista.innerHTML='';
-  if(!l.length){ const p=document.createElement('p'); p.className='msg'; p.textContent='Nenhum comentário ainda. Seja o primeiro!'; lista.appendChild(p); return; }
-  l.forEach(c=>{
-    const it=document.createElement('div'); it.className='pc-item';
-    const av=document.createElement('span'); av.className='avatar'; pintaAvatar(av,c.uid,c.nome); carregaPerfilFeed(c.uid);
-    const corpo=document.createElement('div'); corpo.className='pc-corpo';
-    av.dataset.perfil=c.uid; const b=document.createElement('b'); b.textContent=c.nome?'@'+c.nome:'Usuário'; b.dataset.perfil=c.uid; b.dataset.nome=c.nome||'';
-    const sm=document.createElement('small'); sm.textContent=tempoFeed(c.ts);
-    const tx=document.createElement('p'); tx.textContent=c.texto||'';
-    corpo.appendChild(b); corpo.appendChild(sm);
-    if(usuario&&(c.uid===usuario.uid||dono===usuario.uid)){ const x=document.createElement('button'); x.type='button'; x.className='pc-del'; x.textContent='Excluir'; x.onclick=()=>apagaComFeed(id,c.id); corpo.appendChild(x); }
-    corpo.appendChild(tx); it.appendChild(av); it.appendChild(corpo); lista.appendChild(it);
-  });
-}
-async function enviaComFeed(id){
-  const el=feedEls[id]; if(!el) return;
-  const inp=el.querySelector('.post-nova input'), btn=el.querySelector('.post-nova button'), er=el.querySelector('.post-erro'); er.textContent='';
-  const texto=(inp.value||'').trim().slice(0,POSTCOM_MAX);
-  if(!texto) return;
-  if(!fs||!usuario) return er.textContent='Entre na sua conta para comentar.';
-  if(Date.now()-ultimoComFeed<2000) return er.textContent='Aguarde um instante antes de comentar de novo.';
-  btn.disabled=true;
-  try{
-    const ref=fs.collection('posts').doc(id), b=fs.batch();
-    b.set(ref.collection('comentarios').doc(), {uid:usuario.uid, nome:usuario.displayName||'', texto, ts:Date.now()});
-    b.update(ref,{ncom:firebase.firestore.FieldValue.increment(1)});
-    await b.commit(); ultimoComFeed=Date.now(); inp.value='';
-  }catch(err){ er.textContent='Não foi possível comentar agora. '+erroFs(err); }
-  finally{ btn.disabled=false; }
-}
-async function apagaComFeed(id,cid){
-  if(!confirm('Excluir este comentário?')) return;
-  try{
-    const ref=fs.collection('posts').doc(id), b=fs.batch();
-    b.delete(ref.collection('comentarios').doc(cid));
-    b.update(ref,{ncom:firebase.firestore.FieldValue.increment(-1)});
-    await b.commit();
-  }catch(err){ toast('Não foi possível excluir agora.'); }
-}
-async function apagaPost(id){
-  if(!confirm('Excluir esta publicação? Os comentários dela também somem.')) return;
-  try{
-    const ref=fs.collection('posts').doc(id);
-    try{ const cs=await ref.collection('comentarios').limit(400).get(); if(!cs.empty){ const b=fs.batch(); cs.docs.forEach(d=>b.delete(d.ref)); await b.commit(); } }catch(e){}
-    await ref.delete(); toast('Publicação excluída.');
-  }catch(err){ toast('Não foi possível excluir agora.'); }
 }
 function ampliaFoto(src){
   const o=document.createElement('div'); o.className='lightbox'; const im=document.createElement('img'); im.alt=''; im.src=src; o.appendChild(im);
@@ -1929,30 +1771,6 @@ function reduzFoto(file){
     im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('img')); };
     im.src=url;
   });
-}
-function feedEscolheFoto(inp){
-  const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
-  $('feedErro').textContent='';
-  if(!/^image\//.test(f.type)) return $('feedErro').textContent='Escolha um arquivo de imagem.';
-  reduzFoto(f).then(d=>{ feedFotoDados=d; $('postPrevImg').src=d; $('postPrev').hidden=false; })
-    .catch(()=>{ $('feedErro').textContent='Não consegui usar essa foto. Tente outra (JPG ou PNG).'; });
-}
-function feedTiraFoto(){ feedFotoDados=''; $('postPrev').hidden=true; $('postPrevImg').removeAttribute('src'); }
-async function publicaPost(){
-  const e=$('feedErro'); e.textContent='';
-  const texto=($('postTexto').value||'').trim().slice(0,POST_MAX);
-  if(!fs||!usuario) return e.textContent='Entre na sua conta para publicar.';
-  if(!texto && !feedFotoDados) return e.textContent='Escreva algo ou escolha uma foto.';
-  if(feedEnviando) return;
-  if(Date.now()-ultimoPost<8000) return e.textContent='Aguarde alguns segundos antes de publicar de novo.';
-  feedEnviando=true; const btn=$('postBtn'); btn.disabled=true; btn.textContent='Publicando…';
-  const d={uid:usuario.uid, nome:usuario.displayName||'', texto, curtidas:[], ncom:0, ts:Date.now(), criado:firebase.firestore.FieldValue.serverTimestamp()};
-  if(feedFotoDados) d.foto=feedFotoDados;
-  try{
-    await fs.collection('posts').add(d); ultimoPost=Date.now();
-    $('postTexto').value=''; $('postContador').textContent='0/1000'; feedTiraFoto(); toast('Publicado na Rede KGM!');
-  }catch(err){ e.textContent='Não foi possível publicar agora. '+erroFs(err); }
-  finally{ feedEnviando=false; btn.disabled=false; btn.textContent='Publicar'; }
 }
 const novoIdMov = () => 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); verificaSaldoAuto(); }
@@ -4001,7 +3819,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); cancelaEmpLib(); paraFeed(true); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ paraUsuarios(); paraBloqueio(); }catch(e){} try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); cancelaEmpLib(); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ paraUsuarios(); paraBloqueio(); }catch(e){} try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
   const o=outraConta();
   if(o>=0){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -5274,7 +5092,6 @@ const NOVIDADES=[
   ['Site maior no computador','No navegador do computador, o site ganhou menu lateral fixo e usa a tela larga. O app continua igual.'],
   ['Depósito de boas-vindas','Toda conta nova recebe R$ 800 milhões (dinheiro virtual) uma única vez, ao se cadastrar.'],
   ['Notificações no app','Aviso de Pix recebido, nova postagem, novo produto na loja, novo presente e nova atualização (só no app instalado).'],
-  ['Rede KGM na tela inicial','O Início virou uma rede social: publique até 1000 letras, com foto se quiser, e veja as publicações dos outros usuários.']
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -5395,7 +5212,7 @@ desenhaNovidades();
 }catch(e){}})();
 </script>
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('nativo');}catch(e){}</script>
-<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div><div class="pf-stats"><div><b id="pfNPost">0</b><span>publicações</span></div></div></div><b id="pfNome" class="pf-nome"></b><h4>📷 Fotos publicadas</h4><div class="pf-grid" id="pfGrid"></div><p class="msg" id="pfMsg"></p></div></div>
+<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div></div><b id="pfNome" class="pf-nome"></b><p class="msg" id="pfMsg"></p></div></div>
 <script>
 // ----- Perfil de cada usuário: abre ao tocar na foto ou no @ (feed, comentários, listas); mostra a foto de perfil e as fotos que a pessoa publicou -----
 let pfSeq=0, pfUid='', pfNomeAt='';
@@ -5409,24 +5226,13 @@ function fechaPerfil(){
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden && $('stPn').hidden){ $('stView').classList.remove('pausa'); stMostra(); }
 }
 async function abrePerfil(uid,nome){
-  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid; pfUid=uid; pfNomeAt=nome||''; $('pfNPost').textContent='…';
+  if(!uid) return; const my=++pfSeq, eu=usuario&&uid===usuario.uid; pfUid=uid; pfNomeAt=nome||'';
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden){ clearTimeout(stTimer); $('stView').classList.add('pausa'); }
   $('perfilView').hidden=false; $('perfilView').scrollTop=0;
   $('pfNome').textContent=(nome?'@'+nome:'Usuário')+(eu?' (você)':'');
-  $('pfGrid').innerHTML=''; $('pfMsg').textContent='';
+  $('pfMsg').textContent='';
   pintaAvatar($('pfAv'),uid,nome); carregaPerfilFeed(uid);
-  if(!fs){ return $('pfMsg').textContent='Entre na sua conta para ver o perfil.'; }
-  try{
-    const Q=fs.collection('posts').where('uid','==',uid);
-    let sn; try{ sn=await Q.orderBy('ts','desc').limit(60).get(); }catch(e){ if(e&&e.code==='failed-precondition') sn=await Q.limit(60).get(); else throw e; }
-    if(my!==pfSeq) return;
-    const l=sn.docs.map(d=>d.data()).sort((a,b)=>(b.ts||0)-(a.ts||0)), fotos=l.filter(x=>x.foto);
-    if(!nome&&l[0]&&l[0].nome){ pfNomeAt=l[0].nome; $('pfNome').textContent='@'+l[0].nome+(eu?' (você)':''); pintaAvatar($('pfAv'),uid,l[0].nome); }
-    $('pfNPost').textContent=l.length>=60?'60+':l.length;
-    const g=$('pfGrid');
-    fotos.forEach(x=>{ const b=document.createElement('button'), im=document.createElement('img'); b.type='button'; im.alt='Foto publicada'; im.loading='lazy'; im.src=x.foto; b.title=tempoFeed(x.ts); b.onclick=()=>ampliaFoto(x.foto); b.appendChild(im); g.appendChild(b); });
-    if(!fotos.length) $('pfMsg').textContent=eu?'Você ainda não publicou fotos.':'Esta pessoa ainda não publicou fotos.';
-  }catch(err){ if(my!==pfSeq) return; $('pfNPost').textContent='0'; $('pfMsg').textContent='Não foi possível carregar o perfil. '+erroFs(err); }
+  if(!fs){ $('pfMsg').textContent='Entre na sua conta para ver o perfil.'; }
 }
 </script>
 <script>
