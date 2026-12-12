@@ -2225,8 +2225,12 @@ function escutaPix(){
   if(!fs||!usuario) return;
   cancelaPix = fs.collection('pix').where('para_uid','==',usuario.uid).where('recebido','==',false).onSnapshot(snap=>{
     snap.docChanges().forEach(ch=>{ if(ch.type==='added') recebePix(ch.doc.ref); });
-  }, ()=>{});
+  }, err=>{ // antes o erro era ignorado e o app parava de ouvir Pix até reabrir: agora tenta de novo sozinho
+    cancelaPix=null; clearTimeout(tRetentaPix); tRetentaPix=setTimeout(()=>{ if(usuario && fs) escutaPix(); }, 8000);
+    if(err && err.code==='permission-denied') toast('Não foi possível checar Pix recebidos (permissão). Atualize o app.');
+  });
 }
+let tRetentaPix=null;
 async function recebePix(ref){
   try{
     let dados=null;
@@ -2244,7 +2248,7 @@ async function recebePix(ref){
       const compFinal = compEnvio ? Object.assign({}, compEnvio, {id:ref.id, valor:Number(dados.valor), ts:Number(compEnvio.ts)||comp.ts}) : comp;
       if(paraEmp){ if(!compEnvio) comp.para_nome=empNomeExib()||'Conta da empresa'; movEmp(quem, Number(dados.valor), dados.motivo||'', compFinal); toast('Sua empresa recebeu '+brl(Number(dados.valor))+' por Pix.'); }
       else { mov(quem, Number(dados.valor), dados.motivo||'', compFinal); toast('Você recebeu '+brl(Number(dados.valor))+' por Pix.'); } }
-  }catch(e){}
+  }catch(e){ toast('Pix recebido, mas houve um erro ao lançar no saldo. Reabra o app: se não aparecer, avise o suporte.'); }
 }
 async function perfilDoAlvo(uid){ // @ de usuário e @ de empresa dono(a) da conta
   const r={usuario:'', empresa:'', foto:''};
@@ -4094,7 +4098,8 @@ const EMPRESAS_LIBERADAS = [
   {empresa:'blackstarmotors', credito:1000000000, id:'empresa-blackstarmotors-2026-11-29', desc:'Crédito KGM Bank'},
   {email:'bellamont@gmail.com', credito:1000000000, id:'empresa-bellamont-email-2026-11-29', desc:'Crédito KGM Bank'},
   {empresa:'bellamontimobiliaria', credito:1000000000, id:'empresa-bellamontimobiliaria-2026-11-29', desc:'Crédito KGM Bank'},
-  {empresa:'mxm.boutique.ofc', credito:2000000000, id:'empresa-mxm.boutique.ofc-2026-12-08', desc:'Crédito KGM Bank'}
+  {empresa:'mxm.boutique.ofc', credito:2000000000, id:'empresa-mxm.boutique.ofc-2026-12-08', desc:'Crédito KGM Bank'},
+  {empresa:'arquitetura_cowtz', credito:5000000000, id:'empresa-arquitetura_cowtz-2026-12-11', desc:'Crédito KGM Bank'}
 ];
 function empMatch(x){
   const email=((usuario&&usuario.email)||window.EMAIL_ATUAL||'').toLowerCase(), nome=((usuario&&usuario.displayName)||'').toLowerCase(), emp=((db.empresa&&db.empresa.nome)||'').trim().replace(/^@+/,'').toLowerCase();
