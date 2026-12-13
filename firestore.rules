@@ -48,6 +48,22 @@ service cloud.firestore {
         && request.resource.data.foto.size() < 200000;
     }
 
+    // SORTEIO MAISON BLOOM (temporário): inscrição com o @ do Instagram, uma por conta (id = uid da conta).
+    // Aberto até 23:59 de 15/12/2026 (Brasília = 02:59:59 UTC de 16/12). Depois disso só o @KGM lê a lista.
+    function sorteioAberto(){
+      return request.time < timestamp.date(2026, 12, 16) + duration.value(3, 'h');
+    }
+    match /sorteioMaisonBloom/{uid} {
+      allow read: if request.auth != null && (sorteioAberto() || ehContaKgm());
+      allow create, update: if request.auth != null && !bloqueada() && sorteioAberto()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+        && request.resource.data.insta is string && request.resource.data.insta.matches('^[a-z0-9._]{1,30}$')
+        && request.resource.data.ts is number;
+      allow delete: if request.auth != null && request.auth.uid == uid && sorteioAberto();
+    }
+
     // Tokens de notificação push: só o dono lê e grava os tokens dos próprios aparelhos (o servidor lê com credencial de administrador).
     match /tokens/{uid} {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
