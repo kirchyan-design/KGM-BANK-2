@@ -5352,9 +5352,9 @@ function iaFaz(a){
 function iaAbre(){
   if(iaIniciada) return; iaIniciada=true; iaVozInit();
   const nome=kayNome()||((usuario&&usuario.displayName)?'@'+usuario.displayName:'');
-  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”.');
+  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.');
   const c=$('iaChips'); c.innerHTML='';
-  ['Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
+  ['Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','Mudar meu nome','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
 }
 function iaEnvia(porVoz){
   const i=$('iaTxt'), t=i.value.trim(); if(!t) return; i.value='';
@@ -5713,6 +5713,7 @@ function iaFluxo(txt){ // null = a frase não é sobre empréstimo nem folha
 }
 function iaResponde(txt){
   const n=iaNorm(txt), nome=(usuario&&usuario.displayName)||'';
+  if(/\b(mud|troc|alter)\w* (o |de )?(meu |seu )?(nome|apelido)\b|\b(mud|troc)\w* como (voce )?me chama/.test(n)){ setTimeout(()=>kayPerguntaNome(true),300); return {r:'Claro! Escolha como quer que eu te chame.'}; }
   { const mm=String(txt).match(/(?:me\s+chama(?:r)?(?:\s+de|\s+como)?|pode\s+me\s+chamar(?:\s+de|\s+como)?|quero\s+ser\s+chamad[oa](?:\s+de|\s+como)?|meu\s+(?:nome|apelido)\s+(?:é|e))\s+(.+)$/i);
     if(mm){ const nm=kayLimpaNome(mm[1].replace(/[.!?]+$/,'')); if(nm && KAY_NOME_OK.test(nm)){ kayGuardaNome(nm,true); return {r:'Combinado! Agora vou te chamar de '+nm+'.'}; } return {r:'Não consegui entender o nome. Diga, por exemplo: “me chama de Ana”.'}; }
     if(/(como (voce |vc )?me chama|qual (e )?(o )?meu nome|sabe (o )?meu nome)/.test(n)){ if(kayNome()) return {r:'Eu te chamo de '+kayNome()+'. Para mudar, diga “me chama de …”.'}; setTimeout(()=>kayPerguntaNome(false),400); return {r:'Ainda não sei o seu nome! Vou te perguntar.'}; } }
