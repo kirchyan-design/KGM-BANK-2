@@ -21,6 +21,7 @@ jobs:
           mkdir _site
           cp index.html sw.js manifest.json _site/
           cp *.png _site/ 2>/dev/null || true
+          cp intro-kgm.mp4 _site/
           cp sorteio-maison-bloom.jpg _site/ 2>/dev/null || true
           mkdir -p _site/site && cp site/index.html _site/site/
           BUILD="$(date -u +%Y%m%d.%H%M)-${GITHUB_SHA::7}"
