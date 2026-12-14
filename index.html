@@ -660,7 +660,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 
   <section id="tab-ia" hidden>
     <div class="card"><h2 class="kay-tit"><img src="kay.png" alt="" width="44" height="46"><span>Kay <small>IA KGM</small></span></h2>
-      <p class="msg" style="margin-top:0">Eu sou o Kay, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e preencho o Pix). Funciono no próprio aparelho, sem gastar o Firebase.</p>
+      <p class="msg" style="margin-top:0">Eu sou o Kay, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e preencho o Pix).</p>
       <div class="ia-log" id="iaLog" aria-live="polite"></div>
       <div class="ia-chips" id="iaChips"></div>
       <div class="ia-in"><button type="button" class="sec" id="iaMic" hidden aria-label="Falar com o Kay (comando de voz)" onclick="iaOuve()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="iaTxt" type="text" placeholder="Pergunte, peça ou fale…" autocomplete="off" onkeydown="if(event.key==='Enter')iaEnvia()"><button onclick="iaEnvia()">Enviar</button></div>
@@ -5315,7 +5315,7 @@ var IA_FAQ=[
  {k:['sorteio','maison bloom','maison','premios','instagram','inscricao','inscrever'],r:'SORTEIO MAISON BLOOM: inscreva-se na aba do sorteio com o seu @ do Instagram (uma inscrição por conta). As inscrições vão até as 23:59 do dia 15 de dezembro. Prêmios: 1 Kit Festa Completo, 2 Cestas de Café da Manhã, 1 Vale Presente, 1 Cesta de Chocolate e 1 Vale Café da Manhã com Acompanhante na Maison Bloom.',a:[['Abrir Sorteio','sorteio']]},
  {k:['story','stories'],r:'Os stories ficam no topo do Início. Toque em “+ Seu story” para postar (dura 24h e cada um passa por 20 s). Ao ver o story de outra pessoa dá para curtir, e o dono vê quem viu e quem curtiu.',a:[['Ir para o Início','inicio']]},
  {k:['boas vindas','boas-vindas','deposito inicial','conta nova','recarga'],r:()=>(BOAS_VINDAS_ATIVA?'Toda conta nova recebe um depósito de boas-vindas de '+brl(BOAS_VINDAS)+', uma única vez, ao se cadastrar (aparece no extrato como “Depósito de boas-vindas KGM Bank”).':'No momento o depósito de boas-vindas para contas novas está desativado.'),a:[]},
- {k:['trocar email','e-mail da conta','mudar email','foto de perfil','trocar foto','tema','noturno','dourado','notificacao','notificacoes'],r:'Em Configurações você troca o tema (Normal, Noturno vinho, Preto e dourado, Natalino), a foto de perfil, o e-mail da conta (com a senha atual; o Firebase manda um link de confirmação) e liga as notificações.',a:[['Abrir Configurações','config']]},
+ {k:['trocar email','e-mail da conta','mudar email','foto de perfil','trocar foto','tema','noturno','dourado','notificacao','notificacoes'],r:'Em Configurações você troca o tema (Normal, Noturno vinho, Preto e dourado, Natalino), a foto de perfil, o e-mail da conta (com a senha atual; você recebe um link de confirmação) e liga as notificações.',a:[['Abrir Configurações','config']]},
  {k:['esqueci a senha','esqueci minha senha','senha','recuperar senha'],r:'Na tela de login toque em “Esqueci minha senha” para receber o link de redefinição no e-mail da conta. Dentro do app não consigo ver nem alterar senhas.',a:[]},
  {k:['baixar o app','baixar app','apk','instalar','atualizar o app'],r:'No menu lateral toque em “Baixar o app” (ou “Atualizar o app”). No Android baixa o APK; no iPhone o app mostra o passo a passo de “Adicionar à Tela de Início”.',a:[]},
  {k:['suporte','falar com','atendente','humano','contato do banco','ceo','dono'],r:'Para falar com uma pessoa, procure o @KGM no app ou o Instagram @lyamkerrigam (CEO do KGM Bank).',a:[]},
@@ -5352,11 +5352,16 @@ function iaEnvia(porVoz){
 var iaFala=true, iaRec=null, iaOuvindo=false;
 function iaVozPlugin(){ return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SpeechRecognition)||null; }
 function iaVozWeb(){ return window.SpeechRecognition||window.webkitSpeechRecognition||null; }
-function iaVozSuporte(){ return !!(iaVozPlugin()||iaVozWeb()); }
+function iaVozSuporte(){ // no app instalado só vale o plugin nativo (o WebView do Android não tem reconhecimento de voz próprio)
+  if(iaVozPlugin()) return true;
+  if(typeof ehApp==='function' && ehApp()) return false;
+  return !!iaVozWeb();
+}
+function iaVozMotor(){ return iaVozPlugin()?'app (plugin do Android)':(iaVozWeb()&&!(typeof ehApp==='function'&&ehApp())?'navegador':'nenhum'); }
 function iaVozInit(){
   const on=!!(kayCfg&&kayCfg.voz), ok=on&&iaVozSuporte();
   $('iaMic').hidden=!ok; $('iaFalaBtn').hidden=!(ok&&('speechSynthesis' in window));
-  $('iaVozInfo').textContent = !on ? 'Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.' : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. Eu só preencho o Pix; quem confirma é você.' : 'Comando de voz indisponível neste aparelho ou navegador. No app instalado, use “Atualizar o app” no menu para receber o recurso de voz.';
+  $('iaVozInfo').textContent = !on ? 'Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.' : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. Eu só preencho o Pix; quem confirma é você. (Motor de voz: '+iaVozMotor()+')' : 'Comando de voz indisponível aqui (motor de voz: '+iaVozMotor()+'). No app instalado, é preciso o APK mais novo: use “Atualizar o app” no menu. No navegador, use o Chrome, Edge ou Safari.';
 }
 function iaVozEstado(on){ iaOuvindo=on; const m=$('iaMic'); if(m) m.classList.toggle('on',on); }
 function iaVozLimpa(t){ // "para arroba maria" -> "para @maria"; "joao arroba gmail ponto com" -> "joao@gmail.com"
@@ -5372,8 +5377,14 @@ function iaVozTexto(t){
   $('iaTxt').value=x; iaEnvia(true);
 }
 function iaVozErro(e){
-  const c=String((e&&(e.error||e.message))||e||'');
-  iaAdd('ia', /not-allowed|permission|denied|service-not-allowed/i.test(c) ? 'Preciso da permissão do microfone. Libere nas configurações do aparelho (ou do navegador) e tente de novo.' : /no-speech|no match|nao entendi|didn.t/i.test(c) ? 'Não ouvi nada. Toque no microfone e fale de novo.' : /network/i.test(c) ? 'O reconhecimento de voz precisa de internet. Tente de novo.' : 'Não consegui usar o microfone agora. Você ainda pode digitar.');
+  const c=String((e&&(e.error||e.message))||e||''), det=' (código: '+(c.slice(0,60)||'desconhecido')+')';
+  let m;
+  if(/service-not-allowed|not available|unavailable|nao disponivel/i.test(c)) m='O reconhecimento de voz não está disponível neste aparelho ou neste app. No app instalado, atualize para o APK mais novo (menu > Atualizar o app); no navegador, use o Chrome, Edge ou Safari.'+det;
+  else if(/not-allowed|permission|denied/i.test(c)) m='Preciso da permissão do microfone. Libere nas configurações do aparelho (ou do navegador) e tente de novo.'+det;
+  else if(/no-speech|no match|nao entendi|didn.t|aborted/i.test(c)) m='Não ouvi nada. Toque no microfone e fale de novo.';
+  else if(/network/i.test(c)) m='O reconhecimento de voz precisa de internet. Tente de novo.';
+  else m='Não consegui usar o microfone agora. Você ainda pode digitar.'+det;
+  iaAdd('ia',m);
 }
 async function iaOuve(){
   if(!(kayCfg&&kayCfg.voz)) return iaVozInit();
@@ -5434,7 +5445,7 @@ function iaResponde(txt){
   if(/^(oi|ola|eai|e ai|opa|hey|bom dia|boa tarde|boa noite)\b/.test(n)) return {r:'Olá'+(nome?', @'+nome:'')+'! Como posso ajudar? Posso mostrar seu saldo, abrir uma tela, preencher um Pix ou explicar como o app funciona.'};
   if(/obrigad|valeu|thanks|brigad/.test(n)) return {r:'Por nada! Se precisar de mais alguma coisa, é só chamar.'};
   if(/(o que|oq) (voce|vc) (faz|pode|sabe)|ajuda|help|comandos|o que posso/.test(n)) return {r:'Eu posso:\n• Mostrar seu saldo e as últimas movimentações\n• Abrir qualquer tela (“abrir cartões”, “ir para investimentos”)\n• Abrir o Pix já preenchido (“enviar 200 para @joao”)\n• Explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa, stories e o sorteio\n\nSou pré-programado: respondo só o que fui ensinado sobre o KGM Bank.'};
-  if(/quem (e|eh) (voce|vc)|seu nome|(voce|vc) (e|eh) (uma )?(ia|robo|humano|pessoa)/.test(n)) return {r:'Eu sou o Kay, o assistente pré-programado do KGM Bank. Não sou uma pessoa: respondo com informações e atalhos prontos, sem usar o Firebase.'};
+  if(/quem (e|eh) (voce|vc)|seu nome|(voce|vc) (e|eh) (uma )?(ia|robo|humano|pessoa)/.test(n)) return {r:'Eu sou o Kay, o assistente pré-programado do KGM Bank. Não sou uma pessoa: respondo com informações e atalhos prontos.'};
   // 2) saldo e extrato
   if(/\bsaldo\b|quanto (eu )?(tenho|tem na conta|sobrou)/.test(n)) return {r:'Seu saldo é '+brl(db.saldo||0)+'.',a:[['Ver extrato','inicio']]};
   if(/extrato|movimenta|historico|ultimas (compras|transac)|ultimos (pix|gastos)/.test(n)){
