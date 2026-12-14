@@ -840,11 +840,11 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <div class="msg" id="natalNota">Neve caindo, árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
     </div>
     <div class="card"><h2>Kay, o assistente</h2>
-      <div class="msg" style="margin-top:0">O Kay é a IA do KGM Bank. Os dois recursos abaixo ficam desativados até você ligar. O Kay continua disponível pelo menu lateral.</div>
+      <div class="msg" style="margin-top:0">O Kay é a IA do KGM Bank. O recurso abaixo fica desativado até você ligar. O Kay continua disponível pelo menu lateral.</div>
       <button class="sec full2" id="btnKayFab" onclick="kayAlterna('fab')">Ativar o Kay flutuante</button>
       <div class="msg" style="margin-top:2px">O robô fica no canto da tela e abre a conversa com um toque.</div>
       <button class="sec full2" id="btnKayVoz" onclick="kayAlterna('voz')">Ativar o comando de voz</button>
-      <div class="msg" style="margin-top:2px">Mostra o microfone na conversa do Kay para você falar os comandos.</div>
+      <div class="msg" id="kayVozTxt" style="margin-top:2px">Mostra o microfone na conversa do Kay para você falar os comandos.</div>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -894,6 +894,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <div class="card"><h2>Renda fixa</h2>
       <div id="invCdi"></div>
       <div class="inv-form"><select id="invRFProd" style="flex:1" onchange="desenhaInvest()"></select></div>
+      <button type="button" class="sec full2" onclick="iaFaz('@perfil')">Descobrir meu perfil de investidor com o Kay</button>
       <div class="inv-form"><input id="invVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
       <p class="msg" id="invMsgRF"></p>
       <div id="invRF"></div>
@@ -1803,7 +1804,7 @@ function reduzFoto(file){
   });
 }
 const novoIdMov = () => 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); verificaSaldoAuto(); }
+function mov(desc,v,motivo,comp){ db.saldo+=v; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; db.mov.unshift(m); salvar(); desenha(); verificaSaldoAuto(); kayAvisaMov(desc,v); }
 
 function ajustaTipo(){
   const t=$('tipo').value, i=$('valorChave');
@@ -4110,7 +4111,7 @@ function empMover(dir){
   $('empTransfVal').value=''; salvar(); desenha(); toast('Transferência feita.');
 }
 function movEmp(desc,v,motivo,comp){ // lançamento na conta da empresa (não mexe no saldo pessoal)
-  const c=empConta(); c.saldo=Math.round((c.saldo+v)*100)/100; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; c.mov.unshift(m); salvar(); desenha();
+  const c=empConta(); c.saldo=Math.round((c.saldo+v)*100)/100; const m={id:novoIdMov(), ts:Date.now(), desc, v, data:hora()}; if(motivo) m.motivo=motivo; if(comp) m.comp=comp; c.mov.unshift(m); salvar(); desenha(); kayAvisaMov(desc,v,true);
 }
 
 // ===== Sincronização entre aparelhos (só para as contas da lista) =====
@@ -4234,6 +4235,7 @@ function iniciaApp(user){
   usuario = user; adicionando = false;
   const dono = user ? user.uid : '';
   if(iaDono!==dono){ iaDono=dono; iaLimpa(); }
+  setTimeout(kayAvisaVersao, 4000);
   carregaDb();
   $('login').hidden = true;
   mostraConta();
@@ -4651,12 +4653,11 @@ function avisaMimoKgm(tent){
 function avisaTour(){
   if(typeof usuario==='undefined' || !usuario || db.tourKgm || ehKgm()) return;
   const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
-  if(!db.boasVindas || !db.mimoKgm || !(contaNova() || db.tourPendente)) return; // só conta nova, depois do depósito e do mimo
+  if((BOAS_VINDAS_ATIVA && (!db.boasVindas || !db.mimoKgm)) || !(contaNova() || db.tourPendente)) return; // só conta nova, depois do depósito e do mimo
   if(sincAtiva() && !sincPronto) return;
   if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
   db.tourKgm=true; db.tourPendente=false; salvar();
-  aba('inicio'); window.scrollTo(0,0);
-  $('tourAviso').hidden=false;
+  tourPasso(0);
 }
 function fechaTour(){ $('tourAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 setInterval(avisaTour, 2500);
@@ -4754,7 +4755,7 @@ function escutaPresentesKgm(){
   if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; }
   if(!fs||!usuario) return;
   cancelaPresKgm=fs.collection('presentesKgm').where('para_uid','==',usuario.uid).where('visto','==',false).onSnapshot(snap=>{
-    snap.docChanges().forEach(ch=>{ if(ch.type==='added' && !filaPresKgm.some(x=>x.id===ch.doc.id) && !(presKgmAtual&&presKgmAtual.id===ch.doc.id)) filaPresKgm.push({id:ch.doc.id, ref:ch.doc.ref, d:ch.doc.data()}); });
+    snap.docChanges().forEach(ch=>{ if(ch.type==='added' && !filaPresKgm.some(x=>x.id===ch.doc.id) && !(presKgmAtual&&presKgmAtual.id===ch.doc.id)) filaPresKgm.push({id:ch.doc.id, ref:ch.doc.ref, d:ch.doc.data()}); kayAvisa('Chegou um presente KGM para você.'); });
   }, ()=>{});
 }
 function mostraPresKgm(){
@@ -4830,7 +4831,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // aparece uma única vez; depois disso, fica só o item no menu até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
-  if(!$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
+  if($('kayTour') || !$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; return; }
   let visto=''; try{ visto=localStorage.getItem('kgm_apk_visto')||''; }catch(e){}
   if(visto===String(APK_VERSAO_NECESSARIA)) return; // já apareceu uma vez neste aparelho
@@ -5296,11 +5297,12 @@ setTimeout(onBate,2500);
 <script>
 // ===== IA KGM: assistente pré-programada (respostas prontas + atalhos). Tudo local: não usa o Firebase. =====
 var iaIniciada=false;
+var KAY_VOZ=false; // comando de voz desativado
 var iaDono=null; // uid de quem é a conversa que está na tela
 function iaLimpa(){ // trocou de conta: nada do que foi dito ao Kay pode passar para a próxima
-  iaIniciada=false;
+  iaIniciada=false; iaPf=null;
   try{ if(iaRec){ iaRec.onresult=iaRec.onerror=iaRec.onend=null; iaRec.abort(); iaRec=null; } iaVozEstado(false); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
-  const av=$('kayPix'); if(av) av.remove();
+  const av=$('kayPix'); if(av) av.remove(); tourFecha();
   ['iaLog','iaChips'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=''; });
   ['iaTxt','dest','val','motivo'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
 }
@@ -5342,6 +5344,8 @@ function iaAdd(quem,texto,acoes){
   log.appendChild(d); log.scrollTop=log.scrollHeight;
 }
 function iaFaz(a){
+  if(String(a).indexOf('@pf:')===0){ const x=a.split(':'); return pfResposta(x[1],x[2]); }
+  if(a==='@perfil'){ irPara('ia'); const q=pfComeca(); return iaAdd('ia',q.r,q.a); }
   if(a==='@gerar'){ iaAdd('ia','Pronto, vou gerar uma chave Pix aleatória para você.'); irPara('pix'); try{ gerarChaveRapida(); }catch(e){} return; }
   if(a==='sorteio' && !sorteioVisivel()){ iaAdd('ia','A página do sorteio já foi encerrada.'); return; }
   irPara(a); if(a==='market'){ try{ mkAbre(''); }catch(e){} }
@@ -5349,16 +5353,16 @@ function iaFaz(a){
 function iaAbre(){
   if(iaIniciada) return; iaIniciada=true; iaVozInit();
   const nome=(usuario&&usuario.displayName)?'@'+usuario.displayName:'';
-  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”.');
+  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”.');
   const c=$('iaChips'); c.innerHTML='';
-  ['Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
+  ['Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
 }
 function iaEnvia(porVoz){
   const i=$('iaTxt'), t=i.value.trim(); if(!t) return; i.value='';
   iaAdd('eu',t);
   let r; try{ r=iaResponde(t); }catch(e){ r={r:'Não consegui fazer isso agora. Pode tentar de outro jeito?'}; }
   const dono=iaDono;
-  setTimeout(()=>{ if(dono!==iaDono) return; iaAdd('ia',r.r,r.a); if(r.pix) return iaPixEnvia(r.pix,porVoz); if(porVoz===true) iaFalar(r.r); },250);
+  setTimeout(()=>{ if(dono!==iaDono) return; if(r.r) iaAdd('ia',r.r,r.a); if(r.pix) return iaPixEnvia(r.pix,porVoz); if(r.inv) return iaInvFaz(r.inv); if(r.pf) return pfResposta(r.pf[0],r.pf[1],true); if(r.plano) return pfInveste(r.plano); if(porVoz===true) iaFalar(r.r); },250);
 }
 // ---- Comando de voz do Kay ----
 // No app instalado usa o plugin nativo de reconhecimento de voz (entra no APK novo); no navegador usa o reconhecimento do próprio navegador.
@@ -5372,6 +5376,7 @@ function iaVozSuporte(){ // no app instalado só vale o plugin nativo (o WebView
 }
 function iaVozMotor(){ return iaVozPlugin()?'app (plugin do Android)':(iaVozWeb()&&!(typeof ehApp==='function'&&ehApp())?'navegador':'nenhum'); }
 function iaVozInit(){
+  if(!KAY_VOZ){ ['iaMic','iaFalaBtn','iaVozInfo','btnKayVoz','kayVozTxt'].forEach(id=>{ const el=$(id); if(el) el.hidden=true; }); return; }
   const on=!!(kayCfg&&kayCfg.voz), ok=on&&iaVozSuporte();
   $('iaMic').hidden=!ok; $('iaFalaBtn').hidden=!(ok&&('speechSynthesis' in window));
   $('iaVozInfo').textContent = !on ? 'Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.' : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. O Pix é enviado na hora, sem confirmação. (Motor de voz: '+iaVozMotor()+')' : 'Comando de voz indisponível aqui (motor de voz: '+iaVozMotor()+'). No app instalado, é preciso o APK mais novo: use “Atualizar o app” no menu. No navegador, use o Chrome, Edge ou Safari.';
@@ -5474,21 +5479,181 @@ async function iaPixEnvia(px, porVoz){
 // ---- Aviso do Kay para quem recebe o Pix ----
 function kayAvisaPix(uid, valor, quem, motivo){
   if(uid!==iaDono) return; // a conta mudou: não mostra para outra pessoa
-  const msg='Você recebeu um Pix de '+brl(valor)+'.\nQuem enviou: '+quem+'\nMotivo: '+(motivo||'não informado');
-  iaAbre(); iaAdd('ia',msg);
-  let box=$('kayPix');
+  kayAvisa('Você recebeu um Pix de '+brl(valor)+'.\nQuem enviou: '+quem+'\nMotivo: '+(motivo||'não informado'));
+}
+function kayAvisa(msg, semJanela){
+  try{
+    iaAbre(); iaAdd('ia',msg);
+    if(semJanela || !$('login').hidden) return;
+    let box=$('kayPix');
+    if(!box){
+      box=document.createElement('div'); box.id='kayPix'; box.setAttribute('role','alert');
+      box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;max-height:70vh;overflow:auto;z-index:9999;background:var(--card);color:var(--ink);border:2px solid var(--olive2);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)';
+      box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38">Kay</b><div></div><button type="button" class="full" style="margin-top:10px">Ok</button>';
+      box.querySelector('button').onclick=()=>box.remove();
+      document.body.appendChild(box);
+    }
+    const p=document.createElement('p'); p.style.whiteSpace='pre-line'; p.textContent=msg; box.querySelector('div').appendChild(p);
+  }catch(e){} // um aviso nunca pode atrapalhar o lançamento
+}
+function kayAvisaMov(desc, v, empresa){
+  if(/^Pix recebido/.test(desc)) return; // o Pix recebido tem aviso próprio
+  kayAvisa((empresa?'Conta da empresa: ':'')+desc+'\nValor: '+(v<0?'−':'+')+brl(Math.abs(v)), iaPixEnviando||iaInvOcupado);
+}
+// Ao publicar uma modificação, escreva aqui o que mudou: o Kay conta uma vez a cada versão nova.
+const KAY_NOVIDADES='Agora eu descubro o seu perfil de investidor e sugiro onde investir. Peça “perfil de investidor”. O comando de voz foi desativado.';
+function kayAvisaVersao(){
+  if(emTeste || !usuario) return;
+  try{
+    const k='kgm_kay_build_'+usuario.uid, visto=localStorage.getItem(k);
+    if(visto===APP_BUILD) return;
+    localStorage.setItem(k,APP_BUILD);
+    if(!visto && contaNova()) return; // usuário novo vê o tour, não as novidades
+    kayAvisa('O app foi atualizado.\n'+KAY_NOVIDADES);
+  }catch(e){}
+}
+const IA_INV=[ // [tipo, código, nome, como o cliente pode escrever] (o mais específico primeiro)
+  ['rf','cdb110','CDB 110% do CDI','cdb (de )?110 ?%?( do cdi)?'],['rf','cdb100','CDB 100% do CDI','cdb (de )?100 ?%?( do cdi)?'],
+  ['rf','lci','LCI/LCA','lci( ?/ ?lca)?|lca'],['rf','selic','Tesouro Selic','(tesouro )?selic'],['rf','ipca','Tesouro IPCA+','(tesouro )?ipca ?\\+?( 6 ?%)?'],['rf','poup','Poupança','poupanca'],
+  ['at','CAD','Dólar canadense','dolar canadense'],['at','USD','Dólar','dolar(es)?( americanos?)?'],['at','EUR','Euro','euros?'],['at','BTC','Bitcoin','bitcoins?|btc'],['at','GBP','Libra','libras?( esterlinas?)?'],
+  ['at','JPY','Iene','ienes?|iene japones'],['at','ETH','Ethereum','ethereum|eth'],['at','LTC','Litecoin','litecoin|ltc'],['at','XRP','XRP','xrp|ripple'],['at','DOGE','Dogecoin','dogecoin|doge'],['at','XAU','Ouro','ouro'],
+  ['ac','PETR4','PETR4','petr4|petrobras'],['ac','VALE3','VALE3','vale3'],['ac','ITUB4','ITUB4','itub4|itau'],['ac','MGLU3','MGLU3','mglu3|magalu|magazine luiza']
+];
+function iaInvPedido(txt){
+  let n=iaNorm(txt).replace(/[.!]+$/,'');
+  if(!/\b(investir|investe|invista|aplicar|aplica|aplique|comprar|compra|compre)\b/.test(n)) return null;
+  const achados=[]; let resto=n;
+  IA_INV.forEach(x=>{ const re=new RegExp('(?<![a-z0-9])('+x[3]+')(?![a-z0-9])'); if(re.test(resto)){ achados.push(x); resto=resto.replace(re,' '); } });
+  if(!achados.length) return /\b(investir|investe|invista)\b/.test(n) && /\d/.test(n) ? {direto:false} : null;
+  const x=achados[0], nums=resto.match(/\d+(?:[.,]\d+)*/g)||[], valor=iaValor(resto), acoes=/\d+\s*(acao|acoes)\b/.test(resto);
+  const ordem=/^(kay[ ,]+)?(por favor[ ,]+)?((eu )?(quero|preciso|pode) )?(investir|investe|invista|aplicar|aplica|aplique|comprar|compra|compre)\b/.test(resto);
+  const duvida=/\?|\b(nao|nunca|como|quando|se|amanha|depois|agendar?|cancela\w*|mil e|ou|vale a pena|camisa|caneta|xicara|loja)\b/.test(n);
+  // "comprar 100 dólares" é quantidade da moeda, não valor em reais: não faz sozinho
+  const qtdMoeda=x[0]==='at' && new RegExp('\\d\\s*(mil )?('+x[3]+')(?![a-z0-9])').test(n);
+  return {tipo:x[0], cod:x[1], nome:x[2], valor, acoes, direto: !!(ordem && !duvida && !qtdMoeda && achados.length===1 && nums.length===1 && valor>0)};
+}
+var iaInvOcupado=false;
+async function iaInvFaz(iv){
+  const dono=iaDono, diz=m=>{ if(dono===iaDono) iaAdd('ia',m); };
+  if(iaInvOcupado) return diz('Ainda estou fazendo o investimento anterior. Este pedido não foi feito.');
+  iaInvOcupado=true;
+  try{
+    if((iv.tipo==='at' && !cotAtual()) || (iv.tipo==='ac' && !cotAcAtual()) || (iv.tipo==='rf' && taxaProd(iv.cod)===null)) await buscaCotacoes();
+    if(dono!==iaDono) return;
+    desenhaInvest();
+    const num=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const msg=$({rf:'invMsgRF',at:'invMsgAt',ac:'invMsgAc'}[iv.tipo]), antes=db.saldo; msg.textContent='';
+    if(iv.tipo==='rf'){ $('invRFProd').value=iv.cod; $('invVal').value=num(iv.valor); aplicarRF(); }
+    else if(iv.tipo==='at'){ $('invAt').value=iv.cod; $('invAtVal').value=num(iv.valor); comprarAtivo(); }
+    else {
+      const a=COT.ac[iv.cod], q=iv.acoes ? Math.floor(iv.valor) : (a ? Math.floor(iv.valor/a.preco) : 0);
+      if(a && q<1) return diz('Não investi: '+brl(iv.valor)+' não compra 1 ação de '+iv.cod+' ('+brl(a.preco)+').');
+      $('invAcSel').value=iv.cod; $('invAcQtd').value=q||1; comprarAcao();
+    }
+    const pago=r2(antes-db.saldo);
+    diz(pago>0 ? 'Investimento feito: '+brl(pago)+' em '+iv.nome+'.' : 'O investimento não foi feito. '+msg.textContent);
+  }catch(e){ diz('Não consegui concluir o investimento. Confira o extrato antes de pedir de novo.'); }
+  finally{ iaInvOcupado=false; }
+}
+// ---- Perfil de investidor ----
+const PF_PERGUNTAS=[ // cada resposta vale 0, 1 ou 2 pontos, na ordem dos botões
+  ['Qual é o seu objetivo principal?',['Reserva de emergência','Proteger da inflação','Fazer o dinheiro crescer']],
+  ['Quando você pretende usar esse dinheiro?',['Em menos de 1 ano','De 1 a 5 anos','Depois de 5 anos']],
+  ['Se o investimento caísse 20% em um mês, o que você faria?',['Tiraria tudo','Esperaria recuperar','Investiria mais']],
+  ['Qual é a sua experiência com investimentos?',['Nenhuma','Alguma','Bastante']],
+  ['Você já tem dinheiro guardado para emergências?',['Não','Uma parte','Sim, vários meses de gastos']]
+];
+var iaPf=null; // {r:[respostas]} durante as perguntas; {valor:true, plano} quando espera o valor
+function pfPergunta(){
+  const i=iaPf.r.length, q=PF_PERGUNTAS[i];
+  return {r:'Pergunta '+(i+1)+' de '+PF_PERGUNTAS.length+': '+q[0], a:q[1].map((t,j)=>[t,'@pf:'+i+':'+j]).concat([['Cancelar','@pf:x']])};
+}
+function pfPlano(r){ // devolve o perfil e a divisão sugerida: [tipo, código, nome, %]
+  const [obj,prazo,queda,exp,res]=r, pts=r.reduce((a,b)=>a+b,0);
+  const selic=['rf','selic','Tesouro Selic'], cdb=['rf','cdb110','CDB 110% do CDI'], ipca=['rf','ipca','Tesouro IPCA+'];
+  // sem reserva, prazo curto ou objetivo de reserva: sempre conservador
+  if(obj===0||prazo===0||res===0) return {perfil:'Conservador', porque:'Você pode precisar desse dinheiro logo, então a prioridade é segurança.', partes:[selic.concat(100)]};
+  if(pts<=4 || queda===0) return {perfil:'Conservador', porque:'Você prefere evitar quedas, então fica tudo em renda fixa.', partes:[cdb.concat(100)]};
+  if(pts<=7 || queda<2) return {perfil:'Moderado', porque:'Você aceita esperar para render mais, com parte protegida da inflação.', partes:[cdb.concat(60), ipca.concat(40)]};
+  return {perfil:'Arrojado', porque:'Você aceita oscilações em busca de ganho maior. Bitcoin e dólar podem cair bastante.', partes:[cdb.concat(50), ipca.concat(20), ['at','BTC','Bitcoin',15], ['at','USD','Dólar',15]]};
+}
+function pfComeca(){ iaPf={r:[]}; return pfPergunta(); }
+function pfResposta(passo, op, digitado){
+  if(passo==='x'){ iaPf=null; return iaAdd('ia','Certo, cancelei o perfil de investidor.'); }
+  if(!iaPf || iaPf.valor || +passo!==iaPf.r.length) return; // botão antigo: ignora
+  if(!digitado) iaAdd('eu',PF_PERGUNTAS[+passo][1][+op]); iaPf.r.push(+op);
+  if(iaPf.r.length<PF_PERGUNTAS.length){ const q=pfPergunta(); return iaAdd('ia',q.r,q.a); }
+  const pl=pfPlano(iaPf.r); db.perfilInv={perfil:pl.perfil, respostas:iaPf.r, ts:Date.now()}; salvar();
+  iaPf={valor:true, plano:pl};
+  iaAdd('ia','Seu perfil é '+pl.perfil.toUpperCase()+'. '+pl.porque+'\n\nSugestão:\n'+pl.partes.map(x=>'• '+x[3]+'% em '+x[2]).join('\n')+'\n\nQuanto você quer investir? Digite só o valor (mínimo R$ 10) e eu invisto na hora. Os investimentos são simulados e a sugestão não garante rendimento.',[['Agora não','@pf:x']]);
+}
+function pfTexto(t){ // resposta digitada durante o perfil; null = não é sobre o perfil
+  const n=iaNorm(t).replace(/[.!]+$/,'');
+  if(/^(cancelar?|sair|parar|agora nao)$/.test(n)){ iaPf=null; return {r:'Certo, cancelei o perfil de investidor.'}; }
+  if(!iaPf.valor){
+    const op=/^[123]$/.test(n) ? n-1 : PF_PERGUNTAS[iaPf.r.length][1].findIndex(o=>iaNorm(o)===n);
+    if(op<0){ iaPf=null; return null; } // mudou de assunto
+    return {pf:[iaPf.r.length,op]};
+  }
+  if(!/^(r\$ ?)?\d[\d.,]*( mil)?( reais)?$/.test(n)){ iaPf=null; return null; }
+  const v=iaValor(n), pl=iaPf.plano;
+  if(!(v>=10)) return {r:'O valor mínimo é R$ 10,00. Digite outro valor.'};
+  if(v>db.saldo) return {r:'Saldo insuficiente. Seu saldo é '+brl(db.saldo)+'. Digite outro valor.'};
+  iaPf=null; return {r:'Investindo '+brl(v)+' no perfil '+pl.perfil+'…', plano:{v, partes:pl.partes}};
+}
+async function pfInveste(p){
+  const dono=iaDono; let resta=p.v;
+  for(let i=0;i<p.partes.length;i++){
+    if(dono!==iaDono) return;
+    const [tipo,cod,nome,pc]=p.partes[i], v=i===p.partes.length-1 ? r2(resta) : r2(p.v*pc/100);
+    resta-=v; await iaInvFaz({tipo,cod,nome,valor:v});
+  }
+}
+// ---- Tour guiado pelo Kay ----
+const TOUR=[ // [aba, título, explicação]
+  ['inicio','Bem-vindo ao KGM Bank!','Eu sou o Kay e vou mostrar o app. Aqui no Início ficam o saldo, o extrato e os stories. Tudo aqui é dinheiro virtual simulado.'],
+  ['pix','Pix','Envie e receba por @, e-mail ou chave e crie suas chaves. Pedindo a mim (“enviar 50 para @maria”), o Pix sai na hora, sem confirmação.'],
+  ['cartao','Cartões','Cartão virtual de débito, crédito com parcelas e cartão corporativo.'],
+  ['invest','Investimentos','Renda fixa, moedas, criptomoedas, ouro e ações. Peça “perfil de investidor” e eu ajudo a escolher.'],
+  ['emprestimo','Empréstimo','Pegue um empréstimo simulado e pague as parcelas por aqui.'],
+  ['conjunta','Conta conjunta','Duas pessoas movimentando o mesmo saldo.'],
+  ['empresa','Empresa','Crie a conta da sua empresa, com saldo e chaves Pix separados.'],
+  ['market','KGM Marketplace','Empresas vendem produtos em PNG, pagos por Pix ou crédito.'],
+  ['loja','Loja KGM','Compre com o saldo ou no cartão de crédito.'],
+  ['presentes','Presentes KGM','Seus mimos e presentes ficam guardados aqui.'],
+  ['contatos','Contatos','Salve quem você mais paga.'],
+  ['config','Configurações','Tema, foto, e-mail, notificações e as opções do Kay.'],
+  ['ia','Pronto!','É aqui que você fala comigo. Para rever o passeio, peça “tour”.']
+];
+function tourFecha(){ const t=$('kayTour'); if(t) t.remove(); }
+function tourPasso(i){
+  const [tela,titulo,texto]=TOUR[i];
+  aba(tela); window.scrollTo(0,0);
+  let box=$('kayTour');
   if(!box){
-    box=document.createElement('div'); box.id='kayPix'; box.setAttribute('role','alert');
-    box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;max-height:70vh;overflow:auto;z-index:9999;background:var(--card);color:var(--ink);border:2px solid var(--olive2);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)';
-    box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38">Kay</b><div></div><button type="button" class="full" style="margin-top:10px">Ok</button>';
-    box.querySelector('button').onclick=()=>box.remove();
+    box=document.createElement('div'); box.id='kayTour'; box.setAttribute('role','dialog'); box.setAttribute('aria-live','polite');
+    box.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:440px;margin:auto;max-height:45vh;overflow:auto;z-index:9998;background:var(--card);color:var(--ink);border:2px solid var(--olive2);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)';
     document.body.appendChild(box);
   }
-  const p=document.createElement('p'); p.style.whiteSpace='pre-line'; p.textContent=msg; box.querySelector('div').appendChild(p);
-  if(kayCfg&&kayCfg.voz) iaFalar(msg);
+  box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38"><span></span></b><p style="margin:8px 0"></p><small></small><div style="display:flex;gap:8px;margin-top:10px"></div>';
+  box.querySelector('span').textContent=titulo; box.querySelector('p').textContent=texto;
+  box.querySelector('small').textContent=(i+1)+' de '+TOUR.length;
+  const bt=(t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=cls; b.style.flex='1'; b.onclick=fn; box.querySelector('div').appendChild(b); };
+  const fim=()=>{ tourFecha(); setTimeout(avisaAtualizacaoApk,300); };
+  if(i<TOUR.length-1) bt('Pular','sec',()=>{ fim(); aba('inicio'); });
+  if(i>0) bt('Voltar','sec',()=>tourPasso(i-1));
+  bt(i<TOUR.length-1?'Próximo':'Concluir','',i<TOUR.length-1?()=>tourPasso(i+1):fim);
 }
 function iaResponde(txt){
   const n=iaNorm(txt), nome=(usuario&&usuario.displayName)||'';
+  if(/\btour\b|(conhecer|apresent\w*|mostr\w*) (o )?(app|aplicativo)\b|mostr\w* tudo/.test(n)){ iaPf=null; setTimeout(()=>tourPasso(0),600); return {r:'Vamos lá, vou mostrar o app.'}; }
+  if(iaPf){ const x=pfTexto(txt); if(x) return x; }
+  if(/perfil de investidor|meu perfil investidor|(ajud\w*|onde|como|qual).{0,25}\b(investir|investimento)\b|melhor investimento/.test(n)) return pfComeca();
+  const iv=iaInvPedido(txt);
+  if(iv){
+    if(iv.direto) return {r:'Fazendo o investimento em '+iv.nome+'…', inv:iv};
+    return {r:'Não investi nada. Diga um único valor e o investimento. Ex.: “investir 100 no CDB 110”, “aplicar 50 na poupança”, “comprar 2 ações PETR4”. Opções: CDB 100, CDB 110, LCI/LCA, Tesouro Selic, Tesouro IPCA, Poupança, moedas, criptos, ouro e ações.',a:[['Abrir Investimentos','invest']]};
+  }
   // 1) Pix: pedido claro (comando + destinatário + um só valor) é enviado na hora
   const px=iaPixPedido(txt);
   if(px){
@@ -5525,7 +5690,7 @@ function iaResponde(txt){
 
 // ---- Opções do Kay (Configurações): ambas começam DESATIVADAS; a escolha fica guardada no aparelho ----
 var kayCfg, kayAba;
-function kayLe(){ kayCfg={fab:false,voz:false}; try{ kayCfg.fab=localStorage.getItem('kgm_kay_fab')==='1'; kayCfg.voz=localStorage.getItem('kgm_kay_voz')==='1'; }catch(e){} }
+function kayLe(){ kayCfg={fab:false,voz:false}; setTimeout(iaVozInit,0); try{ kayCfg.fab=localStorage.getItem('kgm_kay_fab')==='1'; kayCfg.voz=KAY_VOZ&&localStorage.getItem('kgm_kay_voz')==='1'; }catch(e){} }
 function kayAplica(){
   if(!kayCfg) return;
   const f=$('kayFab'); if(f) f.hidden = !(kayCfg.fab && kayAba!=='ia');
