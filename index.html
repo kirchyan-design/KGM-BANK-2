@@ -673,7 +673,7 @@ html.intro-on #intro{display:flex}
 
   <section id="tab-ia" hidden>
     <div class="card"><h2 class="kay-tit"><img src="kay.png" alt="" width="44" height="46"><span><span class="kay-ap">Kay</span> <small>IA KGM</small></span></h2>
-      <p class="msg" style="margin-top:0">Eu sou o <span class="kay-ap">Kay</span>, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e envio Pix). Pix pedido a mim é enviado na hora, sem confirmação.</p>
+      <p class="msg" style="margin-top:0">Eu sou o <span class="kay-ap">Kay</span>, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e envio Pix). Pix pedido a mim só é enviado depois que você confirmar.</p>
       <div class="ia-log" id="iaLog" aria-live="polite"></div>
       <div class="ia-chips" id="iaChips"></div>
       <div class="ia-in"><button type="button" class="sec" id="iaMic" hidden aria-label="Falar com o Kay (comando de voz)" onclick="iaOuve()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="iaTxt" type="text" placeholder="Pergunte, peça ou fale…" autocomplete="off" onkeydown="if(event.key==='Enter')iaEnvia()"><button onclick="iaEnvia()">Enviar</button></div>
@@ -946,7 +946,8 @@ html.intro-on #intro{display:flex}
       <button class="full2" onclick="addContato()">Salvar contato</button>
       <p class="msg" id="erroCt"></p>
     </div>
-    <div class="card"><h2>Meus contatos</h2>
+    <div class="seg"><button type="button" id="sgCtPf" class="on" onclick="contatosModo('pf')">Pessoas físicas</button><button type="button" id="sgCtEmp" onclick="contatosModo('emp')">Empresas</button></div>
+    <div class="card"><h2 id="tituloCt">Meus contatos · Pessoas físicas</h2>
       <input id="buscaCt" type="search" placeholder="Buscar contato por nome, @ ou e-mail" autocomplete="off" autocapitalize="none" oninput="desenhaContatos()" hidden>
       <div id="listaCt" style="margin-top:8px"></div></div>
     <div class="card" id="cardEmpKgm" hidden><h2>Empresas cadastradas</h2>
@@ -1670,6 +1671,13 @@ function trocarChave(i){
 }
 // ===== Lista de contatos =====
 let ctFoto=null;
+let ctAba='pf'; // aba da Lista de contatos: 'pf' (pessoas físicas) ou 'emp' (empresas)
+const ehCtEmpresa = c => c.emp===true || String(c.chave||'').startsWith('cnpj:') || EMP_KGM_FIXAS.some(a=>a.toLowerCase()===String(c.chave||'').toLowerCase());
+function contatosModo(m){
+  ctAba=m; $('sgCtPf').classList.toggle('on',m==='pf'); $('sgCtEmp').classList.toggle('on',m==='emp');
+  $('tituloCt').textContent='Meus contatos · '+(m==='emp'?'Empresas':'Pessoas físicas');
+  $('buscaCt').value=''; desenhaContatos(); desenhaEmpKgm();
+}
 const avatarCt = c => { const f=(c.uid&&perfisCt[c.uid])||c.foto; return f ? '<img alt="" src="'+f+'">' : '<span>'+esc((c.nome.trim()[0]||'?').toUpperCase())+'</span>'; };
 // Só @KGM: saldo em tempo real de cada contato (vem de saldos/{uid}, atualizado por escutaSaldos)
 function saldoDoContato(c){
@@ -1680,11 +1688,12 @@ function saldoDoContato(c){
 }
 function desenhaContatos(){
   const l=db.contatos||[];
-  const bx=$('buscaCt'); if(bx) bx.hidden=!l.length;
+  const daAba=l.map((c,i)=>[c,i]).filter(([c])=>ehCtEmpresa(c)===(ctAba==='emp'));
+  const bx=$('buscaCt'); if(bx) bx.hidden=!daAba.length;
   const q=semAcento(((bx&&bx.value)||'').replace(/^@/,''));
   // mantém o índice original (i) para que Enviar Pix / Excluir / Bloquear atuem no contato certo mesmo filtrado
-  const vis=l.map((c,i)=>[c,i]).filter(([c])=>!q||semAcento(c.nome).indexOf(q)>=0||semAcento(String(c.chave||'').replace(/^@/,'')).indexOf(q)>=0);
-  $('listaCt').innerHTML = vis.length ? vis.map(([c,i])=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'&&normChave(c.chave)!=='@'+KGM_USUARIO?` <button class="sec mini" onclick="bloqueiaContato(${i})">${contatoBloq(c)?'Desbloquear conta':'Bloquear conta'}</button>`:''}</span></div>`).join('') : '<p class="msg">'+(l.length?'Nenhum contato encontrado.':'Nenhum contato salvo ainda. Cadastre acima para enviar Pix com um toque.')+'</p>';
+  const vis=daAba.filter(([c])=>!q||semAcento(c.nome).indexOf(q)>=0||semAcento(String(c.chave||'').replace(/^@/,'')).indexOf(q)>=0);
+  $('listaCt').innerHTML = vis.length ? vis.map(([c,i])=>`<div class="row"><div class="avatar sm">${avatarCt(c)}</div><div>${esc(c.nome)}<small>${esc(c.chave)}</small>${saldoDoContato(c)}</div><span><button class="mini" onclick="usarContato(${i})">Enviar Pix</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'?` <button class="mini" onclick="abreEnvioContato(${i})">ENVIAR PRESENTES</button>`:''} <button class="sec mini" onclick="removeContato(${i})">Excluir</button>${ehKgm()&&String(c.chave||'').charAt(0)==='@'&&normChave(c.chave)!=='@'+KGM_USUARIO?` <button class="sec mini" onclick="bloqueiaContato(${i})">${contatoBloq(c)?'Desbloquear conta':'Bloquear conta'}</button>`:''}</span></div>`).join('') : '<p class="msg">'+(daAba.length?'Nenhum contato encontrado.':(ctAba==='emp'?'Nenhuma empresa salva nos seus contatos ainda.':'Nenhuma pessoa salva nos seus contatos ainda.')+' Cadastre acima para enviar Pix com um toque.')+'</p>';
   $('stripCt').innerHTML = l.map((c,i)=>`<button class="ctb" onclick="usarContato(${i})"><span class="avatar sm">${avatarCt(c)}</span><small>${esc(c.nome)}</small></button>`).join('');
   $('stripCt').hidden = $('lblCt').hidden = !l.length;
 }
@@ -1727,17 +1736,18 @@ async function addContato(){
     if(db.contatos.length>=50) return e.textContent='Limite de 50 contatos atingido.';
     const meu=((usuario&&usuario.email)||'').toLowerCase();
     if(db.chaves.some(c=>c.valor===chave) || chave===meu || (usuario&&usuario.displayName&&chave==='@'+usuario.displayName.toLowerCase())) return e.textContent='Essa é a sua própria chave.';
-    let achou=null, uidCt='', nome='';
+    let achou=null, uidCt='', nome='', emp;
     if(fs&&usuario){ // a consulta tem tempo limite: sem internet o contato é salvo mesmo assim
       e.textContent='Procurando o usuário…';
-      try{ const k=await comTempo(fs.collection('chaves').doc(chave).get(),6000); achou=k.exists; if(k.exists){ uidCt=k.data().uid||''; nome=await nomeDoUsuario(uidCt,chave); } }catch(err){ achou=null; }
+      try{ const k=await comTempo(fs.collection('chaves').doc(chave).get(),6000); achou=k.exists; if(k.exists){ uidCt=k.data().uid||''; emp=k.data().conta==='empresa'; nome=await nomeDoUsuario(uidCt,chave); } }catch(err){ achou=null; }
     }
     db.contatos=db.contatos||[]; // o db pode ter sido trocado enquanto a consulta rodava
     if(db.contatos.some(c=>c.chave===chave)) return e.textContent='Esse contato já está na lista.';
     const auto=!nome; if(auto) nome=chave; // sem nome encontrado agora: usa a chave e troca pelo @usuário quando achar
-    db.contatos.push(auto?{nome,chave,foto:'',uid:uidCt,auto:true}:{nome,chave,foto:'',uid:uidCt}); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    const novoCt={nome,chave,foto:'',uid:uidCt}; if(auto) novoCt.auto=true; if(emp!==undefined) novoCt.emp=emp;
+    db.contatos.push(novoCt); db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
     $('ctChave').value=''; e.textContent='';
-    salvar(); desenha(); sincContatos();
+    salvar(); desenha(); sincContatos(); contatosModo(ehCtEmpresa(novoCt)?'emp':'pf');
     toast(achou===false ? 'Contato salvo. Não encontrei esse usuário agora; ele será conferido ao enviar o Pix.' : achou===null ? 'Contato salvo. O usuário será conferido ao enviar o Pix.' : 'Contato salvo: '+nome);
   }catch(err){
     e.textContent='Não foi possível salvar o contato. Tente de novo.';
@@ -1910,7 +1920,7 @@ function cancelaEmpKgm(){ if(unsubEmpKgm){ unsubEmpKgm(); unsubEmpKgm=null; } un
 // Lista de empresas (só @KGM): vem do diretório de chaves (conta 'empresa'), agrupada por empresa. Não é gravada na conta:
 // está sempre em dia, então empresas novas aparecem sozinhas e as que já existiam aparecem logo na primeira abertura.
 function iniciaEmpKgm(){
-  cancelaEmpKgm(); const card=$('cardEmpKgm'); if(card) card.hidden=!ehKgm();
+  cancelaEmpKgm(); const card=$('cardEmpKgm'); if(card) card.hidden=!ehKgm()||ctAba!=='emp';
   if(!fs||!usuario||!ehKgm()) return;
   const meuUid=usuario.uid;
   empKgm=comEmpFixas([]); desenhaEmpKgm();
@@ -1931,7 +1941,7 @@ function iniciaEmpKgm(){
   },()=>{});
 }
 function desenhaEmpKgm(){
-  const card=$('cardEmpKgm'); if(!card) return; card.hidden=!ehKgm(); if(card.hidden) return;
+  const card=$('cardEmpKgm'); if(!card) return; card.hidden=!ehKgm()||ctAba!=='emp'; if(card.hidden) return;
   const q=($('buscaEmpKgm').value||'').trim().toLowerCase(), qd=alfaNum(q).toLowerCase();
   const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.toLowerCase().includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
   $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email,e.uid&&empLibMapa[e.uid]?'Saldo desbloqueado':''].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span class="emp-acoes">${e.uid?`<button class="sec mini" onclick="alternaEmpLib(${i})">${empLibMapa[e.uid]?'Bloquear saldo':'Desbloquear saldo'}</button>`:''}<button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
@@ -1949,8 +1959,10 @@ function iniciaContatosKgm(){
     db.contatos=db.contatos||[]; const fora=db.contatosRemovidos||[]; let mudou=false;
     snap.forEach(d=>{
       const x=d.data(), chave=d.id;
-      if(chave.charAt(0)!=='@'||x.uid===meuUid||fora.includes(chave)||db.contatos.some(c=>c.chave===chave)) return;
-      db.contatos.push({nome:chave,chave,foto:'',uid:x.uid||''}); mudou=true;
+      if(chave.charAt(0)!=='@'||x.uid===meuUid||fora.includes(chave)) return;
+      const ja=db.contatos.find(c=>c.chave===chave);
+      if(ja){ if(ja.emp===undefined){ ja.emp=false; mudou=true; } return; }
+      db.contatos.push({nome:chave,chave,foto:'',uid:x.uid||'',emp:false}); mudou=true;
     });
     if(mudou){ db.contatos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')); salvar(); desenhaContatos(); sincContatos(); }
   },()=>{});
@@ -1960,7 +1972,7 @@ async function sincContatos(){
   if(!fs||!usuario) return;
   const l=db.contatos||[]; let mudou=false;
   for(const c of l){
-    if(!c.uid){ try{ const k=await fs.collection('chaves').doc(c.chave).get(); if(k.exists){ c.uid=k.data().uid; mudou=true; } }catch(e){} }
+    if(!c.uid || c.emp===undefined){ try{ const k=await fs.collection('chaves').doc(c.chave).get(); if(k.exists){ c.uid=k.data().uid; c.emp=k.data().conta==='empresa'; mudou=true; } }catch(e){} }
     if(c.uid && c.auto){ const n=await nomeDoUsuario(c.uid,c.chave); if(n){ c.nome=n; delete c.auto; mudou=true; } }
   }
   if(tok!==tokCt) return;
@@ -2080,7 +2092,7 @@ function confirmaPixDestino(i){ // mostra quem vai receber; devolve true se o cl
     $('pixConf').onclick=ev=>{ if(ev.target===$('pixConf')) fim(false); };
   });
 }
-async function enviarPix(direto){ // direto===true: pedido feito ao Kay, envia sem a tela de confirmação
+async function enviarPix(){ // inclusive os pedidos feitos ao Kay: sempre passa pela tela de confirmação
   const e=$('erroPix'), bt=document.querySelector('#tab-pix button[onclick="enviarPix()"]');
   const porCnpj=chaveCnpjDe($('dest').value), dest=porCnpj||normChave($('dest').value), v=lerValor('val'), motivo=($('motivo').value||'').trim().slice(0,140);
   if(!dest) return e.textContent='Informe o @, o e-mail ou a chave aleatória do destinatário.';
@@ -2101,7 +2113,7 @@ async function enviarPix(direto){ // direto===true: pedido feito ao Kay, envia s
     const ehEmp=alvo.conta==='empresa', pf=await perfilDoAlvo(alvo.uid);
     const arroba = ehEmp ? (dest.charAt(0)==='@'?dest:pf.empresa) : (dest.charAt(0)==='@'?dest:pf.usuario);
     e.textContent='';
-    if(direto!==true && !(await confirmaPixDestino({empresa:ehEmp, arroba, email:alvo.email||'', foto:pf.foto, chave:dest, contato:ct?ct.nome:'', valor:v, motivo}))) return;
+    if(!(await confirmaPixDestino({empresa:ehEmp, arroba, email:alvo.email||'', foto:pf.foto, chave:dest, contato:ct?ct.nome:'', valor:v, motivo}))) return;
     e.textContent='Enviando o Pix…';
     const refPix=fs.collection('pix').doc();
     const comp={id:refPix.id, tipo:'enviado', valor:v, motivo, ts:Date.now(), de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:arroba||(ct?ct.nome:''), para_chave:chaveBonita(dest)};
@@ -5134,8 +5146,10 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-14b';
+const NOVIDADES_ID='2026-12-14d';
 const NOVIDADES=[
+  ['Contatos separados em duas abas','Na Lista de contatos, pessoas físicas ficam em uma aba e empresas em outra.'],
+  ['Pix pelo Kay com confirmação','Antes de o dinheiro sair, o app mostra o destinatário e o valor para você confirmar.'],
   ['Dê um novo nome ao assistente','Você escolhe o nome do Kay: Configurações > Mudar o nome do assistente, ou diga “mudar seu nome” no chat.'],
   ['Introdução em vídeo','O app abre com um vídeo de abertura do KGM Bank. Para desligar, vá em Configurações > Introdução.'],
   ['Botão voltar do celular','Voltar leva para a página anterior do app. Apertar voltar duas vezes seguidas, rápido, fecha o app.'],
@@ -5350,7 +5364,7 @@ var IA_FAQ=[
  {k:['esqueci a senha','esqueci minha senha','senha','recuperar senha'],r:'Na tela de login toque em “Esqueci minha senha” para receber o link de redefinição no e-mail da conta. Dentro do app não consigo ver nem alterar senhas.',a:[]},
  {k:['baixar o app','baixar app','apk','instalar','atualizar o app'],r:'No menu lateral toque em “Baixar o app” (ou “Atualizar o app”). No Android baixa o APK; no iPhone o app mostra o passo a passo de “Adicionar à Tela de Início”.',a:[]},
  {k:['suporte','falar com','atendente','humano','contato do banco','ceo','dono'],r:'Para falar com uma pessoa, procure o @KGM no app ou o Instagram @lyamkerrigam (CEO do KGM Bank).',a:[]},
- {k:['seguranca','golpe','seguro'],r:'Nunca compartilhe sua senha. Antes de enviar um Pix, confira o @, o e-mail e o valor na tela “Confira o destinatário”. Atenção: Pix pedido a mim é enviado na hora, sem confirmação.',a:[]}
+ {k:['seguranca','golpe','seguro'],r:'Nunca compartilhe sua senha. Antes de enviar um Pix, confira o @, o e-mail e o valor na tela “Confira o destinatário”. Pix pedido a mim também pede sua confirmação.',a:[]}
 ];
 function iaNorm(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '); }
 function iaAdd(quem,texto,acoes){
@@ -5371,7 +5385,7 @@ function iaFaz(a){
 function iaAbre(){
   if(iaIniciada) return; iaIniciada=true; iaVozInit(); kayAplicaNome();
   const nome=kayNome()||((usuario&&usuario.displayName)?'@'+usuario.displayName:'');
-  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.'+(typeof NOVIDADES!=='undefined'&&NOVIDADES[0]?'\n\nÚltima novidade: '+NOVIDADES[0][0]+'. Diga “novidades” para ver as últimas atualizações.':''));
+  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo, envio Pix (você confirma antes de sair) e faço investimentos na hora quando você pede.\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.'+(typeof NOVIDADES!=='undefined'&&NOVIDADES[0]?'\n\nÚltima novidade: '+NOVIDADES[0][0]+'. Diga “novidades” para ver as últimas atualizações.':''));
   const c=$('iaChips'); c.innerHTML='';
   ['Novidades','Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','Mudar meu nome','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
 }
@@ -5397,7 +5411,7 @@ function iaVozInit(){
   if(!KAY_VOZ){ ['iaMic','iaFalaBtn','iaVozInfo','btnKayVoz','kayVozTxt'].forEach(id=>{ const el=$(id); if(el) el.hidden=true; }); return; }
   const on=!!(kayCfg&&kayCfg.voz), ok=on&&iaVozSuporte();
   $('iaMic').hidden=!ok; $('iaFalaBtn').hidden=!(ok&&('speechSynthesis' in window));
-  $('iaVozInfo').textContent = !on ? kaySubst('Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.') : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. O Pix é enviado na hora, sem confirmação. (Motor de voz: '+iaVozMotor()+')' : 'Comando de voz indisponível aqui (motor de voz: '+iaVozMotor()+'). No app instalado, é preciso o APK mais novo: use “Atualizar o app” no menu. No navegador, use o Chrome, Edge ou Safari.';
+  $('iaVozInfo').textContent = !on ? kaySubst('Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.') : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. O Pix só sai depois que você confirmar. (Motor de voz: '+iaVozMotor()+')' : 'Comando de voz indisponível aqui (motor de voz: '+iaVozMotor()+'). No app instalado, é preciso o APK mais novo: use “Atualizar o app” no menu. No navegador, use o Chrome, Edge ou Safari.';
 }
 function iaVozEstado(on){ iaOuvindo=on; const m=$('iaMic'); if(m) m.classList.toggle('on',on); }
 function iaVozLimpa(t){ // "para arroba maria" -> "para @maria"; "joao arroba gmail ponto com" -> "joao@gmail.com"
@@ -5476,7 +5490,7 @@ function iaPixPedido(txt){ // devolve null se a frase não for sobre fazer um Pi
   const verbo=/\b(pix|transfir\w*|transfer\w*|enviar?|envie|mandar?|mande|pagar?|pague|passar?|passe)\b/.test(resto);
   const nums=resto.match(/\d+(?:[.,]\d+)*/g)||[], valor=iaValor(resto);
   if(!verbo || !(dest || (nums.length && /pix|transfer/.test(resto)))) return null;
-  // só envia sozinho se for uma ordem: começa com o verbo, sem pergunta, negação ou agendamento
+  // só abre a confirmação se for uma ordem: começa com o verbo, sem pergunta, negação ou agendamento
   const ordem=/^(kay[ ,]+)?(por favor[ ,]+)?((eu )?(quero|preciso|pode) )?(um )?(envia|enviar|envie|manda|mandar|mande|transfere|transferir|transfira|paga|pagar|pague|passa|passar|passe|fazer|faz|faca|pix)\b/.test(resto);
   const duvida=/\?|\b(nao|nunca|como|quando|se|amanha|depois|agendar?|cancela\w*|mil e|ou)\b/.test(resto);
   return {dest, valor, motivo, direto: !!(ordem && !duvida && dest && nums.length===1 && valor>0)};
@@ -5489,9 +5503,9 @@ async function iaPixEnvia(px, porVoz){
   try{
     $('erroPix').textContent='';
     $('dest').value=px.dest; $('val').value=px.valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); $('motivo').value=px.motivo;
-    const ok=await enviarPix(true);
+    const ok=await enviarPix();
     if(ok===true) diz('Pix de '+brl(px.valor)+' enviado para '+px.dest+'. O comprovante está aberto.');
-    else diz('O Pix não foi enviado. '+($('erroPix').textContent||''));
+    else diz('O Pix não foi enviado. '+($('erroPix').textContent||'Você não confirmou.'));
   }finally{ iaPixEnviando=false; }
 }
 // ---- Aviso do Kay para quem recebe o Pix ----
@@ -5634,7 +5648,7 @@ async function pfInveste(p){
 // ---- Tour guiado pelo Kay ----
 const TOUR=[ // [aba, título, explicação]
   ['inicio','Bem-vindo ao KGM Bank!','Eu sou o Kay e vou mostrar o app. Aqui no Início ficam o saldo, o extrato e os stories. Tudo aqui é dinheiro virtual simulado.'],
-  ['pix','Pix','Envie e receba por @, e-mail ou chave e crie suas chaves. Pedindo a mim (“enviar 50 para @maria”), o Pix sai na hora, sem confirmação.'],
+  ['pix','Pix','Envie e receba por @, e-mail ou chave e crie suas chaves. Pedindo a mim (“enviar 50 para @maria”), eu mostro a confirmação antes de o Pix sair.'],
   ['cartao','Cartões','Cartão virtual de débito, crédito com parcelas e cartão corporativo.'],
   ['invest','Investimentos','Renda fixa, moedas, criptomoedas, ouro e ações. Peça “perfil de investidor” e eu ajudo a escolher.'],
   ['emprestimo','Empréstimo','Pegue um empréstimo simulado e pague as parcelas por aqui.'],
@@ -5753,19 +5767,19 @@ function iaResponde(txt){
     if(iv.direto) return {r:'Fazendo o investimento em '+iv.nome+'…', inv:iv};
     return {r:'Não investi nada. Diga um único valor e o investimento. Ex.: “investir 100 no CDB 110”, “aplicar 50 na poupança”, “comprar 2 ações PETR4”. Opções: CDB 100, CDB 110, LCI/LCA, Tesouro Selic, Tesouro IPCA, Poupança, moedas, criptos, ouro e ações.',a:[['Abrir Investimentos','invest']]};
   }
-  // 1) Pix: pedido claro (comando + destinatário + um só valor) é enviado na hora
+  // 1) Pix: pedido claro (comando + destinatário + um só valor) abre a tela de confirmação
   const px=iaPixPedido(txt);
   if(px){
-    if(px.direto) return {r:'Enviando '+brl(px.valor)+' para '+px.dest+'…', pix:px};
+    if(px.direto) return {r:'Confira e confirme o Pix de '+brl(px.valor)+' para '+px.dest+'.', pix:px};
     irPara('pix');
     if(px.dest){ $('dest').value=px.dest; }
     if(px.valor>0) $('val').value=px.valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
     if(px.motivo) $('motivo').value=px.motivo;
-    return {r:'Não enviei nada. Para eu enviar na hora, diga o destinatário e um único valor. Ex.: “enviar 50 para @maria motivo almoço”.'};
+    return {r:'Não enviei nada. Para eu preparar o envio, diga o destinatário e um único valor. Ex.: “enviar 50 para @maria motivo almoço”.'};
   }
   if(/^(oi|ola|eai|e ai|opa|hey|bom dia|boa tarde|boa noite)\b/.test(n)) return {r:'Olá'+(nome?', @'+nome:'')+'! Como posso ajudar? Posso mostrar seu saldo, abrir uma tela, preencher um Pix ou explicar como o app funciona.'};
   if(/obrigad|valeu|thanks|brigad/.test(n)) return {r:'Por nada! Se precisar de mais alguma coisa, é só chamar.'};
-  if(/(o que|oq) (voce|vc) (faz|pode|sabe)|ajuda|help|comandos|o que posso/.test(n)) return {r:'Eu posso:\n• Mostrar seu saldo e as últimas movimentações\n• Abrir qualquer tela (“abrir cartões”, “ir para investimentos”)\n• Enviar Pix na hora (“enviar 200 para @joao”)\n• Explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa, stories e o sorteio\n\nSou pré-programado: respondo só o que fui ensinado sobre o KGM Bank.'};
+  if(/(o que|oq) (voce|vc) (faz|pode|sabe)|ajuda|help|comandos|o que posso/.test(n)) return {r:'Eu posso:\n• Mostrar seu saldo e as últimas movimentações\n• Abrir qualquer tela (“abrir cartões”, “ir para investimentos”)\n• Enviar Pix com sua confirmação (“enviar 200 para @joao”)\n• Explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa, stories e o sorteio\n\nSou pré-programado: respondo só o que fui ensinado sobre o KGM Bank.'};
   if(/quem (e|eh) (voce|vc)|seu nome|(voce|vc) (e|eh) (uma )?(ia|robo|humano|pessoa)/.test(n)) return {r:'Eu sou o Kay, o assistente pré-programado do KGM Bank. Não sou uma pessoa: respondo com informações e atalhos prontos.'};
   // 2) saldo e extrato
   if(/\bsaldo\b|quanto (eu )?(tenho|tem na conta|sobrou)/.test(n)) return {r:'Seu saldo é '+brl(db.saldo||0)+'.',a:[['Ver extrato','inicio']]};
