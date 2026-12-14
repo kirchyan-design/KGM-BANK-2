@@ -672,8 +672,8 @@ html.intro-on #intro{display:flex}
   </section>
 
   <section id="tab-ia" hidden>
-    <div class="card"><h2 class="kay-tit"><img src="kay.png" alt="" width="44" height="46"><span>Kay <small>IA KGM</small></span></h2>
-      <p class="msg" style="margin-top:0">Eu sou o Kay, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e envio Pix). Pix pedido a mim é enviado na hora, sem confirmação.</p>
+    <div class="card"><h2 class="kay-tit"><img src="kay.png" alt="" width="44" height="46"><span><span class="kay-ap">Kay</span> <small>IA KGM</small></span></h2>
+      <p class="msg" style="margin-top:0">Eu sou o <span class="kay-ap">Kay</span>, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e envio Pix). Pix pedido a mim é enviado na hora, sem confirmação.</p>
       <div class="ia-log" id="iaLog" aria-live="polite"></div>
       <div class="ia-chips" id="iaChips"></div>
       <div class="ia-in"><button type="button" class="sec" id="iaMic" hidden aria-label="Falar com o Kay (comando de voz)" onclick="iaOuve()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="iaTxt" type="text" placeholder="Pergunte, peça ou fale…" autocomplete="off" onkeydown="if(event.key==='Enter')iaEnvia()"><button onclick="iaEnvia()">Enviar</button></div>
@@ -856,9 +856,10 @@ html.intro-on #intro{display:flex}
       <button class="sec full2" id="btnIntro" onclick="alternaIntro()">🎬 Desativar introdução</button>
       <div class="msg" id="introNota">O vídeo de abertura toca toda vez que você abre o app. Desative aqui para ir direto para o app; dá para ligar de novo quando quiser.</div>
     </div>
-    <div class="card"><h2>Kay, o assistente</h2>
-      <div class="msg" style="margin-top:0">O Kay está sempre ativo: ele fica no canto da tela e abre a conversa com um toque. Ele te chama de <b id="kayNomeAtual"></b>.</div>
-      <button class="sec full2" onclick="kayPerguntaNome(true)">Mudar como o Kay me chama</button>
+    <div class="card"><h2><span class="kay-ap">Kay</span>, o assistente</h2>
+      <div class="msg" style="margin-top:0">O <span class="kay-ap">Kay</span> está sempre ativo: ele fica no canto da tela e abre a conversa com um toque. Ele te chama de <b id="kayNomeAtual"></b>.</div>
+      <button class="sec full2" onclick="kayPerguntaNome(true)">Mudar como o <span class="kay-ap">Kay</span> me chama</button>
+      <button class="sec full2" onclick="kayPerguntaApelido()">Mudar o nome do assistente</button>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -908,7 +909,7 @@ html.intro-on #intro{display:flex}
     <div class="card"><h2>Renda fixa</h2>
       <div id="invCdi"></div>
       <div class="inv-form"><select id="invRFProd" style="flex:1" onchange="desenhaInvest()"></select></div>
-      <button type="button" class="sec full2" onclick="iaFaz('@perfil')">Descobrir meu perfil de investidor com o Kay</button>
+      <button type="button" class="sec full2" onclick="iaFaz('@perfil')">Descobrir meu perfil de investidor com o <span class="kay-ap">Kay</span></button>
       <div class="inv-form"><input id="invVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a aplicar (R$)"><button onclick="aplicarRF()">Aplicar</button></div>
       <p class="msg" id="invMsgRF"></p>
       <div id="invRF"></div>
@@ -1006,7 +1007,7 @@ html.intro-on #intro{display:flex}
   <div class="di di-on di-users" id="diUsers" hidden aria-live="polite"><span class="on-pill"><i></i>Usuários cadastrados</span><b id="diUsersN">0</b></div>
   <div id="contasBox" hidden></div>
   <button class="di di-on" id="diOnline" hidden onclick="irPara('online')"><span class="on-pill"><i></i>Online agora</span><b id="diOnlineN">0</b></button>
-  <button class="di" onclick="irPara('ia')">Kay (IA KGM)</button>
+  <button class="di" onclick="irPara('ia')"><span class="kay-ap">Kay</span> (IA KGM)</button>
   <button class="di" id="diSorteio" hidden onclick="irPara('sorteio')">SORTEIO MAISON BLOOM</button>
   <button class="di" onclick="irPara('inicio')">Início</button>
   <button class="di" onclick="irPara('invest')">Investimentos</button>
@@ -5133,15 +5134,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-14';
+const NOVIDADES_ID='2026-12-14b';
 const NOVIDADES=[
+  ['Dê um novo nome ao assistente','Você escolhe o nome do Kay: Configurações > Mudar o nome do assistente, ou diga “mudar seu nome” no chat.'],
   ['Introdução em vídeo','O app abre com um vídeo de abertura do KGM Bank. Para desligar, vá em Configurações > Introdução.'],
   ['Botão voltar do celular','Voltar leva para a página anterior do app. Apertar voltar duas vezes seguidas, rápido, fecha o app.'],
   ['Cashback no cartão de crédito','Metade (50%) do valor de cada compra no crédito volta na hora para o seu saldo, em débito. Vale também na Loja KGM.'],
   ['Empréstimo KGM','Peça até R$ 500 milhões com juros de 0,5% ao mês e pague por dia, por semana ou por mês. Abra o menu e toque em Empréstimo.'],
   ['Mais temas de cor','Oceano, Esmeralda, Violeta, Rosa e Pôr do sol, além dos que já existiam. Escolha em Configurações > Aparência.'],
   ['Site maior no computador','No navegador do computador, o site ganhou menu lateral fixo e usa a tela larga. O app continua igual.'],
-  ['Depósito de boas-vindas','Toda conta nova recebe R$ 800 milhões (dinheiro virtual) uma única vez, ao se cadastrar.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -5318,7 +5319,7 @@ var iaDono=null; // uid de quem é a conversa que está na tela
 function iaLimpa(){ // trocou de conta: nada do que foi dito ao Kay pode passar para a próxima
   iaIniciada=false; iaPf=null; iaFx=null;
   try{ if(iaRec){ iaRec.onresult=iaRec.onerror=iaRec.onend=null; iaRec.abort(); iaRec=null; } iaVozEstado(false); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
-  const av=$('kayPix'); if(av) av.remove(); tourFecha(); kayNomeFecha();
+  const av=$('kayPix'); if(av) av.remove(); tourFecha(); kayNomeFecha(); kayApFecha();
   ['iaLog','iaChips'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=''; });
   ['iaTxt','dest','val','motivo'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
 }
@@ -5354,7 +5355,7 @@ var IA_FAQ=[
 function iaNorm(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '); }
 function iaAdd(quem,texto,acoes){
   const log=$('iaLog'); if(!log) return;
-  const d=document.createElement('div'); d.className='ia-m'+(quem==='eu'?' eu':''); d.textContent=texto;
+  const d=document.createElement('div'); d.className='ia-m'+(quem==='eu'?' eu':''); d.textContent=(quem==='eu'?texto:kaySubst(texto));
   if(acoes&&acoes.length){ const b=document.createElement('div'); b.className='ia-bs';
     acoes.forEach(a=>{ const x=document.createElement('button'); x.type='button'; x.className='sec'; x.textContent=a[0]; x.onclick=()=>iaFaz(a[1]); b.appendChild(x); }); d.appendChild(b); }
   log.appendChild(d); log.scrollTop=log.scrollHeight;
@@ -5368,7 +5369,7 @@ function iaFaz(a){
   irPara(a); if(a==='market'){ try{ mkAbre(''); }catch(e){} }
 }
 function iaAbre(){
-  if(iaIniciada) return; iaIniciada=true; iaVozInit();
+  if(iaIniciada) return; iaIniciada=true; iaVozInit(); kayAplicaNome();
   const nome=kayNome()||((usuario&&usuario.displayName)?'@'+usuario.displayName:'');
   iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.'+(typeof NOVIDADES!=='undefined'&&NOVIDADES[0]?'\n\nÚltima novidade: '+NOVIDADES[0][0]+'. Diga “novidades” para ver as últimas atualizações.':''));
   const c=$('iaChips'); c.innerHTML='';
@@ -5396,7 +5397,7 @@ function iaVozInit(){
   if(!KAY_VOZ){ ['iaMic','iaFalaBtn','iaVozInfo','btnKayVoz','kayVozTxt'].forEach(id=>{ const el=$(id); if(el) el.hidden=true; }); return; }
   const on=!!(kayCfg&&kayCfg.voz), ok=on&&iaVozSuporte();
   $('iaMic').hidden=!ok; $('iaFalaBtn').hidden=!(ok&&('speechSynthesis' in window));
-  $('iaVozInfo').textContent = !on ? 'Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.' : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. O Pix é enviado na hora, sem confirmação. (Motor de voz: '+iaVozMotor()+')' : 'Comando de voz indisponível aqui (motor de voz: '+iaVozMotor()+'). No app instalado, é preciso o APK mais novo: use “Atualizar o app” no menu. No navegador, use o Chrome, Edge ou Safari.';
+  $('iaVozInfo').textContent = !on ? kaySubst('Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.') : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. O Pix é enviado na hora, sem confirmação. (Motor de voz: '+iaVozMotor()+')' : 'Comando de voz indisponível aqui (motor de voz: '+iaVozMotor()+'). No app instalado, é preciso o APK mais novo: use “Atualizar o app” no menu. No navegador, use o Chrome, Edge ou Safari.';
 }
 function iaVozEstado(on){ iaOuvindo=on; const m=$('iaMic'); if(m) m.classList.toggle('on',on); }
 function iaVozLimpa(t){ // "para arroba maria" -> "para @maria"; "joao arroba gmail ponto com" -> "joao@gmail.com"
@@ -5431,7 +5432,7 @@ async function iaOuve(){
       const av=await p.available(); if(av&&av.available===false) return iaVozErro('service-not-allowed');
       const perm=await p.requestPermissions(); if(perm&&perm.speechRecognition&&perm.speechRecognition!=='granted') return iaVozErro('not-allowed');
       iaVozEstado(true); const dono=iaDono;
-      const r=await p.start({language:'pt-BR',maxResults:1,prompt:'Fale com o Kay',partialResults:false,popup:true});
+      const r=await p.start({language:'pt-BR',maxResults:1,prompt:kaySubst('Fale com o Kay'),partialResults:false,popup:true});
       iaVozEstado(false); if(dono!==iaDono) return; const t=r&&r.matches&&r.matches[0];
       if(t) iaVozTexto(t); else iaVozErro('no-speech');
     }catch(e){ iaVozEstado(false); iaVozErro(e); }
@@ -5500,13 +5501,14 @@ function kayAvisaPix(uid, valor, quem, motivo){
 }
 function kayAvisa(msg, semJanela){
   try{
+    msg=kaySubst(msg);
     iaAbre(); iaAdd('ia',msg);
     if(semJanela || !$('login').hidden) return;
     let box=$('kayPix');
     if(!box){
       box=document.createElement('div'); box.id='kayPix'; box.setAttribute('role','alert');
       box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;max-height:70vh;overflow:auto;z-index:9999;background:var(--card);color:var(--ink);border:2px solid var(--olive2);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)';
-      box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38">Kay</b><div></div><button type="button" class="full" style="margin-top:10px">Ok</button>';
+      box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38">'+kayAp().replace(/[<>&]/g,'')+'</b><div></div><button type="button" class="full" style="margin-top:10px">Ok</button>';
       box.querySelector('button').onclick=()=>box.remove();
       document.body.appendChild(box);
     }
@@ -5656,7 +5658,7 @@ function tourPasso(i){
     document.body.appendChild(box);
   }
   box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38"><span></span></b><p style="margin:8px 0"></p><small></small><div style="display:flex;gap:8px;margin-top:10px"></div>';
-  box.querySelector('span').textContent=titulo; box.querySelector('p').textContent=texto;
+  box.querySelector('span').textContent=kaySubst(titulo); box.querySelector('p').textContent=kaySubst(texto);
   box.querySelector('small').textContent=(i+1)+' de '+TOUR.length;
   const bt=(t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=cls; b.style.flex='1'; b.onclick=fn; box.querySelector('div').appendChild(b); };
   const fim=()=>{ tourFecha(); setTimeout(avisaAtualizacaoApk,300); };
@@ -5734,6 +5736,9 @@ function iaFluxo(txt){ // null = a frase não é sobre empréstimo nem folha
 }
 function iaResponde(txt){
   const n=iaNorm(txt), nome=(usuario&&usuario.displayName)||'';
+  if(/\b(mud|troc|alter)\w* (o )?(seu|teu) (nome|apelido)\b|\b(mud|troc|alter)\w* (o )?(nome|apelido) d(o|a|e) (kay|kai|assistente|ia)\b|\bnovo nome (pro|para o|pra) (kay|kai|assistente)\b|\bdar (um )?(novo )?nome (pro|para o|pra) (kay|kai|assistente)\b/.test(n)){ setTimeout(kayPerguntaApelido,300); return {r:'Claro! Escolha o novo nome que você quer me dar.'}; }
+  { const ma=String(txt).match(/(?:\b(?:seu|teu)\s+(?:novo\s+)?nome\s+(?:agora\s+)?(?:é|e|será|sera|vai\s+ser)|\bte\s+chamar\s+(?:de|como)|\b(?:vai|passa\s+a|passe\s+a)\s+se\s+chamar)\s+(.+)$/i);
+    if(ma){ const nm=kayLimpaNome(ma[1].replace(/[.!?]+$/,'')); if(nm && KAY_NOME_OK.test(nm)){ kayGuardaApelido(nm); return {r:'Combinado! Agora meu nome é '+nm+'.'}; } return {r:'Não consegui entender o nome. Use só letras, números e espaços. Ex.: “seu nome agora é Luna”.'}; } }
   if(/\b(mud|troc|alter)\w* (o |de )?(meu |seu )?(nome|apelido)\b|\b(mud|troc)\w* como (voce )?me chama/.test(n)){ setTimeout(()=>kayPerguntaNome(true),300); return {r:'Claro! Escolha como quer que eu te chame.'}; }
   { const mm=String(txt).match(/(?:me\s+chama(?:r)?(?:\s+de|\s+como)?|pode\s+me\s+chamar(?:\s+de|\s+como)?|quero\s+ser\s+chamad[oa](?:\s+de|\s+como)?|meu\s+(?:nome|apelido)\s+(?:é|e))\s+(.+)$/i);
     if(mm){ const nm=kayLimpaNome(mm[1].replace(/[.!?]+$/,'')); if(nm && KAY_NOME_OK.test(nm)){ kayGuardaNome(nm,true); return {r:'Combinado! Agora vou te chamar de '+nm+'.'}; } return {r:'Não consegui entender o nome. Diga, por exemplo: “me chama de Ana”.'}; }
@@ -5788,12 +5793,51 @@ var kayCfg, kayAba;
 const KAY_NOME_OK=/^[\p{L}\p{N} ._'-]{1,20}$/u;
 function kayNome(){ return (typeof db!=='undefined' && db && db.kayNome) ? String(db.kayNome) : ''; }
 function kayLimpaNome(t){ return String(t||'').replace(/\s+/g,' ').trim().slice(0,20); }
+
+// ---- Nome do assistente (o usuário pode trocar "Kay" por outro nome; fica em db.kayApelido, sincronizado com a conta) ----
+function kayAp(){ return (typeof db!=='undefined' && db && db.kayApelido) ? String(db.kayApelido) : 'Kay'; }
+function kaySubst(t){
+  t=String(t==null?'':t); const ap=kayAp();
+  if(ap==='Kay') return t;
+  try{ if(/kay/i.test(kayNome())) return t; }catch(e){} // se o nome da pessoa tem "Kay", não troca para não confundir
+  return t.replace(/\bKay\b/g,ap);
+}
+function kayAplicaNome(){
+  const ap=kayAp();
+  document.querySelectorAll('.kay-ap').forEach(e=>{ if(e.textContent!==ap) e.textContent=ap; });
+  const m=$('iaMic'); if(m) m.setAttribute('aria-label','Falar com '+(ap==='Kay'?'o Kay':ap)+' (comando de voz)');
+  const f=$('kayFab'); if(f) f.setAttribute('aria-label','Falar com '+(ap==='Kay'?'o Kay':ap)+', a IA do KGM Bank');
+}
+function kayApFecha(){ const o=$('kayApOv'); if(o) o.remove(); }
+function kayGuardaApelido(nome){ db.kayApelido=(nome==='Kay'?'':nome); salvar(); kayAplica(); }
+function kayPerguntaApelido(){
+  if($('kayApOv')) return;
+  const ov=document.createElement('div'); ov.className='upd-ov'; ov.id='kayApOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+  ov.innerHTML='<div class="upd-box" style="text-align:center"><img src="kay.png" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2>Qual nome você quer dar ao assistente?</h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"></div></div>';
+  const p=ov.querySelector('p'), inp=ov.querySelector('input'), er=ov.querySelector('[role=alert]'), btns=ov.querySelector('.upd-btns');
+  p.textContent='Hoje ele se chama '+kayAp()+'. Escreva o novo nome.';
+  inp.placeholder='Novo nome'; inp.value=kayAp();
+  const bt=(t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; if(cls) b.className=cls; b.onclick=fn; btns.appendChild(b); };
+  const salva=()=>{
+    const nome=kayLimpaNome(inp.value);
+    if(!nome){ er.textContent='Escreva um nome.'; return; }
+    if(!KAY_NOME_OK.test(nome)){ er.textContent='Use só letras, números e espaços.'; return; }
+    kayGuardaApelido(nome); kayApFecha();
+    toast('Pronto! Agora o assistente se chama '+nome+'.');
+    if(iaIniciada) iaAdd('ia','Combinado! Agora meu nome é '+nome+'.');
+  };
+  bt('Salvar','',salva);
+  if(kayAp()!=='Kay') bt('Voltar para Kay','sec',()=>{ kayGuardaApelido('Kay'); kayApFecha(); toast('O assistente voltou a se chamar Kay.'); });
+  bt('Cancelar','sec',kayApFecha);
+  inp.onkeydown=e=>{ if(e.key==='Enter') salva(); };
+  document.body.appendChild(ov); setTimeout(()=>{ inp.focus(); inp.select(); },80);
+}
 function kayLe(){ kayCfg={fab:true,voz:false}; setTimeout(iaVozInit,0); }
 function kayLogado(){ return typeof usuario!=='undefined' && !!usuario && $('login').hidden; }
 function kayMostra(){ const f=$('kayFab'); if(f) f.hidden = !(kayLogado() && kayAba!=='ia'); } // o botão do Kay fica sempre na tela (menos na própria conversa)
 function kayAplica(){
   if(!kayCfg) return;
-  kayMostra();
+  kayMostra(); kayAplicaNome();
   const s=$('kayNomeAtual'); if(s) s.textContent=kayNome()||'(ainda sem nome)';
   if(typeof iaVozInit==='function') iaVozInit();
 }
@@ -5808,7 +5852,7 @@ function kayPerguntaNome(mudando){
   const ov=document.createElement('div'); ov.className='upd-ov'; ov.id='kayNomeOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
   ov.innerHTML='<div class="upd-box" style="text-align:center"><img src="kay.png" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2></h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg kay-erro" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"><button type="button" class="kay-ok">Continuar</button></div></div>';
   const h=ov.querySelector('h2'), p=ov.querySelector('p'), inp=ov.querySelector('input'), er=ov.querySelector('.kay-erro'), btn=ov.querySelector('.kay-ok'), btns=ov.querySelector('.upd-btns');
-  h.textContent = mudando ? 'Como quer que eu te chame?' : 'Oi! Eu sou o Kay';
+  h.textContent = mudando ? 'Como quer que eu te chame?' : kaySubst('Oi! Eu sou o Kay');
   p.textContent = mudando ? 'Escreva o nome ou apelido que você prefere.' : 'Sou o assistente do KGM Bank. Antes de começarmos: como você quer que eu te chame?';
   inp.placeholder='Seu nome ou apelido'; inp.value = mudando ? kayNome() : '';
   if(mudando){ const c=document.createElement('button'); c.type='button'; c.className='sec'; c.textContent='Cancelar'; c.onclick=kayNomeFecha; btns.appendChild(c); }
@@ -6213,7 +6257,7 @@ window.addEventListener('hashchange',mkHash); mkHash();
   if(!(nativo||standalone||celular)) return; // computador: o voltar do navegador continua normal
   const JANELA=800; // dois "voltar" dentro desse tempo (ms) fecham o app
   const ABAS=['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio','ia'];
-  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk'};
+  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk',kayNomeOv:'kayNomeFecha',kayApOv:'kayApFecha'};
   let pilha=[], restaurando=false, ultimo=0, saindo=false;
   const abaVisivel=()=>{ for(const x of ABAS){ const e=document.getElementById('tab-'+x); if(e&&!e.hidden) return x; } return ''; };
 
