@@ -840,11 +840,8 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <div class="msg" id="natalNota">Neve caindo, árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
     </div>
     <div class="card"><h2>Kay, o assistente</h2>
-      <div class="msg" style="margin-top:0">O Kay é a IA do KGM Bank. O recurso abaixo fica desativado até você ligar. O Kay continua disponível pelo menu lateral.</div>
-      <button class="sec full2" id="btnKayFab" onclick="kayAlterna('fab')">Ativar o Kay flutuante</button>
-      <div class="msg" style="margin-top:2px">O robô fica no canto da tela e abre a conversa com um toque.</div>
-      <button class="sec full2" id="btnKayVoz" onclick="kayAlterna('voz')">Ativar o comando de voz</button>
-      <div class="msg" id="kayVozTxt" style="margin-top:2px">Mostra o microfone na conversa do Kay para você falar os comandos.</div>
+      <div class="msg" style="margin-top:0">O Kay está sempre ativo: ele fica no canto da tela e abre a conversa com um toque. Ele te chama de <b id="kayNomeAtual"></b>.</div>
+      <button class="sec full2" onclick="kayPerguntaNome(true)">Mudar como o Kay me chama</button>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -4652,6 +4649,7 @@ function avisaMimoKgm(tent){
 // ---- Tour de boas-vindas: lista tudo que o app oferece, uma única vez e só para conta nova (flag db.tourKgm, sincronizada) ----
 function avisaTour(){
   if(typeof usuario==='undefined' || !usuario || db.tourKgm || ehKgm()) return;
+  if(!db.kayNome) return; // o Kay primeiro pergunta como te chamar
   const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
   if((BOAS_VINDAS_ATIVA && (!db.boasVindas || !db.mimoKgm)) || !(contaNova() || db.tourPendente)) return; // só conta nova, depois do depósito e do mimo
   if(sincAtiva() && !sincPronto) return;
@@ -5302,7 +5300,7 @@ var iaDono=null; // uid de quem é a conversa que está na tela
 function iaLimpa(){ // trocou de conta: nada do que foi dito ao Kay pode passar para a próxima
   iaIniciada=false; iaPf=null; iaFx=null;
   try{ if(iaRec){ iaRec.onresult=iaRec.onerror=iaRec.onend=null; iaRec.abort(); iaRec=null; } iaVozEstado(false); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
-  const av=$('kayPix'); if(av) av.remove(); tourFecha();
+  const av=$('kayPix'); if(av) av.remove(); tourFecha(); kayNomeFecha();
   ['iaLog','iaChips'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=''; });
   ['iaTxt','dest','val','motivo'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
 }
@@ -5353,7 +5351,7 @@ function iaFaz(a){
 }
 function iaAbre(){
   if(iaIniciada) return; iaIniciada=true; iaVozInit();
-  const nome=(usuario&&usuario.displayName)?'@'+usuario.displayName:'';
+  const nome=kayNome()||((usuario&&usuario.displayName)?'@'+usuario.displayName:'');
   iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”.');
   const c=$('iaChips'); c.innerHTML='';
   ['Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
@@ -5480,7 +5478,7 @@ async function iaPixEnvia(px, porVoz){
 // ---- Aviso do Kay para quem recebe o Pix ----
 function kayAvisaPix(uid, valor, quem, motivo){
   if(uid!==iaDono) return; // a conta mudou: não mostra para outra pessoa
-  kayAvisa('Você recebeu um Pix de '+brl(valor)+'.\nQuem enviou: '+quem+'\nMotivo: '+(motivo||'não informado'));
+  kayAvisa((kayNome()?kayNome()+', v':'V')+'ocê recebeu um Pix de '+brl(valor)+'.\nQuem enviou: '+quem+'\nMotivo: '+(motivo||'não informado'));
 }
 function kayAvisa(msg, semJanela){
   try{
@@ -5502,7 +5500,7 @@ function kayAvisaMov(desc, v, empresa){
   kayAvisa((empresa?'Conta da empresa: ':'')+desc+'\nValor: '+(v<0?'−':'+')+brl(Math.abs(v)), iaPixEnviando||iaInvOcupado);
 }
 // Ao publicar uma modificação, escreva aqui o que mudou: o Kay conta uma vez a cada versão nova.
-const KAY_NOVIDADES='Agora eu faço empréstimos e cuido da folha de pagamento. Diga “quero um empréstimo” ou “adicionar funcionário na folha”.';
+const KAY_NOVIDADES='Agora estou sempre ativo no canto da tela e te chamo pelo nome que você escolher.';
 function kayAvisaVersao(){
   if(emTeste || !usuario) return;
   try{
@@ -5510,7 +5508,7 @@ function kayAvisaVersao(){
     if(visto===APP_BUILD) return;
     localStorage.setItem(k,APP_BUILD);
     if(!visto && contaNova()) return; // usuário novo vê o tour, não as novidades
-    kayAvisa('O app foi atualizado.\n'+KAY_NOVIDADES);
+    kayAvisa((kayNome()?kayNome()+', o':'O')+' app foi atualizado.\n'+KAY_NOVIDADES);
   }catch(e){}
 }
 const IA_INV=[ // [tipo, código, nome, como o cliente pode escrever] (o mais específico primeiro)
@@ -5628,7 +5626,7 @@ const TOUR=[ // [aba, título, explicação]
 ];
 function tourFecha(){ const t=$('kayTour'); if(t) t.remove(); }
 function tourPasso(i){
-  const [tela,titulo,texto]=TOUR[i];
+  let [tela,titulo,texto]=TOUR[i]; if(i===0 && kayNome()) titulo='Bem-vindo, '+kayNome()+'!';
   aba(tela); window.scrollTo(0,0);
   let box=$('kayTour');
   if(!box){
@@ -5715,6 +5713,9 @@ function iaFluxo(txt){ // null = a frase não é sobre empréstimo nem folha
 }
 function iaResponde(txt){
   const n=iaNorm(txt), nome=(usuario&&usuario.displayName)||'';
+  { const mm=String(txt).match(/(?:me\s+chama(?:r)?(?:\s+de|\s+como)?|pode\s+me\s+chamar(?:\s+de|\s+como)?|quero\s+ser\s+chamad[oa](?:\s+de|\s+como)?|meu\s+(?:nome|apelido)\s+(?:é|e))\s+(.+)$/i);
+    if(mm){ const nm=kayLimpaNome(mm[1].replace(/[.!?]+$/,'')); if(nm && KAY_NOME_OK.test(nm)){ kayGuardaNome(nm,true); return {r:'Combinado! Agora vou te chamar de '+nm+'.'}; } return {r:'Não consegui entender o nome. Diga, por exemplo: “me chama de Ana”.'}; }
+    if(/(como (voce |vc )?me chama|qual (e )?(o )?meu nome|sabe (o )?meu nome)/.test(n)){ if(kayNome()) return {r:'Eu te chamo de '+kayNome()+'. Para mudar, diga “me chama de …”.'}; setTimeout(()=>kayPerguntaNome(false),400); return {r:'Ainda não sei o seu nome! Vou te perguntar.'}; } }
   if(/\btour\b|(conhecer|apresent\w*|mostr\w*) (o )?(app|aplicativo)\b|mostr\w* tudo/.test(n)){ iaPf=null; setTimeout(()=>tourPasso(0),600); return {r:'Vamos lá, vou mostrar o app.'}; }
   { const x=iaFluxo(txt); if(x) return x; }
   if(iaPf){ const x=pfTexto(txt); if(x) return x; }
@@ -5758,27 +5759,58 @@ function iaResponde(txt){
   return {r:'Não entendi essa. Posso mostrar seu saldo, abrir telas, preencher um Pix ou explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa e o sorteio. Tente “o que você faz?”.'};
 }
 
-// ---- Opções do Kay (Configurações): ambas começam DESATIVADAS; a escolha fica guardada no aparelho ----
+// ---- Kay sempre ativo: aparece para todos, se apresenta e pergunta primeiro como a pessoa quer ser chamada ----
+// O nome escolhido fica em db.kayNome (sincronizado com a conta, igual aos demais dados).
 var kayCfg, kayAba;
-function kayLe(){ kayCfg={fab:false,voz:false}; setTimeout(iaVozInit,0); try{ kayCfg.fab=localStorage.getItem('kgm_kay_fab')==='1'; kayCfg.voz=KAY_VOZ&&localStorage.getItem('kgm_kay_voz')==='1'; }catch(e){} }
+const KAY_NOME_OK=/^[\p{L}\p{N} ._'-]{1,20}$/u;
+function kayNome(){ return (typeof db!=='undefined' && db && db.kayNome) ? String(db.kayNome) : ''; }
+function kayLimpaNome(t){ return String(t||'').replace(/\s+/g,' ').trim().slice(0,20); }
+function kayLe(){ kayCfg={fab:true,voz:false}; setTimeout(iaVozInit,0); }
+function kayLogado(){ return typeof usuario!=='undefined' && !!usuario && $('login').hidden; }
+function kayMostra(){ const f=$('kayFab'); if(f) f.hidden = !(kayLogado() && kayAba!=='ia'); } // o botão do Kay fica sempre na tela (menos na própria conversa)
 function kayAplica(){
   if(!kayCfg) return;
-  const f=$('kayFab'); if(f) f.hidden = !(kayCfg.fab && kayAba!=='ia');
-  const b1=$('btnKayFab'), b2=$('btnKayVoz');
-  if(b1) b1.textContent = kayCfg.fab ? 'Desativar o Kay flutuante' : 'Ativar o Kay flutuante';
-  if(b2) b2.textContent = kayCfg.voz ? 'Desativar o comando de voz' : 'Ativar o comando de voz';
+  kayMostra();
+  const s=$('kayNomeAtual'); if(s) s.textContent=kayNome()||'(ainda sem nome)';
   if(typeof iaVozInit==='function') iaVozInit();
 }
-function kayAlterna(k){
-  if(!kayCfg) kayLe();
-  kayCfg[k]=!kayCfg[k];
-  try{ localStorage.setItem('kgm_kay_'+k, kayCfg[k]?'1':'0'); }catch(e){}
-  if(k==='voz' && !kayCfg.voz){ try{ if(iaOuvindo&&iaRec) iaRec.stop(); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} iaVozEstado(false); }
-  kayAplica();
-  toast(k==='fab' ? (kayCfg.fab?'Kay flutuante ativado.':'Kay flutuante desativado.') : (kayCfg.voz?'Comando de voz ativado.':'Comando de voz desativado.'));
+function kayGuardaNome(nome,mudando){
+  db.kayNome=nome; salvar(); kayAplica();
+  if(!iaIniciada) iaAbre(); // a conversa abre já chamando pelo nome
+  else iaAdd('ia',mudando ? 'Combinado! Agora vou te chamar de '+nome+'.' : 'Prazer, '+nome+'! Como posso ajudar?');
 }
-
+function kayNomeFecha(){ const o=$('kayNomeOv'); if(o) o.remove(); }
+function kayPerguntaNome(mudando){
+  if($('kayNomeOv')) return;
+  const ov=document.createElement('div'); ov.className='upd-ov'; ov.id='kayNomeOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+  ov.innerHTML='<div class="upd-box" style="text-align:center"><img src="kay.png" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2></h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg kay-erro" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"><button type="button" class="kay-ok">Continuar</button></div></div>';
+  const h=ov.querySelector('h2'), p=ov.querySelector('p'), inp=ov.querySelector('input'), er=ov.querySelector('.kay-erro'), btn=ov.querySelector('.kay-ok'), btns=ov.querySelector('.upd-btns');
+  h.textContent = mudando ? 'Como quer que eu te chame?' : 'Oi! Eu sou o Kay';
+  p.textContent = mudando ? 'Escreva o nome ou apelido que você prefere.' : 'Sou o assistente do KGM Bank. Antes de começarmos: como você quer que eu te chame?';
+  inp.placeholder='Seu nome ou apelido'; inp.value = mudando ? kayNome() : '';
+  if(mudando){ const c=document.createElement('button'); c.type='button'; c.className='sec'; c.textContent='Cancelar'; c.onclick=kayNomeFecha; btns.appendChild(c); }
+  const salva=()=>{
+    const nome=kayLimpaNome(inp.value);
+    if(!nome){ er.textContent='Me diga como posso te chamar.'; return; }
+    if(!KAY_NOME_OK.test(nome)){ er.textContent='Use só letras, números e espaços.'; return; }
+    kayGuardaNome(nome,!!mudando);
+    if(mudando){ kayNomeFecha(); toast('Pronto, vou te chamar de '+nome+'.'); return; }
+    h.textContent='Prazer, '+nome+'!';
+    p.textContent='Estou sempre por aqui, no canto da tela. Toque em mim para ver seu saldo, enviar Pix, abrir telas ou tirar dúvidas.';
+    inp.remove(); er.remove(); btns.innerHTML='';
+    const ok=document.createElement('button'); ok.type='button'; ok.textContent='Vamos lá'; ok.onclick=kayNomeFecha; btns.appendChild(ok);
+  };
+  btn.onclick=salva; inp.onkeydown=e=>{ if(e.key==='Enter') salva(); };
+  document.body.appendChild(ov); setTimeout(()=>inp.focus(),80);
+}
+function kayVerificaNome(){ // quem ainda não escolheu um nome é perguntado pelo Kay logo ao entrar (uma única vez por conta)
+  if(!kayLogado() || db.kayNome || $('kayNomeOv')) return;
+  if(typeof sincAtiva==='function' && sincAtiva() && !sincPronto) return; // espera os dados da conta chegarem (o nome pode já existir em outro aparelho)
+  if(document.querySelector('.ov:not([hidden]), .st-view:not([hidden])')) return; // não atravessa o que a pessoa está fazendo
+  kayPerguntaNome(false);
+}
 kayLe(); kayAplica();
+setInterval(kayVerificaNome,1200); setInterval(kayMostra,1500);
 // ===== SORTEIO MAISON BLOOM (temporário) =====
 // Inscrições até 23:59 de 15/12/2026 (Brasília = 02:59:59 UTC de 16/12). Depois disso a página some para todos, menos para o @KGM (que ainda baixa a lista).
 var SORTEIO_FIM = Date.UTC(2026,11,16,2,59,59,999);
