@@ -221,6 +221,9 @@ html[data-tema] .tema-btn .lua{display:block}
 .seg button{flex:1;background:transparent;color:var(--mut);border:1px solid var(--line)}
 .seg button.on{background:var(--pix);color:var(--ink);border-color:var(--olive)}
 .sr-i{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}.sr-i:last-child{border-bottom:0}.sr-i .sr-n{min-width:36px;color:var(--mut);font-variant-numeric:tabular-nums}.sr-i b{word-break:break-all}.sr-i small{color:var(--mut);margin-left:auto}.sr-i.eu{background:rgba(8,124,120,.22);border-radius:8px}
+.kay-fab{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;width:62px;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));animation:kayFlutua 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}.kay-fab img{display:block;width:100%;height:auto}.kay-fab:active{transform:scale(.94)}@keyframes kayFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@media (prefers-reduced-motion:reduce){.kay-fab{animation:none}}.kay-tit{display:flex;align-items:center;gap:10px}.kay-tit img{width:44px;height:auto}.kay-tit small{font-weight:400;color:var(--mut);font-size:.8rem}
+.ia-in #iaMic{display:flex;align-items:center;justify-content:center;padding:0 12px}.ia-in #iaMic.on{background:#b3261e;color:#fff;border-color:#b3261e;animation:iaPulsa 1s ease-in-out infinite}@keyframes iaPulsa{50%{opacity:.55}}.ia-voz{font-size:.8rem;margin:8px 0 0}
+.ia-log{max-height:52vh;overflow-y:auto;padding:4px 2px;margin:8px 0}.ia-m{max-width:90%;padding:10px 12px;border-radius:14px;margin:8px 0;white-space:pre-wrap;word-break:break-word;line-height:1.4;background:rgba(127,127,127,.16)}.ia-m.eu{margin-left:auto;background:var(--pix);color:var(--ink)}.ia-bs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.ia-bs button,.ia-chips button{width:auto;padding:7px 12px;font-size:.85rem}.ia-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ia-in{display:flex;gap:8px;margin-top:8px}.ia-in input{flex:1;margin:0}.ia-in button{width:auto;margin:0}
 .cv.cred{background:linear-gradient(135deg,#17120b 0%,#3d3220 55%,#b98b3c 140%)}
 .tema-op{display:flex;gap:10px;margin-top:10px}
 .tema-op button{flex:1}
@@ -655,6 +658,17 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
     <div class="card" id="flHistCard" hidden><h2>Últimos pagamentos da folha</h2><div id="flHist"></div></div>
   </section>
 
+  <section id="tab-ia" hidden>
+    <div class="card"><h2 class="kay-tit"><img src="kay.png" alt="" width="44" height="46"><span>Kay <small>IA KGM</small></span></h2>
+      <p class="msg" style="margin-top:0">Eu sou o Kay, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e preencho o Pix). Funciono no próprio aparelho, sem gastar o Firebase.</p>
+      <div class="ia-log" id="iaLog" aria-live="polite"></div>
+      <div class="ia-chips" id="iaChips"></div>
+      <div class="ia-in"><button type="button" class="sec" id="iaMic" hidden aria-label="Falar com o Kay (comando de voz)" onclick="iaOuve()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="iaTxt" type="text" placeholder="Pergunte, peça ou fale…" autocomplete="off" onkeydown="if(event.key==='Enter')iaEnvia()"><button onclick="iaEnvia()">Enviar</button></div>
+      <p class="msg ia-voz" id="iaVozInfo"></p>
+      <p class="msg ia-voz" style="margin-top:2px"><a href="#" id="iaFalaBtn" hidden onclick="iaAlternaFala();return false">Respostas por voz: ligadas</a></p>
+    </div>
+  </section>
+
   <section id="tab-sorteio" hidden>
     <div class="card" style="padding:0;overflow:hidden"><img class="pres-img" src="sorteio-maison-bloom.jpg" alt="Sorteio exclusivo KGM Bank e Maison Bloom by Lary: passo a passo para participar e prêmios" style="margin:0;border-radius:0" onerror="this.parentNode.hidden=true"></div>
     <div class="card"><h2>SORTEIO MAISON BLOOM</h2>
@@ -825,6 +839,13 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       <button class="sec full2" id="btnNatal" onclick="alternaNatal()">🎄 Desativar enfeites de Natal</button>
       <div class="msg" id="natalNota">Neve caindo, árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
     </div>
+    <div class="card"><h2>Kay, o assistente</h2>
+      <div class="msg" style="margin-top:0">O Kay é a IA do KGM Bank. Os dois recursos abaixo ficam desativados até você ligar. O Kay continua disponível pelo menu lateral.</div>
+      <button class="sec full2" id="btnKayFab" onclick="kayAlterna('fab')">Ativar o Kay flutuante</button>
+      <div class="msg" style="margin-top:2px">O robô fica no canto da tela e abre a conversa com um toque.</div>
+      <button class="sec full2" id="btnKayVoz" onclick="kayAlterna('voz')">Ativar o comando de voz</button>
+      <div class="msg" style="margin-top:2px">Mostra o microfone na conversa do Kay para você falar os comandos.</div>
+    </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
       <div id="statusPush" class="msg" style="line-height:1.6"></div>
@@ -961,6 +982,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   </section>
 </main>
 <nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-invest" onclick="aba('invest')"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20V9"/></svg>Investimentos</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Pix</button><button id="b-cartao" onclick="aba('cartao')"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button><button id="b-mais" onclick="abreMenuLat()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
+<button type="button" class="kay-fab" id="kayFab" hidden aria-label="Falar com o Kay, a IA do KGM Bank" onclick="irPara('ia')"><img src="kay.png" alt="" width="62" height="64"></button>
 <div id="drawerBg" class="dbg" hidden onclick="fechaMenuLat()"></div>
 <div id="stView" class="st-view" hidden><div class="st-prog" id="stProg"></div><div class="st-head"><b id="stQuem"></b><span><button id="stDel" hidden onclick="stApaga()">Apagar</button><button onclick="stFecha()">✕</button></span></div><img id="stImg" alt=""><p id="stTxt"></p><div class="st-t1" onclick="stNav(-1)"></div><div class="st-t2" onclick="stNav(1)"></div><div class="st-acoes" id="stAcoes"></div><div class="st-pn" id="stPn" hidden></div></div>
 <aside id="drawer" class="drawer">
@@ -969,6 +991,7 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
   <div class="di di-on di-users" id="diUsers" hidden aria-live="polite"><span class="on-pill"><i></i>Usuários cadastrados</span><b id="diUsersN">0</b></div>
   <div id="contasBox" hidden></div>
   <button class="di di-on" id="diOnline" hidden onclick="irPara('online')"><span class="on-pill"><i></i>Online agora</span><b id="diOnlineN">0</b></button>
+  <button class="di" onclick="irPara('ia')">Kay (IA KGM)</button>
   <button class="di" id="diSorteio" hidden onclick="irPara('sorteio')">SORTEIO MAISON BLOOM</button>
   <button class="di" onclick="irPara('inicio')">Início</button>
   <button class="di" onclick="irPara('invest')">Investimentos</button>
@@ -1479,12 +1502,12 @@ function aba(n){
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
   if(n==='online' && (!ehKgm() || !ONLINE_ATIVO)) n='inicio';
   if(n==='sorteio' && !sorteioVisivel()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio','ia'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'); if(n==='loja') desenhaLoja();
-  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio';
+  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio'||n==='ia';
   $('ola').hidden = n!=='inicio';
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','loja','saldos','online','emprestimo','conjunta','market','sorteio'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','loja','saldos','online','emprestimo','conjunta','market','sorteio','ia'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -1495,6 +1518,9 @@ function aba(n){
   if(n==='config') desenhaStatusPush();
   if(n==='saldos'||n==='contatos') escutaSaldos(); else paraSaldos();
   if(n==='sorteio') sorteioAbre(); else sorteioPara();
+  if(n==='ia') iaAbre();
+  kayAba=n; kayAplica();
+  if(n!=='ia'){ try{ if(iaOuvindo&&iaRec) iaRec.stop(); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} }
   sorteioMenu();
 }
 const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -5264,6 +5290,192 @@ setInterval(()=>{ onEscuta(); onDesenha(); },3000);
 setTimeout(onBate,2500);
 </script>
 <script>
+// ===== IA KGM: assistente pré-programada (respostas prontas + atalhos). Tudo local: não usa o Firebase. =====
+var iaIniciada=false;
+var IA_ALVOS=[ // palavras -> aba (ordem importa: o mais específico primeiro)
+  {k:['marketplace','market'],t:'market',n:'KGM Marketplace'},{k:['conta conjunta','conjunta'],t:'conjunta',n:'Conta conjunta'},
+  {k:['sorteio','maison'],t:'sorteio',n:'Sorteio Maison Bloom'},{k:['emprestimo'],t:'emprestimo',n:'Empréstimo'},
+  {k:['investimento','investir','renda fixa','acoes','cripto','bitcoin'],t:'invest',n:'Investimentos'},
+  {k:['cartao','cartoes','credito','debito'],t:'cartao',n:'Cartões'},{k:['presente','mimo'],t:'presentes',n:'Presentes KGM'},
+  {k:['loja'],t:'loja',n:'Loja KGM'},{k:['configurac','config','ajustes','perfil','tema','notificac'],t:'config',n:'Configurações'},
+  {k:['contato'],t:'contatos',n:'Lista de contatos'},{k:['empresa'],t:'empresa',n:'Empresa'},{k:['pix'],t:'pix',n:'Pix'},
+  {k:['inicio','home','tela inicial','extrato'],t:'inicio',n:'Início'},{k:['ia kgm','kay'],t:'ia',n:'Kay (IA KGM)'}
+];
+var IA_FAQ=[
+ {k:['como enviar pix','enviar pix','fazer pix','mandar pix','transferir'],r:'Para enviar um Pix: abra a aba Pix, digite o @, e-mail ou chave do destinatário, o valor e (se quiser) o motivo. Antes de enviar, o app mostra a tela “Confira o destinatário”; o dinheiro só sai em “Confirmar e enviar”.\n\nDica: me diga “enviar 500 para @maria” que eu abro o Pix já preenchido.',a:[['Abrir Pix','pix']]},
+ {k:['receber pix','minha chave','chave pix','chaves','gerar chave','meu @'],r:'Para receber, passe seu @ ou uma chave aleatória para quem vai pagar; o valor cai no seu saldo. Para criar uma chave: Pix > Gerar chave Pix. Suas chaves ficam em Pix e em Configurações > Minhas chaves Pix.',a:[['Abrir Pix','pix'],['Gerar chave Pix','@gerar']]},
+ {k:['cartao virtual','cartao de credito','cartao','parcela','parcelas','quitar','fatura','corporativo'],r:'Na aba Cartões você tem o cartão virtual de débito, o corporativo e o de crédito. No crédito dá para parcelar, ver as parcelas e usar “Quitar tudo” para pagar todas de uma vez com o saldo. Para pagar uma empresa, digite o @ dela em “Estabelecimento, serviço ou @empresa”: ela recebe na hora e você fica com as parcelas.',a:[['Abrir Cartões','cartao']]},
+ {k:['emprestimo','emprestar','juros do emprestimo'],r:'Empréstimo KGM: de R$ 100 até R$ 500.000.000,00 em aberto, com juros de 0,5% ao mês (juros simples proporcionais ao prazo). Você escolhe pagamento diário, semanal ou mensal. O valor cai na hora no saldo e cada parcela é paga em “Pagar próxima parcela” (ou “Quitar tudo”). Parcela vencida só ganha o aviso “atrasada”, sem multa.',a:[['Abrir Empréstimo','emprestimo']]},
+ {k:['investimento','investir','cdb','renda fixa','tesouro','poupanca','acoes','b3','dolar','bitcoin','cripto','ouro'],r:'Em Investimentos há renda fixa (CDB 100% e 110% do CDI, LCI/LCA 92%, Tesouro Selic, Tesouro IPCA+ e Poupança), moedas, criptomoedas e ouro com cotação real, e ações da B3 (PETR4, VALE3, ITUB4, MGLU3). O rendimento é diário e simulado, sem imposto. O resgate pode ser total, só do valor aplicado ou só dos juros, e também pode ser automático a cada 24h.',a:[['Abrir Investimentos','invest']]},
+ {k:['loja kgm','comprar camisa','camisa','caneta','xicara','png da loja'],r:'Na Loja KGM você compra com o saldo ou no cartão de crédito (até 12x sem juros). Antes de pagar aparece só uma amostra pequena com marca d’água; depois do pagamento o download do PNG é liberado. Os preços aparecem em cada produto.',a:[['Abrir Loja KGM','loja']]},
+ {k:['marketplace','vender','vendedor','estoque','produto indisponivel','limite de produtos'],r:'No KGM Marketplace, empresas vendem PNGs (até 20 por produto). Cada loja começa com limite de 10 produtos; para liberar +10 paga-se R$ 5,00 por Pix e o @KGM confirma. O vendedor pode definir o estoque: se acabar, o produto ganha o selo “Produto indisponível” e ele escolhe entre renovar o estoque ou remover o produto. Quem compra paga por Pix ou crédito (conforme o vendedor) e baixa os PNGs originais.',a:[['Abrir Marketplace','market']]},
+ {k:['conta conjunta','conjunta'],r:'Conta conjunta: duas pessoas, um saldo compartilhado. Uma convida, a outra aceita, e as duas movimentam. Os membros não mudam depois de criada. A conta @KGM não pode participar.',a:[['Abrir Conta conjunta','conjunta']]},
+ {k:['empresa','cnpj','conta da empresa','@ da empresa','folha'],r:'Na aba Empresa você cadastra nome (que vira um @ único), CNPJ e contato, e cria chaves Pix de e-mail ou aleatória. Clientes pagam pelo @ no Pix ou no cartão de crédito. É possível transferir entre a conta da empresa e a pessoal, mas o saldo da empresa começa bloqueado até ser liberado pelo KGM.',a:[['Abrir Empresa','empresa']]},
+ {k:['presente','mimo','celular kgm','caixa'],r:'Em Presentes KGM ficam os mimos do banco (a caixa e o celular KGM), com download em PNG.',a:[['Abrir Presentes','presentes']]},
+ {k:['sorteio','maison bloom','maison','premios','instagram','inscricao','inscrever'],r:'SORTEIO MAISON BLOOM: inscreva-se na aba do sorteio com o seu @ do Instagram (uma inscrição por conta). As inscrições vão até as 23:59 do dia 15 de dezembro. Prêmios: 1 Kit Festa Completo, 2 Cestas de Café da Manhã, 1 Vale Presente, 1 Cesta de Chocolate e 1 Vale Café da Manhã com Acompanhante na Maison Bloom.',a:[['Abrir Sorteio','sorteio']]},
+ {k:['story','stories'],r:'Os stories ficam no topo do Início. Toque em “+ Seu story” para postar (dura 24h e cada um passa por 20 s). Ao ver o story de outra pessoa dá para curtir, e o dono vê quem viu e quem curtiu.',a:[['Ir para o Início','inicio']]},
+ {k:['boas vindas','boas-vindas','deposito inicial','conta nova','recarga'],r:()=>(BOAS_VINDAS_ATIVA?'Toda conta nova recebe um depósito de boas-vindas de '+brl(BOAS_VINDAS)+', uma única vez, ao se cadastrar (aparece no extrato como “Depósito de boas-vindas KGM Bank”).':'No momento o depósito de boas-vindas para contas novas está desativado.'),a:[]},
+ {k:['trocar email','e-mail da conta','mudar email','foto de perfil','trocar foto','tema','noturno','dourado','notificacao','notificacoes'],r:'Em Configurações você troca o tema (Normal, Noturno vinho, Preto e dourado, Natalino), a foto de perfil, o e-mail da conta (com a senha atual; o Firebase manda um link de confirmação) e liga as notificações.',a:[['Abrir Configurações','config']]},
+ {k:['esqueci a senha','esqueci minha senha','senha','recuperar senha'],r:'Na tela de login toque em “Esqueci minha senha” para receber o link de redefinição no e-mail da conta. Dentro do app não consigo ver nem alterar senhas.',a:[]},
+ {k:['baixar o app','baixar app','apk','instalar','atualizar o app'],r:'No menu lateral toque em “Baixar o app” (ou “Atualizar o app”). No Android baixa o APK; no iPhone o app mostra o passo a passo de “Adicionar à Tela de Início”.',a:[]},
+ {k:['suporte','falar com','atendente','humano','contato do banco','ceo','dono'],r:'Para falar com uma pessoa, procure o @KGM no app ou o Instagram @lyamkerrigam (CEO do KGM Bank).',a:[]},
+ {k:['seguranca','golpe','seguro'],r:'Nunca compartilhe sua senha. Antes de enviar um Pix, confira o @, o e-mail e o valor na tela “Confira o destinatário”. Eu nunca envio dinheiro sozinho: só abro telas e preencho campos para você confirmar.',a:[]}
+];
+function iaNorm(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '); }
+function iaAdd(quem,texto,acoes){
+  const log=$('iaLog'); if(!log) return;
+  const d=document.createElement('div'); d.className='ia-m'+(quem==='eu'?' eu':''); d.textContent=texto;
+  if(acoes&&acoes.length){ const b=document.createElement('div'); b.className='ia-bs';
+    acoes.forEach(a=>{ const x=document.createElement('button'); x.type='button'; x.className='sec'; x.textContent=a[0]; x.onclick=()=>iaFaz(a[1]); b.appendChild(x); }); d.appendChild(b); }
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+function iaFaz(a){
+  if(a==='@gerar'){ iaAdd('ia','Pronto, vou gerar uma chave Pix aleatória para você.'); irPara('pix'); try{ gerarChaveRapida(); }catch(e){} return; }
+  if(a==='sorteio' && !sorteioVisivel()){ iaAdd('ia','A página do sorteio já foi encerrada.'); return; }
+  irPara(a); if(a==='market'){ try{ mkAbre(''); }catch(e){} }
+}
+function iaAbre(){
+  if(iaIniciada) return; iaIniciada=true; iaVozInit();
+  const nome=(usuario&&usuario.displayName)?'@'+usuario.displayName:'';
+  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e preencho o Pix para você conferir (eu nunca envio nada sozinho).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”.');
+  const c=$('iaChips'); c.innerHTML='';
+  ['Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
+}
+function iaEnvia(porVoz){
+  const i=$('iaTxt'), t=i.value.trim(); if(!t) return; i.value='';
+  iaAdd('eu',t);
+  let r; try{ r=iaResponde(t); }catch(e){ r={r:'Não consegui fazer isso agora. Pode tentar de outro jeito?'}; }
+  setTimeout(()=>{ iaAdd('ia',r.r,r.a); if(porVoz===true) iaFalar(r.r); },250);
+}
+// ---- Comando de voz do Kay ----
+// No app instalado usa o plugin nativo de reconhecimento de voz (entra no APK novo); no navegador usa o reconhecimento do próprio navegador.
+var iaFala=true, iaRec=null, iaOuvindo=false;
+function iaVozPlugin(){ return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SpeechRecognition)||null; }
+function iaVozWeb(){ return window.SpeechRecognition||window.webkitSpeechRecognition||null; }
+function iaVozSuporte(){ return !!(iaVozPlugin()||iaVozWeb()); }
+function iaVozInit(){
+  const on=!!(kayCfg&&kayCfg.voz), ok=on&&iaVozSuporte();
+  $('iaMic').hidden=!ok; $('iaFalaBtn').hidden=!(ok&&('speechSynthesis' in window));
+  $('iaVozInfo').textContent = !on ? 'Comando de voz desativado. Para usar, ative em Configurações > Kay, o assistente.' : ok ? 'Toque no microfone e fale. Ex.: “enviar 200 para arroba maria”. Eu só preencho o Pix; quem confirma é você.' : 'Comando de voz indisponível neste aparelho ou navegador. No app instalado, use “Atualizar o app” no menu para receber o recurso de voz.';
+}
+function iaVozEstado(on){ iaOuvindo=on; const m=$('iaMic'); if(m) m.classList.toggle('on',on); }
+function iaVozLimpa(t){ // "para arroba maria" -> "para @maria"; "joao arroba gmail ponto com" -> "joao@gmail.com"
+  let x=String(t||'').trim();
+  if(/\barroba\b/i.test(x)){
+    x=x.replace(/(^|\s)(para|pra|pro|a|ao|de|do|da|pix|chave|usuario)\s+arroba\s*/gi,'$1$2 @').replace(/^arroba\s*/i,'@');
+    x=x.replace(/\s*\barroba\b\s*/gi,'@').replace(/(@[a-z0-9._-]+)\s+ponto\s+([a-z0-9])/gi,'$1.$2').replace(/(@[a-z0-9._-]+)\s+ponto\s+([a-z0-9])/gi,'$1.$2');
+  }
+  return x;
+}
+function iaVozTexto(t){
+  const x=iaVozLimpa(t); if(!x) return iaAdd('ia','Não consegui ouvir. Toque no microfone e tente de novo.');
+  $('iaTxt').value=x; iaEnvia(true);
+}
+function iaVozErro(e){
+  const c=String((e&&(e.error||e.message))||e||'');
+  iaAdd('ia', /not-allowed|permission|denied|service-not-allowed/i.test(c) ? 'Preciso da permissão do microfone. Libere nas configurações do aparelho (ou do navegador) e tente de novo.' : /no-speech|no match|nao entendi|didn.t/i.test(c) ? 'Não ouvi nada. Toque no microfone e fale de novo.' : /network/i.test(c) ? 'O reconhecimento de voz precisa de internet. Tente de novo.' : 'Não consegui usar o microfone agora. Você ainda pode digitar.');
+}
+async function iaOuve(){
+  if(!(kayCfg&&kayCfg.voz)) return iaVozInit();
+  if(iaOuvindo){ try{ if(iaRec) iaRec.stop(); const p=iaVozPlugin(); if(p&&p.stop) await p.stop(); }catch(e){} iaVozEstado(false); return; }
+  try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  const p=iaVozPlugin();
+  if(p){
+    try{
+      const av=await p.available(); if(av&&av.available===false) return iaVozErro('service-not-allowed');
+      const perm=await p.requestPermissions(); if(perm&&perm.speechRecognition&&perm.speechRecognition!=='granted') return iaVozErro('not-allowed');
+      iaVozEstado(true);
+      const r=await p.start({language:'pt-BR',maxResults:1,prompt:'Fale com o Kay',partialResults:false,popup:true});
+      iaVozEstado(false); const t=r&&r.matches&&r.matches[0];
+      if(t) iaVozTexto(t); else iaVozErro('no-speech');
+    }catch(e){ iaVozEstado(false); iaVozErro(e); }
+    return;
+  }
+  const SR=iaVozWeb(); if(!SR) return iaVozInit();
+  try{
+    const rec=new SR(); iaRec=rec; rec.lang='pt-BR'; rec.interimResults=false; rec.maxAlternatives=1; rec.continuous=false;
+    let ouviu=false;
+    rec.onresult=ev=>{ ouviu=true; const t=ev.results&&ev.results[0]&&ev.results[0][0]&&ev.results[0][0].transcript; iaVozTexto(t); };
+    rec.onerror=ev=>{ ouviu=true; iaVozEstado(false); iaVozErro(ev); };
+    rec.onend=()=>{ iaVozEstado(false); if(!ouviu) iaVozErro('no-speech'); };
+    iaVozEstado(true); rec.start();
+  }catch(e){ iaVozEstado(false); iaVozErro(e); }
+}
+function iaFalar(t){
+  try{
+    if(!iaFala||!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(String(t).replace(/R\$\s*([\d.,]+)/g,'$1 reais').replace(/[•\n]+/g,'. ').slice(0,420));
+    u.lang='pt-BR'; u.rate=1.02; speechSynthesis.speak(u);
+  }catch(e){}
+}
+function iaAlternaFala(){
+  iaFala=!iaFala; $('iaFalaBtn').textContent='Respostas por voz: '+(iaFala?'ligadas':'desligadas');
+  if(!iaFala){ try{ speechSynthesis.cancel(); }catch(e){} }
+}
+function iaValor(n){ // "1.500,50", "500", "2 mil", "1,5 milhão"
+  const m=n.replace(/\S*@\S*/g,' ').match(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(milhoes|milhao|mil|mi|k|bilhoes|bilhao|bi)?(?![a-z0-9])/);
+  if(!m) return NaN; let x=m[1];
+  if(x.includes('.')&&x.includes(',')) x=x.replace(/\./g,'').replace(',','.'); else if(x.includes(',')) x=x.replace(',','.'); else if(/^\d{1,3}(\.\d{3})+$/.test(x)) x=x.replace(/\./g,'');
+  let v=parseFloat(x); const u=m[2]||''; v*= /^(mil|k)$/.test(u)?1e3 : /^(mi|milhao|milhoes)$/.test(u)?1e6 : /^(bi|bilhao|bilhoes)$/.test(u)?1e9 : 1;
+  return Math.round(v*100)/100;
+}
+function iaResponde(txt){
+  const n=iaNorm(txt), nome=(usuario&&usuario.displayName)||'';
+  // 1) Pix com dados -> abre a tela e preenche (sem enviar)
+  const email=txt.match(/[a-z0-9._+-]+@[a-z0-9-]+\.[a-z.]+/i), arroba=email?null:txt.match(/@[a-z0-9._-]+/i), dest=email?email[0]:(arroba?arroba[0]:''), valor=iaValor(n);
+  if(/\b(pix|transfer\w*|enviar|envia|mandar|manda|pagar|paga|passa)\b/.test(n) && (dest || (!isNaN(valor) && /pix|transfer/.test(n)))){
+    irPara('pix'); const d=$('dest'), v=$('val'), mo=$('motivo'), feito=[];
+    if(dest){ d.value=dest.toLowerCase(); d.dispatchEvent(new Event('input',{bubbles:true})); feito.push('destinatário '+dest); }
+    if(!isNaN(valor)&&valor>0){ v.value=valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); v.dispatchEvent(new Event('input',{bubbles:true})); feito.push('valor '+brl(valor)); }
+    const mt=txt.match(/(?:motivo|referente a|por conta de)\s*[:\-]?\s*(.+)$/i); if(mt){ mo.value=mt[1].trim().slice(0,140); feito.push('motivo “'+mo.value+'”'); }
+    return {r:'Abri o Pix e preenchi: '+feito.join(', ')+'.\nConfira os dados e toque em “Enviar Pix”. Ainda não enviei nada.'+(!dest?'\nFalta o destinatário (@, e-mail ou chave).':'')+(isNaN(valor)?'\nFalta o valor.':'')};
+  }
+  if(/^(oi|ola|eai|e ai|opa|hey|bom dia|boa tarde|boa noite)\b/.test(n)) return {r:'Olá'+(nome?', @'+nome:'')+'! Como posso ajudar? Posso mostrar seu saldo, abrir uma tela, preencher um Pix ou explicar como o app funciona.'};
+  if(/obrigad|valeu|thanks|brigad/.test(n)) return {r:'Por nada! Se precisar de mais alguma coisa, é só chamar.'};
+  if(/(o que|oq) (voce|vc) (faz|pode|sabe)|ajuda|help|comandos|o que posso/.test(n)) return {r:'Eu posso:\n• Mostrar seu saldo e as últimas movimentações\n• Abrir qualquer tela (“abrir cartões”, “ir para investimentos”)\n• Abrir o Pix já preenchido (“enviar 200 para @joao”)\n• Explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa, stories e o sorteio\n\nSou pré-programado: respondo só o que fui ensinado sobre o KGM Bank.'};
+  if(/quem (e|eh) (voce|vc)|seu nome|(voce|vc) (e|eh) (uma )?(ia|robo|humano|pessoa)/.test(n)) return {r:'Eu sou o Kay, o assistente pré-programado do KGM Bank. Não sou uma pessoa: respondo com informações e atalhos prontos, sem usar o Firebase.'};
+  // 2) saldo e extrato
+  if(/\bsaldo\b|quanto (eu )?(tenho|tem na conta|sobrou)/.test(n)) return {r:'Seu saldo é '+brl(db.saldo||0)+'.',a:[['Ver extrato','inicio']]};
+  if(/extrato|movimenta|historico|ultimas (compras|transac)|ultimos (pix|gastos)/.test(n)){
+    const l=(db.mov||[]).slice(0,5);
+    return {r:l.length?'Suas últimas movimentações:\n'+l.map(m=>'• '+(m.data||'')+' — '+(m.desc||'Movimentação')+': '+(m.v<0?'−':'+')+brl(Math.abs(m.v||0))).join('\n'):'Você ainda não tem movimentações.',a:[['Ver extrato completo','inicio']]};
+  }
+  // 3) abrir telas
+  if(/\b(abr\w*|ir|va|vai|leva\w*|mostr\w*|ver|acess\w*|entrar|quero ver)\b/.test(n)){
+    const al=IA_ALVOS.find(x=>x.k.some(k=>n.includes(k)));
+    if(al){ if(al.t==='sorteio'&&!sorteioVisivel()) return {r:'A página do sorteio já foi encerrada.'}; iaFaz(al.t); return {r:'Pronto, abri: '+al.n+'.'}; }
+  }
+  // 4) perguntas (respostas prontas)
+  let melhor=null, pts=0;
+  IA_FAQ.forEach(f=>{ let p=0; f.k.forEach(k=>{ if(n.includes(iaNorm(k))) p+=k.length; }); if(p>pts){ pts=p; melhor=f; } });
+  if(melhor) return {r:typeof melhor.r==='function'?melhor.r():melhor.r,a:melhor.a};
+  const al=IA_ALVOS.find(x=>x.k.some(k=>n.includes(k)));
+  if(al) return {r:'Quer abrir '+al.n+'?',a:[['Abrir '+al.n,al.t]]};
+  return {r:'Não entendi essa. Posso mostrar seu saldo, abrir telas, preencher um Pix ou explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa e o sorteio. Tente “o que você faz?”.'};
+}
+
+// ---- Opções do Kay (Configurações): ambas começam DESATIVADAS; a escolha fica guardada no aparelho ----
+var kayCfg, kayAba;
+function kayLe(){ kayCfg={fab:false,voz:false}; try{ kayCfg.fab=localStorage.getItem('kgm_kay_fab')==='1'; kayCfg.voz=localStorage.getItem('kgm_kay_voz')==='1'; }catch(e){} }
+function kayAplica(){
+  if(!kayCfg) return;
+  const f=$('kayFab'); if(f) f.hidden = !(kayCfg.fab && kayAba!=='ia');
+  const b1=$('btnKayFab'), b2=$('btnKayVoz');
+  if(b1) b1.textContent = kayCfg.fab ? 'Desativar o Kay flutuante' : 'Ativar o Kay flutuante';
+  if(b2) b2.textContent = kayCfg.voz ? 'Desativar o comando de voz' : 'Ativar o comando de voz';
+  if(typeof iaVozInit==='function') iaVozInit();
+}
+function kayAlterna(k){
+  if(!kayCfg) kayLe();
+  kayCfg[k]=!kayCfg[k];
+  try{ localStorage.setItem('kgm_kay_'+k, kayCfg[k]?'1':'0'); }catch(e){}
+  if(k==='voz' && !kayCfg.voz){ try{ if(iaOuvindo&&iaRec) iaRec.stop(); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} iaVozEstado(false); }
+  kayAplica();
+  toast(k==='fab' ? (kayCfg.fab?'Kay flutuante ativado.':'Kay flutuante desativado.') : (kayCfg.voz?'Comando de voz ativado.':'Comando de voz desativado.'));
+}
+
+kayLe(); kayAplica();
 // ===== SORTEIO MAISON BLOOM (temporário) =====
 // Inscrições até 23:59 de 15/12/2026 (Brasília = 02:59:59 UTC de 16/12). Depois disso a página some para todos, menos para o @KGM (que ainda baixa a lista).
 var SORTEIO_FIM = Date.UTC(2026,11,16,2,59,59,999);

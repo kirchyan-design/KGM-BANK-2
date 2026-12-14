@@ -75,3 +75,11 @@ Banco virtual (demonstração).
 
 
 - Sorteio Maison Bloom (temporário): página de inscrição com o @ do Instagram (uma por conta), em lista. Aberta até 23:59 de 15/12/2026; depois só o @KGM acessa e baixa a lista em JPG. Coleção `sorteioMaisonBloom`.
+
+- IA KGM (assistente pré-programada): aba "IA KGM" no menu lateral. Responde dúvidas sobre o app com respostas prontas (`IA_FAQ`) e faz atalhos: mostra saldo e últimas movimentações, abre telas (`IA_ALVOS`) e abre o Pix já preenchido (destinatário, valor e motivo) sem nunca enviar sozinha. Roda 100% no aparelho (não usa o Firebase). Para ensinar algo novo, acrescente uma entrada em `IA_FAQ` no `index.html`.
+
+- Kay (a IA KGM): o assistente ganhou nome e rosto (`kay.png`). Um botão flutuante com o robô fica no canto da tela (acima do menu de baixo) e abre a conversa; ele some dentro da própria tela do Kay. O menu lateral mostra "Kay (IA KGM)".
+
+- Comando de voz do Kay: na tela do Kay há um botão de microfone. Toque, fale (ex.: "enviar 200 para arroba maria", "meu saldo", "abrir cartões") e o Kay entende, responde por escrito e em voz alta (dá para desligar em "Respostas por voz"). Falar "arroba" vira @. O Pix só é preenchido, nunca enviado. No navegador usa o reconhecimento de voz do próprio navegador (Chrome, Edge, Safari); no app instalado usa o plugin `@capacitor-community/speech-recognition` (precisa gerar o APK novo, que já pede a permissão do microfone).
+
+- Opções do Kay: em Configurações > "Kay, o assistente" há dois botões, "Kay flutuante" e "Comando de voz". Os dois começam DESATIVADOS (valem por aparelho: `kgm_kay_fab` e `kgm_kay_voz` no armazenamento local). Com o flutuante desligado o Kay continua no menu lateral; com a voz desligada o microfone fica escondido.
