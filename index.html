@@ -504,15 +504,17 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 #intro{display:none;position:fixed;inset:0;z-index:2147483000;background:#000;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease}
 html.intro-on #intro{display:flex}
 #intro.sai{opacity:0;pointer-events:none}
-#intro video{width:100%;height:100%;object-fit:contain;background:#000}
+#intro video{width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:opacity .25s ease;pointer-events:none}
+#intro.rodando video{opacity:1}
+#intro video::-webkit-media-controls,#intro video::-webkit-media-controls-start-playback-button,#intro video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
 #intro button{position:absolute;border:1px solid rgba(196,205,208,.55);background:rgba(0,0,0,.55);color:#F5F7F6;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#intro #introPula{top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
 #intro #introSom{bottom:calc(env(safe-area-inset-bottom,0px) + 28px);left:50%;transform:translateX(-50%)}
 #intro #introSom[hidden]{display:none}
 </style>
 </head>
 <body>
-<div id="intro" role="dialog" aria-label="Introdução do KGM Bank"><video id="introVideo" playsinline webkit-playsinline preload="auto"></video><button id="introPula" type="button" onclick="introPula()">Pular</button><button id="introSom" type="button" hidden>🔊 Ativar som</button></div>
+<div id="intro" role="dialog" aria-label="Introdução do KGM Bank"><video id="introVideo" playsinline webkit-playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video><button id="introSom" type="button" hidden>🔊 Ativar som</button></div>
+<script>try{ if(document.documentElement.classList.contains('intro-on')){ var _v=document.getElementById('introVideo'); _v.removeAttribute('controls'); _v.src='intro-kgm.mp4'; var _p=_v.play(); if(_p&&_p.catch) _p.catch(function(){}); } }catch(e){}</script>
 <canvas id="neve" aria-hidden="true"></canvas>
 <div id="login" hidden>
   <div class="box">
@@ -6183,10 +6185,11 @@ window.addEventListener('hashchange',mkHash); mkHash();
   };
   desenhaIntroCfg();
   if(!box||!vid||!de.classList.contains('intro-on')) return;
-  vid.src='intro-kgm.mp4';
+  if(!vid.getAttribute('src')) vid.src='intro-kgm.mp4';
+  vid.controls=false;
   vid.addEventListener('ended',introPula);
   vid.addEventListener('error',introPula);
-  vid.addEventListener('playing',()=>{ comecou=true; });
+  vid.addEventListener('playing',()=>{ comecou=true; box.classList.add('rodando'); });
   if(btSom) btSom.onclick=()=>{ vid.muted=false; btSom.hidden=true; vid.play().catch(()=>{}); };
   vid.muted=false;
   const p=vid.play();
