@@ -5133,14 +5133,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-11b';
+const NOVIDADES_ID='2026-12-14';
 const NOVIDADES=[
+  ['Introdução em vídeo','O app abre com um vídeo de abertura do KGM Bank. Para desligar, vá em Configurações > Introdução.'],
+  ['Botão voltar do celular','Voltar leva para a página anterior do app. Apertar voltar duas vezes seguidas, rápido, fecha o app.'],
   ['Cashback no cartão de crédito','Metade (50%) do valor de cada compra no crédito volta na hora para o seu saldo, em débito. Vale também na Loja KGM.'],
   ['Empréstimo KGM','Peça até R$ 500 milhões com juros de 0,5% ao mês e pague por dia, por semana ou por mês. Abra o menu e toque em Empréstimo.'],
   ['Mais temas de cor','Oceano, Esmeralda, Violeta, Rosa e Pôr do sol, além dos que já existiam. Escolha em Configurações > Aparência.'],
   ['Site maior no computador','No navegador do computador, o site ganhou menu lateral fixo e usa a tela larga. O app continua igual.'],
   ['Depósito de boas-vindas','Toda conta nova recebe R$ 800 milhões (dinheiro virtual) uma única vez, ao se cadastrar.'],
-  ['Notificações no app','Aviso de Pix recebido, nova postagem, novo produto na loja, novo presente e nova atualização (só no app instalado).'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -5369,9 +5370,9 @@ function iaFaz(a){
 function iaAbre(){
   if(iaIniciada) return; iaIniciada=true; iaVozInit();
   const nome=kayNome()||((usuario&&usuario.displayName)?'@'+usuario.displayName:'');
-  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.');
+  iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo e envio Pix e faço investimentos na hora quando você pede (sem tela de confirmação).\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.'+(typeof NOVIDADES!=='undefined'&&NOVIDADES[0]?'\n\nÚltima novidade: '+NOVIDADES[0][0]+'. Diga “novidades” para ver as últimas atualizações.':''));
   const c=$('iaChips'); c.innerHTML='';
-  ['Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','Mudar meu nome','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
+  ['Novidades','Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','Mudar meu nome','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
 }
 function iaEnvia(porVoz){
   const i=$('iaTxt'), t=i.value.trim(); if(!t) return; i.value='';
@@ -5518,14 +5519,17 @@ function kayAvisaMov(desc, v, empresa){
 }
 // Ao publicar uma modificação, escreva aqui o que mudou: o Kay conta uma vez a cada versão nova.
 const KAY_NOVIDADES='Agora estou sempre ativo no canto da tela e te chamo pelo nome que você escolher.';
+function kayNovidadesTexto(max){
+  try{ return NOVIDADES.slice(0,max||NOVIDADES.length).map(n=>'• '+n[0]+': '+n[1]).join('\n'); }catch(e){ return KAY_NOVIDADES; }
+}
 function kayAvisaVersao(){
   if(emTeste || !usuario) return;
   try{
-    const k='kgm_kay_build_'+usuario.uid, visto=localStorage.getItem(k);
-    if(visto===APP_BUILD) return;
-    localStorage.setItem(k,APP_BUILD);
+    const k='kgm_kay_nov_'+usuario.uid, visto=localStorage.getItem(k);
+    if(visto===NOVIDADES_ID) return;
+    localStorage.setItem(k,NOVIDADES_ID);
     if(!visto && contaNova()) return; // usuário novo vê o tour, não as novidades
-    kayAvisa((kayNome()?kayNome()+', o':'O')+' app foi atualizado.\n'+KAY_NOVIDADES);
+    kayAvisa((kayNome()?kayNome()+', o':'O')+' app foi atualizado. Novidades importantes:\n'+kayNovidadesTexto(3)+'\n\nDiga “novidades” para ver todas.');
   }catch(e){}
 }
 const IA_INV=[ // [tipo, código, nome, como o cliente pode escrever] (o mais específico primeiro)
@@ -5734,6 +5738,7 @@ function iaResponde(txt){
   { const mm=String(txt).match(/(?:me\s+chama(?:r)?(?:\s+de|\s+como)?|pode\s+me\s+chamar(?:\s+de|\s+como)?|quero\s+ser\s+chamad[oa](?:\s+de|\s+como)?|meu\s+(?:nome|apelido)\s+(?:é|e))\s+(.+)$/i);
     if(mm){ const nm=kayLimpaNome(mm[1].replace(/[.!?]+$/,'')); if(nm && KAY_NOME_OK.test(nm)){ kayGuardaNome(nm,true); return {r:'Combinado! Agora vou te chamar de '+nm+'.'}; } return {r:'Não consegui entender o nome. Diga, por exemplo: “me chama de Ana”.'}; }
     if(/(como (voce |vc )?me chama|qual (e )?(o )?meu nome|sabe (o )?meu nome)/.test(n)){ if(kayNome()) return {r:'Eu te chamo de '+kayNome()+'. Para mudar, diga “me chama de …”.'}; setTimeout(()=>kayPerguntaNome(false),400); return {r:'Ainda não sei o seu nome! Vou te perguntar.'}; } }
+  if(/novidade|atualizacoes|atualizacao|o que (ha de |tem de )?(novo|mudou)|ultimas? (mudanca|modificacao|noticia)/.test(n)) return {r:'Últimas atualizações importantes do app:\n'+kayNovidadesTexto()};
   if(/\btour\b|(conhecer|apresent\w*|mostr\w*) (o )?(app|aplicativo)\b|mostr\w* tudo/.test(n)){ iaPf=null; setTimeout(()=>tourPasso(0),600); return {r:'Vamos lá, vou mostrar o app.'}; }
   { const x=iaFluxo(txt); if(x) return x; }
   if(iaPf){ const x=pfTexto(txt); if(x) return x; }
