@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
 <script>try{ var TC={atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||(t0==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t0='atlantico'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); if(t0==='atlantico' && localStorage.getItem('kgm_natal')!=='0') document.documentElement.setAttribute('data-natal','1'); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
+<script>try{ if(localStorage.getItem('kgm_intro')!=='0' && !sessionStorage.getItem('kgm_intro_vista')) document.documentElement.classList.add('intro-on'); }catch(e){ document.documentElement.classList.add('intro-on'); }</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#F5F7F6;--pix:#087C78;--olive:#087C78;--olive2:#C4CDD0;--bg:#123B3C;--card:#174849;--mut:#C4CDD0;--line:#2C5A5B;--red:#E8A9B6}
@@ -499,9 +500,19 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
 .cj-foto .avatar img{width:100%;height:100%;object-fit:cover}
 .cj-foto small{color:var(--mut)}
 .di-users{cursor:default}
+/* ===== Introdução (vídeo de abertura) ===== */
+#intro{display:none;position:fixed;inset:0;z-index:2147483000;background:#000;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease}
+html.intro-on #intro{display:flex}
+#intro.sai{opacity:0;pointer-events:none}
+#intro video{width:100%;height:100%;object-fit:contain;background:#000}
+#intro button{position:absolute;border:1px solid rgba(196,205,208,.55);background:rgba(0,0,0,.55);color:#F5F7F6;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#intro #introPula{top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
+#intro #introSom{bottom:calc(env(safe-area-inset-bottom,0px) + 28px);left:50%;transform:translateX(-50%)}
+#intro #introSom[hidden]{display:none}
 </style>
 </head>
 <body>
+<div id="intro" role="dialog" aria-label="Introdução do KGM Bank"><video id="introVideo" playsinline webkit-playsinline preload="auto"></video><button id="introPula" type="button" onclick="introPula()">Pular</button><button id="introSom" type="button" hidden>🔊 Ativar som</button></div>
 <canvas id="neve" aria-hidden="true"></canvas>
 <div id="login" hidden>
   <div class="box">
@@ -838,6 +849,10 @@ html[data-tema="natal"] .marca::after{content:"🎄 Boas Festas 🎅";font-size:
       </div>
       <button class="sec full2" id="btnNatal" onclick="alternaNatal()">🎄 Desativar enfeites de Natal</button>
       <div class="msg" id="natalNota">Neve caindo, árvore de fundo, luzes, divisórias e enfeites em todas as páginas. Ficam sempre fora dos textos e aparecem só no tema Atlântico.</div>
+    </div>
+    <div class="card"><h2>Introdução</h2>
+      <button class="sec full2" id="btnIntro" onclick="alternaIntro()">🎬 Desativar introdução</button>
+      <div class="msg" id="introNota">O vídeo de abertura toca toda vez que você abre o app. Desative aqui para ir direto para o app; dá para ligar de novo quando quiser.</div>
     </div>
     <div class="card"><h2>Kay, o assistente</h2>
       <div class="msg" style="margin-top:0">O Kay está sempre ativo: ele fica no canto da tela e abre a conversa com um toque. Ele te chama de <b id="kayNomeAtual"></b>.</div>
@@ -6146,6 +6161,112 @@ function mkHash(){
   let t=0; const iv=setInterval(()=>{ if(typeof usuario!=='undefined'&&usuario&&fs){ clearInterval(iv); irPara('market'); mkAbre('@'+m[1].toLowerCase()); } else if(++t>240) clearInterval(iv); },500);
 }
 window.addEventListener('hashchange',mkHash); mkHash();
+</script>
+<script>
+/* ===== Introdução em vídeo + botão voltar do celular ===== */
+(function(){
+  const de=document.documentElement, box=document.getElementById('intro'), vid=document.getElementById('introVideo'), btSom=document.getElementById('introSom');
+  let fim=false, comecou=false;
+  window.introAtiva=()=>de.classList.contains('intro-on') && !fim;
+  window.introLigada=()=>{ try{ return localStorage.getItem('kgm_intro')!=='0'; }catch(e){ return true; } };
+  window.introPula=function(){
+    if(fim) return; fim=true;
+    try{ sessionStorage.setItem('kgm_intro_vista','1'); }catch(e){}
+    if(box) box.classList.add('sai');
+    setTimeout(()=>{ de.classList.remove('intro-on'); try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(e){} },480);
+  };
+  window.desenhaIntroCfg=function(){ const b=document.getElementById('btnIntro'); if(b) b.textContent=introLigada()?'🎬 Desativar introdução':'🎬 Ativar introdução'; };
+  window.alternaIntro=function(){
+    try{ localStorage.setItem('kgm_intro', introLigada()?'0':'1'); }catch(e){}
+    desenhaIntroCfg();
+    if(typeof toast==='function') toast(introLigada()?'Introdução ativada: vai tocar na próxima vez que abrir o app.':'Introdução desativada.');
+  };
+  desenhaIntroCfg();
+  if(!box||!vid||!de.classList.contains('intro-on')) return;
+  vid.src='intro-kgm.mp4';
+  vid.addEventListener('ended',introPula);
+  vid.addEventListener('error',introPula);
+  vid.addEventListener('playing',()=>{ comecou=true; });
+  if(btSom) btSom.onclick=()=>{ vid.muted=false; btSom.hidden=true; vid.play().catch(()=>{}); };
+  vid.muted=false;
+  const p=vid.play();
+  if(p&&p.catch) p.catch(()=>{ // o aparelho não deixa tocar com som sem toque: toca mudo e oferece ativar o som
+    vid.muted=true; if(btSom) btSom.hidden=false;
+    vid.play().catch(introPula);
+  });
+  setTimeout(()=>{ if(!comecou) introPula(); },7000);  // sem rede ou travado: não prende o usuário
+  setTimeout(introPula,20000);                          // segurança
+})();
+
+(function(){
+  const CAP=window.Capacitor, nativo=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+  const standalone=!!(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;
+  const celular=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
+  if(!(nativo||standalone||celular)) return; // computador: o voltar do navegador continua normal
+  const JANELA=800; // dois "voltar" dentro desse tempo (ms) fecham o app
+  const ABAS=['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio','ia'];
+  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk'};
+  let pilha=[], restaurando=false, ultimo=0, saindo=false;
+  const abaVisivel=()=>{ for(const x of ABAS){ const e=document.getElementById('tab-'+x); if(e&&!e.hidden) return x; } return ''; };
+
+  // guarda por quais páginas a pessoa passou
+  const abaOrig=window.aba;
+  if(typeof abaOrig==='function') window.aba=function(){
+    const antes=abaVisivel(), r=abaOrig.apply(this,arguments), depois=abaVisivel();
+    if(!restaurando && antes && depois && antes!==depois){ pilha.push(antes); if(pilha.length>40) pilha.shift(); }
+    return r;
+  };
+  ['iniciaApp','mostraLogin'].forEach(n=>{ const f=window[n]; if(typeof f==='function') window[n]=function(){ pilha=[]; return f.apply(this,arguments); }; });
+
+  function fechaCamada(){
+    const bg=document.getElementById('drawerBg');
+    const abertos=[...document.querySelectorAll('.ov:not([hidden]), .upd-ov:not([hidden])')];
+    const topo=abertos[abertos.length-1];
+    if(topo){
+      const id=topo.id, fn=window[FECHA[id]];
+      if(typeof fn==='function') fn();
+      else if(id==='pixConf'){ const b=document.getElementById('pixConfNo'); b&&b.click(); }
+      else if(id==='lojaPag'){ const b=document.getElementById('lojaPagNo'); b&&b.click(); }
+      else topo.hidden=true;
+      return true;
+    }
+    if(bg&&!bg.hidden){ fechaMenuLat(); return true; }
+    return false;
+  }
+  function sairDoApp(){
+    saindo=true;
+    const App=CAP&&CAP.Plugins&&CAP.Plugins.App;
+    if(App&&App.exitApp){ App.exitApp(); return; }
+    try{ history.back(); }catch(e){} // sem o plugin: libera o voltar nativo
+  }
+  function aoVoltar(){
+    if(window.introAtiva&&introAtiva()){ introPula(); ultimo=Date.now(); return; }
+    const t=Date.now(), rapido=t-ultimo<JANELA; ultimo=t;
+    if(rapido){ sairDoApp(); return; }                       // voltar 2x seguidas, rápido: sai do app
+    if(fechaCamada()) return;                                // fecha menu/janela aberta
+    const login=document.getElementById('login');
+    if(!(login&&!login.hidden) && pilha.length){             // volta para a página anterior
+      restaurando=true; try{ aba(pilha.pop()); window.scrollTo(0,0); }finally{ restaurando=false; }
+      return;
+    }
+    if(typeof toast==='function') toast('Aperte voltar duas vezes rápido para sair');
+  }
+
+  // botão voltar do Android no APK (plugin App) ...
+  const App=CAP&&CAP.Plugins&&CAP.Plugins.App;
+  if(nativo&&App&&App.addListener){ try{ App.addListener('backButton',aoVoltar); }catch(e){} return; }
+  // ... e no site / app instalado / APK antigo: usa o histórico do navegador
+  try{
+    const st=history.state;
+    if(!(st&&st.kgm)){ history.replaceState({kgm:1},''); history.pushState({kgm:2},''); }
+    else if(st.kgm===1) history.pushState({kgm:2},'');
+    window.addEventListener('popstate',function(){
+      if(saindo) return;
+      aoVoltar();
+      if(!saindo){ try{ history.pushState({kgm:2},''); }catch(e){} }
+    });
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
