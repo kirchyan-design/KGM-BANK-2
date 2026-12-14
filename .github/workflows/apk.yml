@@ -33,7 +33,7 @@ jobs:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor-community/speech-recognition@6
           # Notificações push: só entram no APK se o segredo GOOGLE_SERVICES_JSON existir no GitHub
           if [ -n "$GSJ" ]; then npm install @capacitor/push-notifications@6; fi
           cat > capacitor.config.json <<JSON
@@ -140,6 +140,13 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q "POST_NOTIFICATIONS" "$M" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' "$M"
           grep -q "POST_NOTIFICATIONS" "$M" || { echo "Não consegui incluir a permissão de notificações"; exit 1; }
+
+      - name: Permissão do microfone (comando de voz do Kay)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q "RECORD_AUDIO" "$M" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />#' "$M"
+          grep -q "RecognitionService" "$M" || sed -i 's#<application#<queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>\n    <application#' "$M"
+          grep -q "RECORD_AUDIO" "$M" || { echo "Não consegui incluir a permissão do microfone"; exit 1; }
 
       - name: Bloquear print de tela na aba Loja KGM (FLAG_SECURE)
         run: |
