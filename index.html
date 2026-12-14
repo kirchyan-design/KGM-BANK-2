@@ -2849,11 +2849,11 @@ function empSimula(){
   box.innerHTML='Você recebe: <b>'+esc(brl(x.v))+'</b><br>Juros (0,5% ao mês): <b>'+esc(brl(r.juros))+'</b><br>Total a pagar: <b>'+esc(brl(r.total))+'</b><br>'+
     x.n+(x.n>1?' parcelas '+x.cfg.pl:' parcela')+': <b>'+esc(brl(a))+'</b>'+(a!==z?' (a última: '+esc(brl(z))+')':'')+'<br>Primeiro vencimento: <b>'+esc(dataEmp(r.parcelas[0].venc))+'</b>';
 }
-function contrataEmprestimo(){
+function contrataEmprestimo(direto){ // direto===true: pedido ao Kay, sem confirmação
   if(empOcupado) return; const e=$('empErro'); e.textContent='';
   if(ehEmpresarial()) return e.textContent='Contas empresariais não têm empréstimo.';
   const x=empLeitura(), m=empErroMsg(x); if(m) return e.textContent=m;
-  if(!confirm('Contratar '+brl(x.v)+' em '+x.n+(x.n>1?' parcelas ':' parcela ')+x.cfg.pl+'? Total a pagar: '+brl(simulaEmp(x.v,x.f,x.n,Date.now()).total)+'.')) return;
+  if(direto!==true && !confirm('Contratar '+brl(x.v)+' em '+x.n+(x.n>1?' parcelas ':' parcela ')+x.cfg.pl+'? Total a pagar: '+brl(simulaEmp(x.v,x.f,x.n,Date.now()).total)+'.')) return;
   empOcupado=true;
   try{
     const agora=Date.now(), r=simulaEmp(x.v,x.f,x.n,agora);
@@ -2862,7 +2862,7 @@ function contrataEmprestimo(){
     db.saldo=arred2(db.saldo+x.v);
     db.mov.unshift({id:novoIdMov(),ts:agora,desc:'Empréstimo KGM Bank',v:x.v,data:hora(),motivo:'Empréstimo KGM'});
     salvar(); desenha(); verificaSaldoAuto();
-    $('empV').value=''; toast('Empréstimo contratado! O valor já está no seu saldo.');
+    $('empV').value=''; toast('Empréstimo contratado! O valor já está no seu saldo.'); if(direto!==true) kayAvisaMov('Empréstimo KGM Bank',x.v); return true;
   } finally { empOcupado=false; desenhaEmprestimo(); }
 }
 function pagaParcelasEmp(id,tudo){
@@ -5300,7 +5300,7 @@ var iaIniciada=false;
 var KAY_VOZ=false; // comando de voz desativado
 var iaDono=null; // uid de quem é a conversa que está na tela
 function iaLimpa(){ // trocou de conta: nada do que foi dito ao Kay pode passar para a próxima
-  iaIniciada=false; iaPf=null;
+  iaIniciada=false; iaPf=null; iaFx=null;
   try{ if(iaRec){ iaRec.onresult=iaRec.onerror=iaRec.onend=null; iaRec.abort(); iaRec=null; } iaVozEstado(false); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   const av=$('kayPix'); if(av) av.remove(); tourFecha();
   ['iaLog','iaChips'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=''; });
@@ -5344,6 +5344,7 @@ function iaAdd(quem,texto,acoes){
   log.appendChild(d); log.scrollTop=log.scrollHeight;
 }
 function iaFaz(a){
+  if(String(a).indexOf('@diz:')===0){ $('iaTxt').value=a.slice(5); return iaEnvia(); }
   if(String(a).indexOf('@pf:')===0){ const x=a.split(':'); return pfResposta(x[1],x[2]); }
   if(a==='@perfil'){ irPara('ia'); const q=pfComeca(); return iaAdd('ia',q.r,q.a); }
   if(a==='@gerar'){ iaAdd('ia','Pronto, vou gerar uma chave Pix aleatória para você.'); irPara('pix'); try{ gerarChaveRapida(); }catch(e){} return; }
@@ -5501,7 +5502,7 @@ function kayAvisaMov(desc, v, empresa){
   kayAvisa((empresa?'Conta da empresa: ':'')+desc+'\nValor: '+(v<0?'−':'+')+brl(Math.abs(v)), iaPixEnviando||iaInvOcupado);
 }
 // Ao publicar uma modificação, escreva aqui o que mudou: o Kay conta uma vez a cada versão nova.
-const KAY_NOVIDADES='Agora eu descubro o seu perfil de investidor e sugiro onde investir. Peça “perfil de investidor”. O comando de voz foi desativado.';
+const KAY_NOVIDADES='Agora eu faço empréstimos e cuido da folha de pagamento. Diga “quero um empréstimo” ou “adicionar funcionário na folha”.';
 function kayAvisaVersao(){
   if(emTeste || !usuario) return;
   try{
@@ -5644,9 +5645,78 @@ function tourPasso(i){
   if(i>0) bt('Voltar','sec',()=>tourPasso(i-1));
   bt(i<TOUR.length-1?'Próximo':'Concluir','',i<TOUR.length-1?()=>tourPasso(i+1):fim);
 }
+// ---- Empréstimo e folha de pagamento pelo Kay (pergunta o que faltar e executa) ----
+var iaFx=null; // {tipo:'emp'|'folha', ...dados}
+const IA_SO_VALOR=/^(r\$ ?)?\d[\d.,]*( mil| milhao| milhoes)?( reais)?$/;
+function fxEmp(){
+  const d=iaFx;
+  if(!(d.v>0)) return {r:'Qual valor você quer pegar emprestado? (Para desistir, diga “cancelar”.)'};
+  if(!(d.n>=1)) return {r:'Em quantas parcelas? São mensais, ou diga “12 semanais” ou “30 diárias”. Assim que responder, o dinheiro cai na conta. Juros de 0,5% ao mês.'};
+  iaFx=null;
+  $('empF').value=d.f; $('empV').value=d.v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); $('empN').value=d.n; $('empErro').textContent='';
+  if(contrataEmprestimo(true)!==true) return {r:'O empréstimo não foi feito. '+$('empErro').textContent};
+  const e=db.emprestimos[0];
+  return {r:'Empréstimo feito: '+brl(e.principal)+' já está na sua conta.\n'+e.n+' parcela(s), primeira de '+brl(e.parcelas[0].valor)+'. Total a pagar: '+brl(e.total)+'.',a:[['Ver empréstimo','emprestimo']]};
+}
+function fxFolha(){
+  const d=iaFx, max=diasLivres()?31:28;
+  if(!d.u) return {r:'Qual é o @ do funcionário? (Para desistir, diga “cancelar”.)'};
+  if(!(d.sal>0)) return {r:'Qual o salário de @'+d.u+'?'};
+  if(!(d.dia>=1&&d.dia<=max)) return {r:'Qual o dia do pagamento? (1 a '+max+')'};
+  if(d.auto===undefined) return {r:'O pagamento será automático ou manual? No automático, o Pix sai sozinho no dia '+d.dia+'.',a:[['Automático','@diz:automático'],['Manual','@diz:manual']]};
+  iaFx=null;
+  if(!ehFolha()) return {r:'Sua conta não tem folha de pagamento.'};
+  if(d.u.toLowerCase()===((usuario&&usuario.displayName)||'').toLowerCase()) return {r:'Esse é o @ da própria conta. Nada foi alterado.'};
+  const F=FD(); F.folha=F.folha||[]; F.func=F.func||[];
+  if(!F.func.some(f=>f.user.toLowerCase()===d.u.toLowerCase())) F.func.push({user:d.u, cargo:''});
+  let it=F.folha.find(x=>x.user.toLowerCase()===d.u.toLowerCase()); const novo=!it;
+  if(novo){ it={user:d.u, freq:'5', pagos:[], aj:[], prog:[]}; F.folha.push(it); }
+  // se o mês já foi pago e a data mudou, não paga de novo neste mês
+  const h=new Date(), y=h.getFullYear(), m=h.getMonth(), jaPago=!novo && (it.pagos||[]).some(k=>String(k).startsWith(mesFolha(y,m)));
+  it.sal=arred2(d.sal); it.desde=Date.now(); it.auto={on:d.auto, dias:[d.dia]};
+  if(jaPago){ it.pagos=it.pagos||[]; const k=chaveFolha(y,m,d.dia); if(!it.pagos.includes(k)) it.pagos.push(k); }
+  salvar(); desenha(); publicaFolhaMembros(); if(d.auto) processaFolha();
+  return {r:'@'+it.user+(novo?' foi adicionado à folha.':' foi atualizado na folha.')+'\nSalário: '+brl(it.sal)+'\nDia: '+d.dia+'\nPagamento: '+(d.auto?'automático':'manual')+(jaPago?'\nEste mês já tem pagamento; o novo dia vale a partir do próximo.':''),a:[['Abrir folha','funcionarios']]};
+}
+function fxLeFolha(d,n){ // tira da frase o que ela trouxer
+  const u=n.match(/@([a-z0-9._-]{3,20})/); if(u) d.u=u[1].replace(/\.+$/,'');
+  const dia=n.match(/\bdia (\d{1,2})\b/); if(dia) d.dia=+dia[1];
+  const sal=n.match(/(?:salario(?: de)?|recebendo|ganhando)\s*(?:r\$\s*)?(\d[\d.,]*(?: mil)?)/); if(sal) d.sal=iaValor(sal[1]);
+  if(/\bautomatic/.test(n)) d.auto=true; else if(/\bmanual/.test(n)) d.auto=false;
+}
+function fxLeEmp(d,n){
+  const f=n.match(/\b(diari|semana|mensa)/); if(f) d.f=f[1]==='diari'?'diario':f[1]==='semana'?'semanal':'mensal';
+  const q=n.match(/(\d+)\s*(x\b|parcelas?|vezes|meses|semanais|diarias|mensais)/); if(q) d.n=+q[1];
+  const resto=q?n.replace(q[0],' '):n, v=iaValor(resto); if(v>0) d.v=v;
+}
+function iaFluxo(txt){ // null = a frase não é sobre empréstimo nem folha
+  const n=iaNorm(txt).replace(/[.!]+$/,''), duvida=/\?|\b(como|nao|quando|se)\b/.test(n);
+  if(iaFx && /^(cancelar?|sair|parar|desisto)$/.test(n)){ iaFx=null; return {r:'Cancelado. Nada foi feito.'}; }
+  if(!duvida && /\bfolha\b|\bfuncionari/.test(n) && /\b(adicion\w*|coloc\w*|inclu\w*|cadastr\w*|bot[ae]\w*|por|contrat\w*|alter\w*|mud\w*)\b/.test(n)){
+    if(!ehFolha()) return {r:'A folha de pagamento está disponível só para contas empresariais e empresas liberadas.'};
+    iaPf=null; iaFx={tipo:'folha'}; fxLeFolha(iaFx,n); return fxFolha();
+  }
+  if(!duvida && /emprest/.test(n) && !/\b(pagar|quitar|parcela atual)\b/.test(n) && /\b(quero|preciso|fazer|faz|faca|pegar|pedir|contratar|solicitar|me empresta|emprestimo de)\b/.test(n)){
+    if(ehEmpresarial()) return {r:'Contas empresariais não têm empréstimo.'};
+    iaPf=null; iaFx={tipo:'emp',f:'mensal'}; fxLeEmp(iaFx,n); return fxEmp();
+  }
+  if(!iaFx) return null;
+  if(iaFx.tipo==='emp'){
+    if(!(iaFx.v>0) && IA_SO_VALOR.test(n)){ iaFx.v=iaValor(n); return fxEmp(); }
+    if(iaFx.v>0 && /^\d+\s*(x|parcelas?|vezes|meses)?( (diari|semana|mensa)\w*)?$/.test(n)){ const v=iaFx.v; fxLeEmp(iaFx,n); iaFx.v=v; iaFx.n=parseInt(n,10); return fxEmp(); }
+  } else {
+    const d=iaFx;
+    if(!d.u && /^@?[a-z0-9._-]{3,20}$/.test(n)){ d.u=n.replace(/^@/,''); return fxFolha(); }
+    if(d.u && !(d.sal>0) && IA_SO_VALOR.test(n)){ d.sal=iaValor(n); return fxFolha(); }
+    if(d.sal>0 && !d.dia && /^(dia )?\d{1,2}$/.test(n)){ d.dia=+n.replace(/\D/g,''); return fxFolha(); }
+    if(d.dia && /^(automatic\w*|manual)$/.test(n)){ fxLeFolha(d,n); return fxFolha(); }
+  }
+  iaFx=null; return null; // mudou de assunto
+}
 function iaResponde(txt){
   const n=iaNorm(txt), nome=(usuario&&usuario.displayName)||'';
   if(/\btour\b|(conhecer|apresent\w*|mostr\w*) (o )?(app|aplicativo)\b|mostr\w* tudo/.test(n)){ iaPf=null; setTimeout(()=>tourPasso(0),600); return {r:'Vamos lá, vou mostrar o app.'}; }
+  { const x=iaFluxo(txt); if(x) return x; }
   if(iaPf){ const x=pfTexto(txt); if(x) return x; }
   if(/perfil de investidor|meu perfil investidor|(ajud\w*|onde|como|qual).{0,25}\b(investir|investimento)\b|melhor investimento/.test(n)) return pfComeca();
   const iv=iaInvPedido(txt);
