@@ -108,6 +108,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/chaves/$('@pfpe.vu00')).data.uid == request.auth.uid
         && request.resource.data.de_uid == request.auth.uid;
     }
+    // Prêmios do sorteio: só o servidor cria; o ganhador lê o próprio e marca como creditado/baixado (nunca volta para false).
+    match /premiosKgm/{id} {
+      allow read: if request.auth != null && resource.data.para_uid == request.auth.uid;
+      allow update: if request.auth != null && !bloqueada() && resource.data.para_uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['creditado', 'baixado'])
+        && (request.resource.data.creditado == true)
+        && (resource.data.baixado == false || request.resource.data.baixado == true);
+    }
     // Presentes enviados pelo @KGM (PNG + frase): só o @KGM cria; o convidado lê o próprio presente e só marca como visto.
     match /presentesKgm/{id} {
       allow create: if ehContaKgm()

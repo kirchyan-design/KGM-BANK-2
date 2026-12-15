@@ -729,6 +729,7 @@ html.intro-on #intro{display:flex}
       <p class="msg" id="epMsg"></p>
       <p class="msg" style="font-size:12px">Quando a pessoa abrir o app, o presente aparece na tela inicial dela, uma única vez.</p>
     </div>
+    <div class="card" id="cardPremios" hidden style="text-align:center"><h2 style="margin-top:0">Prêmio do Sorteio KGM</h2><img class="pres-img" src="premio-envelope-aberto.png" alt="Envelope aberto com o prêmio" loading="lazy"><p class="pres-msg" id="premiosTxt"></p><button class="full" onclick="baixaPremioGuardado()">Baixar PNG</button></div>
     <div class="card pres-box" style="text-align:center">
       <h2 style="margin-top:0">Presentes KGM</h2>
       <p class="pres-sub">KGM Bank &amp; Maison Bloom by Lary</p>
@@ -1202,6 +1203,17 @@ html.intro-on #intro{display:flex}
     <p class="pres-ass">Com carinho, KGM Bank ✨</p>
     <div class="upd-btns"><button onclick="baixaPresKgm()">Baixar presente (PNG)</button><button class="sec" onclick="fechaPresKgm()">Fechar</button></div>
   </div>
+</div>
+<style>#premioOv{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center;color:#fff}
+#premioOv[hidden]{display:none}#premioImg{max-width:100%;max-height:65vh;border-radius:12px}
+#premioImg.treme{animation:pTreme .3s linear 3}#premioImg.abre{animation:pAbre 1s ease-out}
+@keyframes pTreme{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes pAbre{0%{transform:perspective(700px) rotateX(70deg) scale(.5);opacity:0;filter:brightness(3)}100%{transform:none;opacity:1;filter:none}}</style>
+<div id="premioOv" hidden role="dialog" aria-modal="true" aria-labelledby="premioTit">
+<h2 id="premioTit" style="margin:0"></h2>
+<img id="premioImg" alt="Envelope do Sorteio KGM">
+<button type="button" id="premioAbrir" onclick="abrePremio()">Abrir o envelope</button>
+<button type="button" id="premioBaixar" onclick="baixaPremio()" hidden>Baixar PNG</button>
 </div>
 <div class="upd-ov" id="presenteAviso" hidden role="dialog" aria-modal="true" aria-labelledby="presTit">
   <div class="upd-box pres-box">
@@ -3878,7 +3890,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; cancelaContatos(); cancelaKgm(); cancelaEmpLib(); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ paraUsuarios(); paraBloqueio(); }catch(e){} try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; paraPremios(); cancelaContatos(); cancelaKgm(); cancelaEmpLib(); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ paraUsuarios(); paraBloqueio(); }catch(e){} try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
   const o=outraConta();
   if(o>=0){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -4267,7 +4279,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaProdutosLoja(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaPremios(); escutaProdutosLoja(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
@@ -4778,6 +4790,48 @@ async function enviaEnvioLoja(){
   if(ok){ $('lePara').value=''; $('leFrase').value=''; }
 }
 function desenhaEnvioPres(){ const c=$('envioPres'); if(c) c.hidden=!ehKgm(); const sel=$('epImg'); if(sel && sel.options.length<3 && typeof LOJA!=='undefined') LOJA.forEach(p=>sel.add(new Option('Loja: '+p.nome,p.id))); }
+// ---- Sorteio KGM: envelope do prêmio (coleção premiosKgm, criada só pelo servidor) ----
+let cancelaPremios=null, premios=[], premioAtual=null;
+function escutaPremios(){
+  paraPremios(); if(!fs||!usuario) return;
+  cancelaPremios=fs.collection('premiosKgm').where('para_uid','==',usuario.uid).onSnapshot(snap=>{
+    premios=snap.docs.map(d=>({id:d.id, ref:d.ref, ...d.data()})); desenhaPremios(); mostraPremio();
+  }, ()=>{});
+}
+function paraPremios(){ if(cancelaPremios) cancelaPremios(); cancelaPremios=null; premios=[]; premioAtual=null; $('premioOv').hidden=true; desenhaPremios(); }
+function desenhaPremios(){ const n=premios.filter(p=>p.baixado).length; $('cardPremios').hidden=!n; $('premiosTxt').textContent=n?'Você ganhou '+brl(premios.filter(p=>p.baixado).reduce((t,p)=>t+p.valor,0))+' no Sorteio KGM.':''; }
+function mostraPremio(){
+  if(!usuario || (sincAtiva() && !sincPronto)) return;
+  if(premioAtual){ $('premioOv').hidden=false; return; }
+  premioAtual=premios.find(p=>!p.baixado); if(!premioAtual) return;
+  $('premioImg').src='premio-envelope-fechado.png'; $('premioImg').className='';
+  $('premioTit').textContent='Você ganhou um envelope do Sorteio KGM!'; $('premioAbrir').hidden=false; $('premioAbrir').disabled=false; $('premioBaixar').hidden=true;
+  $('premioOv').hidden=false;
+}
+async function abrePremio(){
+  const p=premioAtual; if(!p) return; $('premioAbrir').disabled=true;
+  try{
+    let novo=false;
+    await fs.runTransaction(async tx=>{ const d=await tx.get(p.ref); novo=!d.data().creditado; if(novo) tx.update(p.ref,{creditado:true}); }); // credita uma única vez
+    $('premioImg').className='treme';
+    setTimeout(()=>{ $('premioImg').src='premio-envelope-aberto.png'; $('premioImg').className='abre';
+      if(novo) mov('Prêmio do Sorteio KGM', p.valor);
+      $('premioTit').textContent=brl(p.valor)+' depositado na sua conta! Baixe o PNG para guardar.';
+      $('premioAbrir').hidden=true; $('premioBaixar').hidden=false; },900);
+  }catch(e){ $('premioAbrir').disabled=false; toast('Não foi possível abrir agora. Confira a internet e tente de novo.'); }
+}
+async function baixaPremio(){
+  try{
+    toast('Preparando a imagem…');
+    const png='premio-envelope-aberto.png', blob=await (await fetch(png)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,'premio-sorteio-kgm.png','image/png',{item:'o prêmio', titulo:'Prêmio do Sorteio KGM', dialogo:'Salvar ou enviar o prêmio'});
+    if(r==='sem-plugin') mostraImagem(png,'Segure o dedo sobre a imagem para salvar.');
+    if(premioAtual && $('premioOv').hidden===false){ const p=premioAtual; p.baixado=true; p.ref.update({baixado:true}).catch(()=>{}); premioAtual=null; $('premioOv').hidden=true; aba('presentes'); desenhaPremios(); }
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar. Tente de novo.'); }
+}
+async function baixaPremioGuardado(){ await baixaPremio(); }
+setInterval(mostraPremio,2500);
 let cancelaPresKgm=null, filaPresKgm=[], presKgmAtual=null;
 function escutaPresentesKgm(){
   if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; }
@@ -5146,8 +5200,9 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-14d';
+const NOVIDADES_ID='2026-12-14e';
 const NOVIDADES=[
+  ['Sorteio KGM','Dia 15/12, às 6h, 12h e 18h, 1 pessoa por horário ganha R$ 1 bilhão (3 vencedores no total). O envelope aparece no app de quem ganhar.'],
   ['Contatos separados em duas abas','Na Lista de contatos, pessoas físicas ficam em uma aba e empresas em outra.'],
   ['Pix pelo Kay com confirmação','Antes de o dinheiro sair, o app mostra o destinatário e o valor para você confirmar.'],
   ['Dê um novo nome ao assistente','Você escolhe o nome do Kay: Configurações > Mudar o nome do assistente, ou diga “mudar seu nome” no chat.'],
