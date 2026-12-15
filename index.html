@@ -3753,12 +3753,31 @@ function fazResgateRF(modo){
   }
   fechaRF(); mov(desc, x); toast('Resgate de '+brl(x)+' concluído.');
 }
+// Compra de dólar: quem vende é a KGM. Os reais seguem em Pix para o @KGM e os dólares saem da KGM para o saldo do comprador.
+async function usdCompra(v,c,m){
+  if(usdOcupado) return; usdOcupado=true;
+  try{
+    let dados=null;
+    if(fs && usuario){
+      const k=await fs.collection('chaves').doc('@kgm').get();
+      if(!k.exists){ m.textContent='A KGM não está disponível para vender agora. Tente mais tarde.'; return; }
+      if(k.data().uid!==usuario.uid){ // a própria conta KGM não paga a si mesma
+        const ref=fs.collection('pix').doc();
+        await fs.runTransaction(async tx=>{ tx.set(ref,{para_uid:k.data().uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo:'Compra de '+usdTxt(c)+' (venda de dólar KGM)', recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()}); });
+      }
+    }
+    if(v>db.saldo){ m.textContent='Saldo insuficiente.'; return; }
+    usdLanca(c,'Compra de dólar da KGM'); mov('Compra de Dólar da KGM (USD)', -v);
+    $('invAtVal').value=''; m.textContent=''; toast('A KGM vendeu '+usdTxt(c)+' para você.');
+  }catch(e){ m.textContent='Não foi possível concluir a compra. Confira a internet e tente de novo.'; }
+  finally{ usdOcupado=false; }
+}
 function comprarAtivo(){
   const m=$('invMsgAt'), k=$('invAt').value, v=valorDigitado('invAtVal'), q=COT.q[k];
   if(!q || !cotAtual()){ buscaCotacoes(); return m.textContent='Cotação indisponível ou desatualizada. Aguarde e tente de novo.'; }
   if(!(v>=1)) return m.textContent='Informe um valor de pelo menos R$ 1,00.';
   if(v>db.saldo) return m.textContent='Saldo insuficiente.';
-  if(k==='USD'){ const c=Math.floor(v/q.ask*100); if(c<1) return m.textContent='Valor muito baixo.'; usdLanca(c,'Compra de dólar'); mov('Compra de Dólar americano (USD)', -v); $('invAtVal').value=''; m.textContent=''; return toast(usdTxt(c)+' no seu saldo em dólar.'); }
+  if(k==='USD'){ const c=Math.floor(v/q.ask*100); if(c<1) return m.textContent='Valor muito baixo.'; return usdCompra(v,c,m); }
   const qtd=v/q.ask, I=inv(); let h=I.at.find(x=>x.sym===k);
   if(h){ h.qtd+=qtd; h.custo=r2(h.custo+v); } else I.at.push({sym:k, qtd, custo:v});
   mov('Compra de '+ATIVOS[k].nome+' ('+k+')', -v); $('invAtVal').value=''; m.textContent=''; toast('Compra realizada a '+brlx(q.ask,4)+'.');
@@ -5304,9 +5323,10 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-15c';
+const NOVIDADES_ID='2026-12-15d';
 const NOVIDADES=[
   ['Empresas aceitam Dólar','Envie dólar para o @ de uma empresa. O valor cai no saldo em dólar dela.'],
+  ['Dólar vendido pela KGM','Ao comprar dólar, o pagamento vai para a KGM, que vende o dólar para você.'],
   ['Moeda na tela inicial','Escolha ver o saldo em Real ou em Dólar na página inicial.'],
   ['Saldo em Dólar','Compre dólar em Investimentos, guarde no saldo em dólar e envie para outros usuários.'],
   ['Sorteio KGM','Dia 15/12, às 6h, 12h e 18h, 1 pessoa por horário ganha R$ 1 bilhão (3 vencedores no total). O envelope aparece no app de quem ganhar.'],
