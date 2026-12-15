@@ -4470,13 +4470,15 @@ function escutaUsuarios(){
   if(!fs||!usuario||!ehKgm()){ paraUsuarios(); return; }
   if(unsubUsers && usersUid===usuario.uid){ d.hidden=false; return; }
   paraUsuarios(); usersUid=usuario.uid; d.hidden=false;
-  unsubUsers=fs.collection('saldos').onSnapshot(snap=>{ $('diUsersN').textContent=snap.size; d.hidden=false; todosUsers=snap.docs.map(x=>x.data()); saldosCache=todosUsers; if(unsubSaldos){ try{ desenhaSaldos(); desenhaContatos(); }catch(e){} } try{ kgmAdotaTodos(); }catch(e){} },
-    err=>{ unsubUsers=null; usersUid=''; $('diUsersN').textContent='—'; });
+  // Conta os @ de pessoas no diretório 'chaves' (tipo 'usuario'): todo cadastro com nome de usuário entra aqui, sem depender de abrir a versão nova.
+  unsubUsers=fs.collection('chaves').where('tipo','==','usuario').onSnapshot(snap=>{
+    let n=0; snap.forEach(x=>{ if(x.id.charAt(0)==='@') n++; });
+    $('diUsersN').textContent=n; d.hidden=false;
+  }, err=>{ unsubUsers=null; usersUid=''; $('diUsersN').textContent='—'; });
 }
 function paraSaldos(){ if(unsubSaldos){ unsubSaldos(); unsubSaldos=null; } }
 function escutaSaldos(){
   if(!SALDOS_LISTA_ATIVO || unsubSaldos || !fs || !usuario || !ehKgm()) return;
-  if(unsubUsers){ unsubSaldos=()=>{}; saldosCache=(todosUsers||[]).slice(); try{ desenhaSaldos(); desenhaContatos(); }catch(e){} return; } // já existe uma escuta de 'saldos' ligada: reaproveita em vez de abrir outra (metade das leituras)
   unsubSaldos=fs.collection('saldos').onSnapshot(snap=>{ saldosCache=snap.docs.map(d=>d.data()); desenhaSaldos(); desenhaContatos(); },
     err=>{ unsubSaldos=null; $('listaSaldos').innerHTML='<p class="msg">Não foi possível carregar os saldos. '+((err&&err.code==='permission-denied')?'Publique as regras do arquivo firestore.rules no Firebase.':'Confira a internet e tente de novo.')+'</p>'; });
 }
