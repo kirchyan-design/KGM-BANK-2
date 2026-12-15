@@ -116,6 +116,18 @@ service cloud.firestore {
         && (request.resource.data.creditado == true)
         && (resource.data.baixado == false || request.resource.data.baixado == true);
     }
+    // Envio de saldo em dólar (valor em centavos): quem envia cria; só o destinatário marca como recebido.
+    match /pixDolar/{id} {
+      allow create: if request.auth != null && !bloqueada()
+        && request.resource.data.de_uid == request.auth.uid
+        && request.resource.data.recebido == false
+        && request.resource.data.valor is int && request.resource.data.valor > 0;
+      allow read: if request.auth != null
+        && (resource.data.para_uid == request.auth.uid || resource.data.de_uid == request.auth.uid);
+      allow update: if request.auth != null && resource.data.para_uid == request.auth.uid
+        && resource.data.recebido == false && request.resource.data.recebido == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recebido']);
+    }
     // Presentes enviados pelo @KGM (PNG + frase): só o @KGM cria; o convidado lê o próprio presente e só marca como visto.
     match /presentesKgm/{id} {
       allow create: if ehContaKgm()
