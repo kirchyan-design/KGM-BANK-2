@@ -48,22 +48,6 @@ service cloud.firestore {
         && request.resource.data.foto.size() < 200000;
     }
 
-    // SORTEIO MAISON BLOOM (temporário): inscrição com o @ do Instagram, uma por conta (id = uid da conta).
-    // Aberto até 23:59 de 15/12/2026 (Brasília = 02:59:59 UTC de 16/12). Depois disso só o @KGM lê a lista.
-    function sorteioAberto(){
-      return request.time < timestamp.date(2026, 12, 16) + duration.value(3, 'h');
-    }
-    match /sorteioMaisonBloom/{uid} {
-      allow read: if request.auth != null && (sorteioAberto() || ehContaKgm());
-      allow create, update: if request.auth != null && !bloqueada() && sorteioAberto()
-        && request.auth.uid == uid
-        && request.resource.data.uid == uid
-        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
-        && request.resource.data.insta is string && request.resource.data.insta.matches('^[a-z0-9._]{1,30}$')
-        && request.resource.data.ts is number;
-      allow delete: if request.auth != null && request.auth.uid == uid && sorteioAberto();
-    }
-
     // Tokens de notificação push: só o dono lê e grava os tokens dos próprios aparelhos (o servidor lê com credencial de administrador).
     match /tokens/{uid} {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
@@ -276,11 +260,13 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && get(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.uid == request.auth.uid
         && request.resource.data.nome is string && request.resource.data.nome.size() >= 1 && request.resource.data.nome.size() <= 60
-        && request.resource.data.preco is number && request.resource.data.preco > 0
+        && request.resource.data.preco is number && request.resource.data.preco >= 0
+        && (request.resource.data.preco > 0 || request.resource.data.get('usd', 0) > 0)
+        && (!('usd' in request.resource.data) || (request.resource.data.usd is int && request.resource.data.usd > 0 && request.resource.data.usd <= 100000000))
         && request.resource.data.img is string && request.resource.data.img.size() <= 400000
         && (!('qtd' in request.resource.data) || (request.resource.data.qtd is int && request.resource.data.qtd >= 1 && request.resource.data.qtd <= 20))
         && request.resource.data.pix is bool && request.resource.data.credito is bool
-        && (request.resource.data.pix || request.resource.data.credito)
+        && (request.resource.data.pix || request.resource.data.credito || request.resource.data.get('usd', 0) > 0)
         && (!('estoque' in request.resource.data) || (request.resource.data.estoque is int && request.resource.data.estoque >= 1 && request.resource.data.estoque <= 100000))
         && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados == get(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('usados', 0) + 1
         && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados <= getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('limite', 10);
@@ -323,13 +309,22 @@ service cloud.firestore {
       let pr = get(/databases/$(database)/documents/marketProdutos/$(prodId)).data;
       return px.de_uid == request.auth.uid && px.produto == prodId && px.para_chave == pr.loja && px.valor == pr.preco;
     }
+    // Compra em dólar: vale um pixDolar do próprio comprador, para a loja do produto, no valor em dólar (centavos) do produto.
+    function compraMarketUsdOk(pixId, prodId){
+      let px = get(/databases/$(database)/documents/pixDolar/$(pixId)).data;
+      let pr = get(/databases/$(database)/documents/marketProdutos/$(prodId)).data;
+      return px.de_uid == request.auth.uid && px.produto == prodId && px.para_chave == pr.loja
+        && pr.get('usd', 0) > 0 && px.valor == pr.usd;
+    }
     match /marketCompras/{id} {
       allow read: if request.auth != null && resource.data.uid == request.auth.uid;
       allow create: if request.auth != null && !bloqueada()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.produto is string && request.resource.data.pix is string
         && id == request.auth.uid + '_' + request.resource.data.produto
-        && compraMarketOk(request.resource.data.pix, request.resource.data.produto);
+        && (request.resource.data.get('forma', 'pix') == 'dolar'
+            ? compraMarketUsdOk(request.resource.data.pix, request.resource.data.produto)
+            : compraMarketOk(request.resource.data.pix, request.resource.data.produto));
     }
 
     // Conta conjunta: duas pessoas, um saldo compartilhado. Só as duas leem e movimentam; os membros e @ nunca mudam depois de criada.
