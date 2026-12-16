@@ -227,6 +227,136 @@ html[data-tema] .tema-btn .lua{display:block}
 .seg button.on{background:var(--pix);color:var(--ink);border-color:var(--olive)}
 .sr-i{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}.sr-i:last-child{border-bottom:0}.sr-i .sr-n{min-width:36px;color:var(--mut);font-variant-numeric:tabular-nums}.sr-i b{word-break:break-all}.sr-i small{color:var(--mut);margin-left:auto}.sr-i.eu{background:rgba(8,124,120,.22);border-radius:8px}
 .kay-fab{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;width:62px;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));animation:kayFlutua 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}.kay-fab img{display:block;width:100%;height:auto}.kay-fab:active{transform:scale(.94)}@keyframes kayFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@media (prefers-reduced-motion:reduce){.kay-fab{animation:none}}.kay-tit{display:flex;align-items:center;gap:10px}.kay-tit img{width:44px;height:auto}.kay-tit small{font-weight:400;color:var(--mut);font-size:.8rem}
+
+/* ---- Skins do Kay + Loja KGM sofisticada ---- */
+@keyframes skFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes skFloatS{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes skHover{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes skSwagger{0%,100%{transform:rotate(-2.5deg) translateY(0)}25%{transform:rotate(0) translateY(-6px)}50%{transform:rotate(2.5deg) translateY(0)}75%{transform:rotate(0) translateY(-6px)}}
+@keyframes skJelly{0%,100%{transform:scale(1,1)}25%{transform:scale(1.07,.93)}50%{transform:scale(.95,1.06)}75%{transform:scale(1.03,.98)}}
+@keyframes skBeat{0%,100%{transform:scale(1)}10%{transform:scale(1.08,.94)}22%{transform:scale(.97,1.04)}40%{transform:scale(1)}}
+@keyframes skSway{0%,100%{transform:translateX(-4px) rotate(-1.5deg)}50%{transform:translateX(4px) rotate(1.5deg)}}
+@keyframes skNod{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-3deg) translateY(-4px)}60%{transform:rotate(2deg) translateY(0)}}
+@keyframes skWobble{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-4px)}}
+@keyframes skBounce{0%,100%{transform:translateY(0) scale(1.04,.96)}40%{transform:translateY(-16px) scale(.96,1.05)}55%{transform:translateY(-16px) scale(.97,1.04)}}
+@keyframes skFly{0%,100%{transform:translate(0,0) rotate(-3deg)}33%{transform:translate(5px,-11px) rotate(3deg)}66%{transform:translate(-5px,-4px) rotate(-2deg)}}
+@keyframes skStalk{0%,88%,100%{transform:translateX(0) rotate(0)}22%{transform:translateX(-3px) rotate(-1.5deg)}55%{transform:translateX(3px) rotate(1.5deg)}90%{transform:translateX(-5px) skewX(7deg)}92%{transform:translateX(5px) skewX(-7deg)}94%{transform:translateX(-2px)}96%{transform:translateX(0)}}
+@keyframes skGlow{0%,100%{filter:drop-shadow(0 0 5px var(--gl,transparent))}50%{filter:drop-shadow(0 0 16px var(--gl,transparent))}}
+@keyframes skAura{0%,100%{opacity:.26;transform:scale(.94)}50%{opacity:.55;transform:scale(1.05)}}
+@keyframes skHue{to{filter:hue-rotate(360deg)}}
+@keyframes skTwinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
+@keyframes skRise{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:.95}100%{opacity:0;transform:translateY(-180px) scale(1.1)}}
+@keyframes skEq{0%,100%{transform:scaleY(.25)}30%{transform:scaleY(1)}60%{transform:scaleY(.5)}}
+@keyframes skRing{0%{opacity:.85;transform:scale(.35)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes skOrbit{from{transform:rotate(0) translateX(calc(var(--r,46px)*var(--k,1))) rotate(0)}to{transform:rotate(360deg) translateX(calc(var(--r,46px)*var(--k,1))) rotate(-360deg)}}
+@keyframes skScan{0%{transform:translateY(0);opacity:0}10%,90%{opacity:1}100%{transform:translateY(var(--h,175px));opacity:0}}
+@keyframes skShine{0%,55%{left:-40%}100%{left:130%}}
+@keyframes skFall{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(260px);opacity:0}}
+@keyframes skIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+img.kay-img.skin{object-fit:contain;animation:skFloatS 3s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+.kay-tit img.kay-img.skin{width:44px;height:50px}
+.kay-fab.sk-on{width:74px;height:86px;animation:none}
+.kay-fab.sk-on img{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.sk-stage{position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.38))}
+.sk-stage::before{content:"";position:absolute;inset:8% 2% 0;background:radial-gradient(closest-side at 50% 58%,var(--gl,#2dd4bf),transparent 72%);opacity:.38;z-index:0;animation:skAura 3.4s ease-in-out infinite}
+.sk-stage::after{content:"";position:absolute;left:20%;right:20%;bottom:3%;height:8%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);border-radius:50%;z-index:1}
+.sk-stage img{position:relative;z-index:2;height:88%;max-width:88%;width:auto;object-fit:contain;margin-bottom:6%;transform-origin:50% 100%;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.sk-stage[data-sk="galaxia"]::before{animation:skAura 3.4s ease-in-out infinite,skHue 8s linear infinite}
+.sk-stage i{position:absolute;z-index:3;pointer-events:none;opacity:0;font-style:normal}
+.sk-sm{height:190px;--h:175px;--r:46px}
+.sk-lg{height:340px;--h:320px;--r:84px;border-radius:18px;margin-bottom:12px}
+.sk-stage[data-fx="sparkle"] i,.sk-stage[data-fx="stars"] i{animation:skTwinkle 2.4s ease-in-out infinite}
+.sk-stage[data-fx="sparkle"] i{width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px var(--gl)}
+.sk-stage[data-fx="stars"] i{font-size:15px;line-height:1;color:var(--gl);text-shadow:0 0 8px var(--gl)}
+.sk-stage[data-fx="stars"] i::before{content:"✦"}
+.sk-stage[data-fx="sparkle"] i:nth-child(1),.sk-stage[data-fx="stars"] i:nth-child(1){left:12%;top:22%}
+.sk-stage[data-fx="sparkle"] i:nth-child(2),.sk-stage[data-fx="stars"] i:nth-child(2){left:80%;top:16%;animation-delay:.5s}
+.sk-stage[data-fx="sparkle"] i:nth-child(3),.sk-stage[data-fx="stars"] i:nth-child(3){left:22%;top:58%;animation-delay:1s}
+.sk-stage[data-fx="sparkle"] i:nth-child(4),.sk-stage[data-fx="stars"] i:nth-child(4){left:76%;top:52%;animation-delay:1.5s}
+.sk-stage[data-fx="sparkle"] i:nth-child(5),.sk-stage[data-fx="stars"] i:nth-child(5){left:50%;top:8%;animation-delay:1.9s}
+.sk-stage[data-fx="sparkle"] i:nth-child(6),.sk-stage[data-fx="stars"] i:nth-child(6){left:88%;top:74%;animation-delay:2.2s}
+.sk-stage[data-fx="rise"] i,.sk-stage[data-fx="hearts"] i,.sk-stage[data-fx="bubbles"] i{bottom:8%;animation:skRise 3.4s linear infinite}
+.sk-stage[data-fx="rise"] i{width:5px;height:5px;border-radius:50%;background:var(--gl);box-shadow:0 0 8px 2px var(--gl)}
+.sk-stage[data-fx="bubbles"] i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--gl);background:rgba(255,255,255,.1)}
+.sk-stage[data-fx="hearts"] i{font-size:14px;line-height:1;color:var(--gl);text-shadow:0 0 8px var(--gl)}
+.sk-stage[data-fx="hearts"] i::before{content:"♥"}
+.sk-stage[data-fx="rise"] i:nth-child(1),.sk-stage[data-fx="hearts"] i:nth-child(1),.sk-stage[data-fx="bubbles"] i:nth-child(1){left:14%}
+.sk-stage[data-fx="rise"] i:nth-child(2),.sk-stage[data-fx="hearts"] i:nth-child(2),.sk-stage[data-fx="bubbles"] i:nth-child(2){left:30%;animation-delay:.7s}
+.sk-stage[data-fx="rise"] i:nth-child(3),.sk-stage[data-fx="hearts"] i:nth-child(3),.sk-stage[data-fx="bubbles"] i:nth-child(3){left:46%;animation-delay:1.4s}
+.sk-stage[data-fx="rise"] i:nth-child(4),.sk-stage[data-fx="hearts"] i:nth-child(4),.sk-stage[data-fx="bubbles"] i:nth-child(4){left:62%;animation-delay:2.1s}
+.sk-stage[data-fx="rise"] i:nth-child(5),.sk-stage[data-fx="hearts"] i:nth-child(5),.sk-stage[data-fx="bubbles"] i:nth-child(5){left:78%;animation-delay:2.8s}
+.sk-stage[data-fx="rise"] i:nth-child(6),.sk-stage[data-fx="hearts"] i:nth-child(6),.sk-stage[data-fx="bubbles"] i:nth-child(6){left:90%;animation-delay:1.1s}
+.sk-stage[data-fx="eq"] i{z-index:1;bottom:0;width:11%;height:46%;border-radius:6px 6px 0 0;background:linear-gradient(to top,var(--gl),transparent);transform-origin:50% 100%;animation:skEq .96s ease-in-out infinite;opacity:.75}
+.sk-stage[data-fx="eq"] i:nth-child(1){left:5%}.sk-stage[data-fx="eq"] i:nth-child(2){left:20%;animation-delay:.2s}.sk-stage[data-fx="eq"] i:nth-child(3){left:35%;animation-delay:.4s}.sk-stage[data-fx="eq"] i:nth-child(4){left:54%;animation-delay:.1s}.sk-stage[data-fx="eq"] i:nth-child(5){left:69%;animation-delay:.3s}.sk-stage[data-fx="eq"] i:nth-child(6){left:84%;animation-delay:.5s}
+.sk-stage[data-fx="rings"] i{z-index:1;left:50%;top:52%;width:46%;aspect-ratio:1;margin:-23% 0 0 -23%;border:2px solid var(--gl);border-radius:50%;animation:skRing 3s ease-out infinite}
+.sk-stage[data-fx="rings"] i:nth-child(2){animation-delay:1s}.sk-stage[data-fx="rings"] i:nth-child(3){animation-delay:2s}
+.sk-stage[data-fx="rings"] i:nth-child(n+4),.sk-stage[data-fx="scan"] i:nth-child(n+2),.sk-stage[data-fx="shine"] i:nth-child(n+2){display:none}
+.sk-stage[data-fx="orbit"] i{left:50%;top:52%;width:7px;height:7px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px var(--gl);opacity:1;animation:skOrbit 5s linear infinite}
+.sk-stage[data-fx="orbit"] i:nth-child(2){animation-delay:-2.5s}.sk-stage[data-fx="orbit"] i:nth-child(3){--k:.7;animation-delay:-1s;animation-duration:3.6s}.sk-stage[data-fx="orbit"] i:nth-child(4){--k:.7;animation-delay:-2.8s;animation-duration:3.6s}.sk-stage[data-fx="orbit"] i:nth-child(5){--k:1.25;animation-delay:-.5s;animation-duration:7s}.sk-stage[data-fx="orbit"] i:nth-child(6){--k:1.25;animation-delay:-4s;animation-duration:7s}
+.sk-stage[data-fx="scan"] i:nth-child(1){left:6%;right:6%;top:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gl),transparent);box-shadow:0 0 14px 2px var(--gl);animation:skScan 2.8s ease-in-out infinite}
+.sk-stage[data-fx="shine"] i:nth-child(1){top:-10%;bottom:-10%;left:-40%;width:28%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);opacity:1;animation:skShine 3.2s ease-in-out infinite;mix-blend-mode:overlay}
+.sk-stage[data-fx="speed"] i{z-index:1;top:-20%;width:2px;height:34px;border-radius:2px;background:linear-gradient(to bottom,transparent,var(--gl));animation:skFall 1.3s linear infinite}
+.sk-stage[data-fx="speed"] i:nth-child(1){left:10%}.sk-stage[data-fx="speed"] i:nth-child(2){left:25%;animation-delay:.5s}.sk-stage[data-fx="speed"] i:nth-child(3){left:42%;animation-delay:.2s}.sk-stage[data-fx="speed"] i:nth-child(4){left:60%;animation-delay:.8s}.sk-stage[data-fx="speed"] i:nth-child(5){left:76%;animation-delay:.35s}.sk-stage[data-fx="speed"] i:nth-child(6){left:90%;animation-delay:1s}
+.sk-stage img[data-sk="classic"]{animation:skFloat 3.4s ease-in-out infinite}
+.lj-hero{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px 18px;margin-bottom:12px;background:radial-gradient(120% 140% at 0% 0%,rgba(201,162,75,.28),transparent 55%),linear-gradient(135deg,var(--card),rgba(0,0,0,.35));border:1px solid rgba(201,162,75,.45);display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.lj-hero::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-40%;width:28%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);transform:skewX(-18deg);animation:skShine 6s ease-in-out infinite;pointer-events:none}
+.lj-hero small{display:block;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--mut)}
+.lj-hero h2{margin:2px 0 4px;font-size:26px;color:#c9a24b;letter-spacing:.4px}
+.lj-hero p{margin:0;font-size:13px;line-height:1.45;color:var(--mut);max-width:210px}
+.lj-saldo{text-align:right;flex:none;position:relative;z-index:1}.lj-saldo span{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}.lj-saldo b{font-size:16px;color:var(--ink)}
+.lj-tabs{display:flex;gap:6px;padding:4px;border-radius:99px;background:rgba(0,0,0,.28);border:1px solid var(--line);margin-bottom:12px}
+.lj-tabs button{flex:1;width:auto;margin:0;padding:10px 8px;border-radius:99px;border:0;background:transparent;color:var(--mut);font-weight:600;box-shadow:none}
+.lj-tabs button.on{background:linear-gradient(135deg,#c9a24b,#e6c878);color:#1a1405}
+.lj-count{margin:0 2px 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sk-card{border:1px solid var(--line);background:var(--card);border-radius:20px;overflow:hidden;cursor:pointer;animation:skIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .2s,box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
+.sk-card:active{transform:scale(.97)}
+.sk-card.uso{border-color:#c9a24b;box-shadow:0 0 0 1px #c9a24b,0 8px 22px rgba(201,162,75,.2)}
+.sk-info{padding:10px 10px 12px;text-align:center}
+.sk-info h3{margin:0 0 6px;font-size:14px}
+.sk-info button{margin:8px 0 0;padding:9px 10px;font-size:13px}
+.sk-preco{display:block;font-weight:700;color:#c9a24b;font-size:16px}
+.sk-tag{display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--mut);color:var(--mut);border-radius:99px;padding:2px 9px}
+.sk-tag.uso{color:#c9a24b;border-color:#c9a24b}
+.sk-sheet{text-align:center;position:relative}
+.sk-sheet small.sk-tg{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c9a24b}
+.sk-sheet h2{margin:2px 0 4px}
+.sk-x{position:absolute;right:10px;top:8px;width:34px;height:34px;padding:0;margin:0;border-radius:50%;z-index:5;font-size:20px;line-height:1;background:rgba(0,0,0,.45);color:#fff;border:0}
+.sk-cfg{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sk-cfg-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.sk-cfg-t span{color:#c9a24b;font-size:13px}
+.sk-cfg-row{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px;scroll-snap-type:x proximity}
+.sk-chip{flex:none;width:86px;margin:0;padding:8px 6px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;scroll-snap-align:start}
+.sk-chip img{height:74px;width:auto;max-width:100%;object-fit:contain}
+.sk-chip.on{border-color:#c9a24b;box-shadow:0 0 0 1px #c9a24b}
+@media (prefers-reduced-motion:reduce){img.kay-img.skin,.sk-stage img,.sk-stage i,.sk-stage::before,.sk-card,.lj-hero::after{animation:none!important}.sk-stage i{opacity:0}}
+[data-sk="cosmos"]{--gl:#8b5cf6}
+.sk-stage img[data-sk="cosmos"],.kay-fab.sk-on img[data-sk="cosmos"]{animation:skFloat 3.6s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="cacador"]{--gl:#ff2a2a}
+.sk-stage img[data-sk="cacador"],.kay-fab.sk-on img[data-sk="cacador"]{animation:skStalk 5s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="piloto"]{--gl:#a78bfa}
+.sk-stage img[data-sk="piloto"],.kay-fab.sk-on img[data-sk="piloto"]{animation:skHover 3.2s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="black"]{--gl:#e5e7eb}
+.sk-stage img[data-sk="black"],.kay-fab.sk-on img[data-sk="black"]{animation:skSwagger 2.6s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="urso"]{--gl:#ff3df0}
+.sk-stage img[data-sk="urso"],.kay-fab.sk-on img[data-sk="urso"]{animation:skJelly 1.9s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="dj"]{--gl:#38bdf8}
+.sk-stage img[data-sk="dj"],.kay-fab.sk-on img[data-sk="dj"]{animation:skBeat .96s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="moletom"]{--gl:#e879f9}
+.sk-stage img[data-sk="moletom"],.kay-fab.sk-on img[data-sk="moletom"]{animation:skSway 3.2s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="azul"]{--gl:#22d3ee}
+.sk-stage img[data-sk="azul"],.kay-fab.sk-on img[data-sk="azul"]{animation:skNod 2.4s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="coelha"]{--gl:#f9a8d4}
+.sk-stage img[data-sk="coelha"],.kay-fab.sk-on img[data-sk="coelha"]{animation:skWobble 2.8s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="kawaii"]{--gl:#c4b5fd}
+.sk-stage img[data-sk="kawaii"],.kay-fab.sk-on img[data-sk="kawaii"]{animation:skBounce 1.6s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="rosa"]{--gl:#f472b6}
+.sk-stage img[data-sk="rosa"],.kay-fab.sk-on img[data-sk="rosa"]{animation:skFly 3.8s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="galaxia"]{--gl:#60a5fa}
+.sk-stage img[data-sk="galaxia"],.kay-fab.sk-on img[data-sk="galaxia"]{animation:skFloat 4.4s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="violeta"]{--gl:#a855f7}
+.sk-stage img[data-sk="violeta"],.kay-fab.sk-on img[data-sk="violeta"]{animation:skFly 3.1s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+.sk-stage[data-sk="classic"]{--gl:#2dd4bf}
+
 .ia-in #iaMic{display:flex;align-items:center;justify-content:center;padding:0 12px}.ia-in #iaMic.on{background:#b3261e;color:#fff;border-color:#b3261e;animation:iaPulsa 1s ease-in-out infinite}@keyframes iaPulsa{50%{opacity:.55}}.ia-voz{font-size:.8rem;margin:8px 0 0}
 .ia-log{max-height:52vh;overflow-y:auto;padding:4px 2px;margin:8px 0}.ia-m{max-width:90%;padding:10px 12px;border-radius:14px;margin:8px 0;white-space:pre-wrap;word-break:break-word;line-height:1.4;background:rgba(127,127,127,.16)}.ia-m.eu{margin-left:auto;background:var(--pix);color:var(--ink)}.ia-bs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.ia-bs button,.ia-chips button{width:auto;padding:7px 12px;font-size:.85rem}.ia-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ia-in{display:flex;gap:8px;margin-top:8px}.ia-in input{flex:1;margin:0}.ia-in button{width:auto;margin:0}
 .cv.cred{background:linear-gradient(135deg,#17120b 0%,#3d3220 55%,#b98b3c 140%)}
@@ -773,7 +903,7 @@ html.intro-on #intro{display:flex}
   </section>
 
   <section id="tab-ia" hidden>
-    <div class="card"><h2 class="kay-tit"><img src="kay.png" alt="" width="44" height="46"><span><span class="kay-ap">Kay</span> <small>IA KGM</small></span></h2>
+    <div class="card"><h2 class="kay-tit"><img class="kay-img" src="kay.png" alt="" width="44" height="46"><span><span class="kay-ap">Kay</span> <small>IA KGM</small></span></h2>
       <p class="msg" style="margin-top:0">Eu sou o <span class="kay-ap">Kay</span>, o assistente do KGM Bank: tiro dúvidas e faço atalhos por você (abro telas e envio Pix). Pix pedido a mim só é enviado depois que você confirmar.</p>
       <div class="ia-log" id="iaLog" aria-live="polite"></div>
       <div class="ia-chips" id="iaChips"></div>
@@ -949,8 +1079,12 @@ html.intro-on #intro{display:flex}
   </section>
 
   <section id="tab-loja" hidden>
+    <div class="lj-hero"><div style="position:relative;z-index:1"><small>KGM Bank</small><h2>Loja KGM</h2><p>Skins exclusivas para o Kay e produtos da marca. Pague com saldo ou em até 12x sem juros.</p></div><div class="lj-saldo"><span>Seu saldo</span><b id="ljSaldo"></b></div></div>
+    <div class="lj-tabs" role="tablist" aria-label="Seções da loja"><button type="button" role="tab" id="ljTabSkins" class="on" onclick="ljAba('skins')">Skins do Kay</button><button type="button" role="tab" id="ljTabProd" onclick="ljAba('prod')">Produtos</button></div>
+    <div id="ljSkins"><p class="lj-count" id="ljSkinCont"></p><div id="ljSkinsGrid"></div></div>
+    <div id="ljProd" hidden>
     <div class="card pres-box" style="text-align:center">
-      <h2 style="margin-top:0">Loja KGM</h2>
+      <h2 style="margin-top:0">Produtos KGM</h2>
       <p class="pres-sub">KGM Bank</p>
       <p class="pres-msg">Pague com o saldo da sua conta. O valor cai direto na conta @KGM e o download do produto é liberado na hora, depois do pagamento.</p>
       <p class="pres-msg" style="font-size:12px;opacity:.8">Nesta aba, print de tela e cópia da imagem são bloqueados.</p>
@@ -969,6 +1103,7 @@ html.intro-on #intro{display:flex}
       <p class="msg" style="font-size:12px">Quem ainda não comprou vê só uma amostra reduzida com marca d'água; o PNG original é liberado depois do pagamento.</p>
     </div>
     <div class="loja-lista" id="lojaLista"></div>
+    </div>
   </section>
   <section id="tab-pix" hidden>
     <div class="card">
@@ -1013,6 +1148,10 @@ html.intro-on #intro{display:flex}
       <div class="msg" style="margin-top:0">O <span class="kay-ap">Kay</span> está sempre ativo: ele fica no canto da tela e abre a conversa com um toque. Ele te chama de <b id="kayNomeAtual"></b>.</div>
       <button class="sec full2" onclick="kayPerguntaNome(true)">Mudar como o <span class="kay-ap">Kay</span> me chama</button>
       <button class="sec full2" onclick="kayPerguntaApelido()">Mudar o nome do assistente</button>
+      <div class="sk-cfg"><div class="sk-cfg-t"><b>Skin do <span class="kay-ap">Kay</span></b><span id="skCfgNome"></span></div>
+        <div class="sk-cfg-row" id="skCfgLista"></div>
+        <div class="msg" id="skCfgInfo" style="margin:0 0 6px"></div>
+        <button class="sec full2" onclick="irPara('loja');ljAba('skins')">Comprar mais skins na Loja KGM</button></div>
     </div>
     <div class="card"><h2>Notificações</h2>
       <div class="msg" style="margin-top:0">Avisos de Pix recebido, nova postagem, nova atualização, novo produto na loja e novo presente (só no app instalado).</div>
@@ -1166,7 +1305,7 @@ html.intro-on #intro{display:flex}
   </section>
 </main>
 <nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-invest" onclick="aba('invest')"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20V9"/></svg>Investimentos</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Pix</button><button id="b-cartao" onclick="aba('cartao')"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button><button id="b-mais" onclick="abreMenuLat()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
-<button type="button" class="kay-fab" id="kayFab" hidden aria-label="Falar com o Kay, a IA do KGM Bank" onclick="irPara('ia')"><img src="kay.png" alt="" width="62" height="64"></button>
+<button type="button" class="kay-fab" id="kayFab" hidden aria-label="Falar com o Kay, a IA do KGM Bank" onclick="irPara('ia')"><img class="kay-img" src="kay.png" alt="" width="62" height="64"></button>
 <div id="drawerBg" class="dbg" hidden onclick="fechaMenuLat()"></div>
 <div id="stView" class="st-view" hidden><div class="st-prog" id="stProg"></div><div class="st-head"><b id="stQuem"></b><span><button id="stDel" hidden onclick="stApaga()">Apagar</button><button onclick="stFecha()">✕</button></span></div><img id="stImg" alt=""><p id="stTxt"></p><div class="st-t1" onclick="stNav(-1)"></div><div class="st-t2" onclick="stNav(1)"></div><div class="st-acoes" id="stAcoes"></div><div class="st-pn" id="stPn" hidden></div></div>
 <aside id="drawer" class="drawer">
@@ -1263,6 +1402,14 @@ html.intro-on #intro{display:flex}
     <p class="msg" style="margin:8px 0 0;font-size:12px">Este aviso aparece só uma vez.</p>
   </div>
 </div>
+<div id="skPrev" class="ov" hidden onclick="if(event.target===this)skFecha()"><div class="sheet sk-sheet" role="dialog" aria-modal="true" aria-labelledby="skPrevNome">
+  <button type="button" class="sk-x" onclick="skFecha()" aria-label="Fechar">×</button>
+  <div id="skPrevPalco"></div>
+  <small class="sk-tg" id="skPrevTag"></small><h2 id="skPrevNome"></h2><p class="msg" id="skPrevDesc" style="margin:0 0 8px"></p>
+  <div id="skPrevPreco"></div>
+  <button class="full" id="skPrevAcao"></button>
+  <button class="sec full" type="button" onclick="skReplay()">▶ Ver a animação de novo</button>
+</div></div>
 <div id="lojaPag" class="ov" hidden><div class="sheet">
   <h2 id="lojaPagTit">Forma de pagamento</h2>
   <p class="msg" id="lojaPagVal" style="margin:4px 0 8px"></p>
@@ -4438,7 +4585,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes); r.empCreditos=uniaoLista(r.empCreditos,outro.empCreditos);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.usdMov=uniaoPor(r.usdMov,outro.usdMov,'id'); r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id'); r.emprestimos=uniaoPor(r.emprestimos,outro.emprestimos,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.novLoja=!!(r.novLoja||outro.novLoja);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.novLoja=!!(r.novLoja||outro.novLoja); r.kaySkins=uniaoLista(r.kaySkins,outro.kaySkins);
   return r;
 }
 function agendaSync(){ if(!uidSync) return; clearTimeout(tSync); tSync=setTimeout(()=>{ tSync=null; enviaNuvem(); },8000); } // espera 8s para juntar várias alterações em um só envio (poupa a cota do Firestore); sai na hora ao minimizar/fechar
@@ -4787,7 +4934,7 @@ async function editaPrecoLoja(id){
     toast(v===0?'Preço original restaurado.':'Preço atualizado para '+brl(v)+'.');
   }catch(e){ toast('Não foi possível salvar o preço. Publique as regras do Firestore.'); }
 }
-const lojaPago = p => ehKgm() || (db.loja||[]).includes(p.id);
+const lojaPago = p => p.skin ? skinTem(skinPor(p.skin)) : (ehKgm() || (db.loja||[]).includes(p.id));
 // Amostra nítida dos produtos cadastrados: refeita na hora a partir do PNG do produto, só com marca d'água (sem desfoque).
 // Assim também ficam nítidos os produtos antigos, cuja amostra borrada já estava guardada no banco.
 const amostrasNitidas={}, amostrasFazendo={};
@@ -4808,6 +4955,7 @@ function amostraNitida(p){
   return p.amostra;
 }
 function desenhaLoja(){
+  try{ desenhaSkinsLoja(); }catch(e){}
   const el=$('lojaLista'); if(!el) return;
   const nv=$('lojaNovo'); if(nv) nv.hidden=!ehKgm();
   el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
@@ -4840,8 +4988,9 @@ function escolheFormaLoja(p){ // devolve {forma:'saldo'} ou {forma:'credito', n,
     $('lojaPag').onclick=ev=>{ if(ev.target===$('lojaPag')) fim(null); };
   });
 }
-async function comprarLoja(id){
-  const p=LOJA.find(x=>x.id===id); if(!p || lojaPago(p) || ocupadoLoja) return;
+async function comprarLoja(id){ const p=LOJA.find(x=>x.id===id); if(p) return comprarItemLoja(p); }
+async function comprarItemLoja(p){ // serve para produtos da loja e para skins do Kay (p.skin)
+  if(!p || lojaPago(p) || ocupadoLoja) return;
   if(!fs||!usuario) return toast('Entre na sua conta para comprar.');
   const f=await escolheFormaLoja(p); if(!f) return;
   const cred=f.forma==='credito', n=cred?Math.min(12,Math.max(1,f.n)):1, freq=f.freq||'semanal';
@@ -4857,7 +5006,7 @@ async function comprarLoja(id){
     if(!k.exists) return toast('Loja indisponível no momento. Tente de novo mais tarde.');
     const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), motivo=cred?('Loja KGM: '+p.nome+' · cartão de crédito '+n+'x'):('Loja KGM: '+p.nome);
     const formaTxt=cred?('Cartão de crédito · '+n+'x de '+brl(arred2(p.preco/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+'), sem juros'):'Saldo da conta (Pix para @KGM)';
-    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:'Pagar e liberar download', forma:formaTxt}))) return;
+    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:p.skin?'Pagar e liberar skin':'Pagar e liberar download', forma:formaTxt}))) return;
     if(cred){ const disp=arred2(limiteCredito()-usadoCredito()); if(!db.credito||db.credito.bloq||p.preco>disp) return toast('Cartão indisponível ou sem limite.'); }
     else if(p.preco>db.saldo) return toast('Saldo insuficiente.');
     const dados={para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()};
@@ -4865,7 +5014,8 @@ async function comprarLoja(id){
     const ref=await fs.collection('pix').add(dados);
     const agora=Date.now(); let cbLoja=0;
     const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:p.preco, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:'@kgm', para_chave:'@kgm'};
-    db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id);
+    if(p.skin){ db.kaySkins=db.kaySkins||[]; if(!db.kaySkins.includes(p.skin)) db.kaySkins.push(p.skin); }
+    else { db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id); }
     if(cred){
       comp.n=n; comp.freq=freq;
       const per=freq==='diario'?DIA_MS:7*DIA_MS, base=Math.floor(p.preco/n*100)/100, parcelas=[];
@@ -4874,7 +5024,7 @@ async function comprarLoja(id){
       cbLoja=aplicaCashback(p.preco,'Loja KGM: '+p.nome); if(cbLoja) cLoja.cashback=cbLoja;
       salvar(); desenha();
     } else mov('Compra na Loja KGM: '+p.nome, -p.preco, motivo, comp);
-    desenhaLoja(); toast('Pagamento feito. Download liberado!'+(cbLoja?' Cashback de '+brl(cbLoja)+' no seu saldo.':''));
+    desenhaLoja(); if(p.skin) skinCompraOk(p.skin,cbLoja); else toast('Pagamento feito. Download liberado!'+(cbLoja?' Cashback de '+brl(cbLoja)+' no seu saldo.':''));
   }catch(err){
     toast((err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique o firestore.rules no Firebase.' : 'Não foi possível pagar agora. Confira a internet e tente de novo.');
   }finally{ ocupadoLoja=false; }
@@ -4889,6 +5039,84 @@ async function baixaLoja(id){
     if(r==='sem-plugin') mostraImagem(p.arq,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente.');
   }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar. Tente de novo.'); }
 }
+// ---- Skins do Kay (Loja KGM): R$ 5.000 cada. db.kaySkins = skins compradas; db.kaySkin = skin em uso ('' = Kay clássico). Sincroniza com a conta. ----
+const SKIN_PRECO=5000;
+const SKINS=[
+  {id:'classic',nome:'Kay Clássico',desc:'O Kay de sempre, já incluso na sua conta.',img:'kay.png',gratis:true,fx:''},
+  {id:'cosmos',nome:'Cosmos Neon',desc:'Capacete violeta com olhos de estrela e jaqueta com a coroa KGM.',img:'skin-cosmos.webp',fx:'sparkle'},
+  {id:'cacador',nome:'Caçador KGM',desc:'Máscara de guerra, tranças e olhar vermelho. Não é para brincar.',img:'skin-cacador.webp',fx:'rise'},
+  {id:'piloto',nome:'Piloto Lilás',desc:'Capacete branco e roxo com fones e traje de missão.',img:'skin-piloto.webp',fx:'scan'},
+  {id:'black',nome:'Black Edition',desc:'Jaqueta college preta e prata, corrente e tênis cinza.',img:'skin-black.webp',fx:'shine'},
+  {id:'urso',nome:'Urso Neon',desc:'Orelhinhas de urso, visor com coroa rosa e traje manchado.',img:'skin-urso.webp',fx:'hearts'},
+  {id:'dj',nome:'DJ Neon',desc:'Fones azul e rosa, correntinha de ouro e muito grave.',img:'skin-dj.webp',fx:'eq'},
+  {id:'moletom',nome:'Moletom Rosa',desc:'Moletom lilás com detalhes em neon e tênis roxo.',img:'skin-moletom.webp',fx:'sparkle'},
+  {id:'azul',nome:'Robô Azul',desc:'Robozinho branco de olhos azuis apontando o caminho.',img:'skin-azul.webp',fx:'orbit'},
+  {id:'coelha',nome:'Coelha Rosa',desc:'Robô de orelhas longas, olhar azul e acabamento rosa.',img:'skin-coelha.webp',fx:'bubbles'},
+  {id:'kawaii',nome:'Kay Fofo',desc:'Carinha sorridente, bochechas rosadas e roxo suave.',img:'skin-kawaii.webp',fx:'stars'},
+  {id:'rosa',nome:'Robô Rosa',desc:'Robô rosa e branco de rostinho pixelado, dando tchau.',img:'skin-rosa.webp',fx:'rings'},
+  {id:'galaxia',nome:'Galáxia',desc:'Visor cheio de estrelas e brilho que muda de cor.',img:'skin-galaxia.webp',fx:'sparkle'},
+  {id:'violeta',nome:'Robô Violeta',desc:'Armadura roxa com neon, voando e acenando.',img:'skin-violeta.webp',fx:'speed'},
+];
+const skinPor = id => SKINS.find(x=>x.id===id) || SKINS[0];
+const skinTem = x => !!x && (x.gratis || ehKgm() || (db.kaySkins||[]).includes(x.id));
+function skinAtiva(){ const x=skinPor((typeof db!=='undefined'&&db&&db.kaySkin)||'classic'); return skinTem(x)?x:SKINS[0]; }
+const kayImgSrc = () => skinAtiva().img;
+const kaySkId = () => skinAtiva().id;
+const kayImgCls = () => skinAtiva().id==='classic' ? '' : ' skin';
+const skProduto = x => ({id:'skin-'+x.id, nome:'Skin do Kay: '+x.nome, preco:SKIN_PRECO, skin:x.id});
+function skStage(x,tam){ return '<div class="sk-stage sk-'+tam+'" data-sk="'+x.id+'" data-fx="'+(x.fx||'')+'"><i></i><i></i><i></i><i></i><i></i><i></i><img data-sk="'+x.id+'" src="'+x.img+'" alt="'+esc(x.nome)+'" draggable="false"></div>'; }
+function kayAplicaSkin(){ // troca a imagem do Kay em todo o app (botão flutuante, conversa, tour, avisos)
+  const a=skinAtiva(), skin=a.id!=='classic';
+  document.querySelectorAll('img.kay-img').forEach(im=>{ if(im.getAttribute('src')!==a.img) im.setAttribute('src',a.img); im.dataset.sk=a.id; im.classList.toggle('skin',skin); });
+  const f=$('kayFab'); if(f) f.classList.toggle('sk-on',skin);
+  desenhaSkinsConfig();
+}
+function desenhaSkinsConfig(){
+  const el=$('skCfgLista'); if(!el) return;
+  const a=skinAtiva(), minhas=SKINS.filter(skinTem);
+  const nm=$('skCfgNome'); if(nm) nm.textContent=a.nome;
+  el.innerHTML=minhas.map(x=>'<button type="button" class="sk-chip'+(x.id===a.id?' on':'')+'" aria-pressed="'+(x.id===a.id)+'" onclick="skAtiva(\''+x.id+'\')"><img src="'+x.img+'" alt="" draggable="false"><span>'+esc(x.nome)+'</span></button>').join('');
+  const c=$('skCfgInfo'); if(c){ const n=minhas.length-1; c.textContent = n>0 ? 'Você tem '+n+(n===1?' skin':' skins')+' do Kay além da clássica. Toque em uma para trocar.' : 'Você ainda não tem skins. Cada uma custa '+brl(SKIN_PRECO)+' na Loja KGM.'; }
+}
+function ljAba(x){
+  const sk = x!=='prod';
+  const a=$('ljSkins'), b=$('ljProd'); if(!a||!b) return;
+  a.hidden=!sk; b.hidden=sk; $('ljTabSkins').classList.toggle('on',sk); $('ljTabProd').classList.toggle('on',!sk);
+  $('ljTabSkins').setAttribute('aria-selected',sk); $('ljTabProd').setAttribute('aria-selected',!sk);
+}
+function desenhaSkinsLoja(){
+  const sd=$('ljSaldo'); if(sd) sd.textContent = ehIlimitado() ? 'Ilimitado' : brl(db.saldo);
+  const g=$('ljSkinsGrid'); if(!g) return;
+  const a=skinAtiva(), n=SKINS.filter(x=>!x.gratis && skinTem(x)).length, total=SKINS.length-1;
+  const ct=$('ljSkinCont'); if(ct) ct.textContent=n+' de '+total+' skins · '+brl(SKIN_PRECO)+' cada';
+  g.innerHTML='<div class="sk-grid">'+SKINS.map((x,i)=>{ const tem=skinTem(x), uso=a.id===x.id;
+    return '<div class="sk-card'+(uso?' uso':'')+'" style="--i:'+i+'" onclick="skAbre(\''+x.id+'\')">'+skStage(x,'sm')
+      +'<div class="sk-info"><h3>'+esc(x.nome)+'</h3>'
+      +(uso?'<span class="sk-tag uso">Em uso</span>':tem?'<span class="sk-tag">'+(x.gratis?'Incluída':'Sua')+'</span>':'<span class="sk-preco">'+brl(SKIN_PRECO)+'</span>')
+      +'<button class="'+(tem?'sec ':'')+'full"'+(uso?' disabled':'')+' onclick="event.stopPropagation();skAcao(\''+x.id+'\')">'+(uso?'Equipada':tem?'Usar':'Comprar')+'</button></div></div>'; }).join('')+'</div>';
+}
+let skPrevId=null, skPrevNovo=false;
+function skPrevDesenha(id){
+  const x=skinPor(id), tem=skinTem(x), uso=skinAtiva().id===id;
+  $('skPrevPalco').innerHTML=skStage(x,'lg');
+  $('skPrevTag').textContent = (skPrevNovo&&tem) ? 'Skin liberada!' : x.gratis ? 'Incluída' : tem ? 'Sua skin' : 'Skin do Kay';
+  $('skPrevNome').textContent=x.nome; $('skPrevDesc').textContent=x.desc;
+  $('skPrevPreco').innerHTML = tem ? '' : '<div class="loja-preco">'+brl(SKIN_PRECO)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(SKIN_PRECO/12))+' sem juros</small>';
+  const b=$('skPrevAcao'); b.disabled=!!uso; b.className = (tem&&uso) ? 'sec full' : 'full';
+  b.textContent = uso ? 'Em uso agora' : tem ? 'Usar esta skin' : 'Comprar por '+brl(SKIN_PRECO);
+  b.onclick=()=>skAcao(id);
+}
+function skAbre(id,novo){ skPrevId=id; skPrevNovo=!!novo; skPrevDesenha(id); $('skPrev').hidden=false; }
+function skFecha(){ $('skPrev').hidden=true; skPrevId=null; skPrevNovo=false; }
+function skReplay(){ if(skPrevId) $('skPrevPalco').innerHTML=skStage(skinPor(skPrevId),'lg'); }
+function skAtiva(id){
+  const x=skinPor(id); if(!skinTem(x)) return;
+  db.kaySkin = id==='classic' ? '' : id; salvar(); kayAplicaSkin(); desenhaSkinsLoja();
+  if(skPrevId) skPrevDesenha(skPrevId);
+  toast(x.id==='classic' ? 'O Kay voltou ao visual clássico.' : 'Skin "'+x.nome+'" ativada!');
+}
+function skAcao(id){ const x=skinPor(id); if(!x) return; if(skinTem(x)) skAtiva(id); else comprarItemLoja(skProduto(x)); }
+function skinCompraOk(id,cb){ desenhaSkinsConfig(); skAbre(id,true); toast('Skin liberada! Toque em "Usar esta skin".'+(cb?' Cashback de '+brl(cb)+' no seu saldo.':'')); }
 // Proteção contra print/cópia na aba Loja. No APK, o Android bloqueia o print de verdade (FLAG_SECURE, ver workflow do APK).
 // No navegador/site não existe bloqueio total: aqui só escondemos a imagem nos atalhos de captura, ao trocar de janela e ao imprimir.
 const lojaAberta = () => { const t=$('tab-loja'); return !!t && !t.hidden; };
@@ -5513,22 +5741,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-15d';
+const NOVIDADES_ID='2026-12-16a';
 const NOVIDADES=[
+  ['Skins do Kay','Na Loja KGM há 13 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
   ['Empresas aceitam Dólar','Envie dólar para o @ de uma empresa. O valor cai no saldo em dólar dela.'],
   ['Dólar vendido pela KGM','Ao comprar dólar, o pagamento vai para a KGM, que vende o dólar para você.'],
   ['Moeda na tela inicial','Escolha ver o saldo em Real ou em Dólar na página inicial.'],
   ['Saldo em Dólar','Compre dólar em Investimentos, guarde no saldo em dólar e envie para outros usuários.'],
   ['Sorteio KGM','Dia 15/12, às 6h, 12h e 18h, 1 pessoa por horário ganha R$ 1 bilhão (3 vencedores no total). O envelope aparece no app de quem ganhar.'],
   ['Contatos separados em duas abas','Na Lista de contatos, pessoas físicas ficam em uma aba e empresas em outra.'],
-  ['Pix pelo Kay com confirmação','Antes de o dinheiro sair, o app mostra o destinatário e o valor para você confirmar.'],
-  ['Dê um novo nome ao assistente','Você escolhe o nome do Kay: Configurações > Mudar o nome do assistente, ou diga “mudar seu nome” no chat.'],
-  ['Introdução em vídeo','O app abre com um vídeo de abertura do KGM Bank. Para desligar, vá em Configurações > Introdução.'],
-  ['Botão voltar do celular','Voltar leva para a página anterior do app. Apertar voltar duas vezes seguidas, rápido, fecha o app.'],
-  ['Cashback no cartão de crédito','Metade (50%) do valor de cada compra no crédito volta na hora para o seu saldo, em débito. Vale também na Loja KGM.'],
-  ['Empréstimo KGM','Peça até R$ 500 milhões com juros de 0,5% ao mês e pague por dia, por semana ou por mês. Abra o menu e toque em Empréstimo.'],
-  ['Mais temas de cor','Oceano, Esmeralda, Violeta, Rosa e Pôr do sol, além dos que já existiam. Escolha em Configurações > Aparência.'],
-  ['Site maior no computador','No navegador do computador, o site ganhou menu lateral fixo e usa a tela larga. O app continua igual.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -5894,7 +6115,7 @@ function kayAvisa(msg, semJanela){
     if(!box){
       box=document.createElement('div'); box.id='kayPix'; box.setAttribute('role','alert');
       box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;max-height:70vh;overflow:auto;z-index:9999;background:var(--card);color:var(--ink);border:2px solid var(--olive2);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)';
-      box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38">'+kayAp().replace(/[<>&]/g,'')+'</b><div></div><button type="button" class="full" style="margin-top:10px">Ok</button>';
+      box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img class="kay-img'+kayImgCls()+'" src="'+kayImgSrc()+'" data-sk="'+kaySkId()+'" alt="" width="36" height="38">'+kayAp().replace(/[<>&]/g,'')+'</b><div></div><button type="button" class="full" style="margin-top:10px">Ok</button>';
       box.querySelector('button').onclick=()=>box.remove();
       document.body.appendChild(box);
     }
@@ -6043,7 +6264,7 @@ function tourPasso(i){
     box.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:440px;margin:auto;max-height:45vh;overflow:auto;z-index:9998;background:var(--card);color:var(--ink);border:2px solid var(--olive2);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)';
     document.body.appendChild(box);
   }
-  box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img src="kay.png" alt="" width="36" height="38"><span></span></b><p style="margin:8px 0"></p><small></small><div style="display:flex;gap:8px;margin-top:10px"></div>';
+  box.innerHTML='<b style="display:flex;align-items:center;gap:8px"><img class="kay-img'+kayImgCls()+'" src="'+kayImgSrc()+'" data-sk="'+kaySkId()+'" alt="" width="36" height="38"><span></span></b><p style="margin:8px 0"></p><small></small><div style="display:flex;gap:8px;margin-top:10px"></div>';
   box.querySelector('span').textContent=kaySubst(titulo); box.querySelector('p').textContent=kaySubst(texto);
   box.querySelector('small').textContent=(i+1)+' de '+TOUR.length;
   const bt=(t,cls,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=cls; b.style.flex='1'; b.onclick=fn; box.querySelector('div').appendChild(b); };
@@ -6129,6 +6350,7 @@ function iaResponde(txt){
   { const mm=String(txt).match(/(?:me\s+chama(?:r)?(?:\s+de|\s+como)?|pode\s+me\s+chamar(?:\s+de|\s+como)?|quero\s+ser\s+chamad[oa](?:\s+de|\s+como)?|meu\s+(?:nome|apelido)\s+(?:é|e))\s+(.+)$/i);
     if(mm){ const nm=kayLimpaNome(mm[1].replace(/[.!?]+$/,'')); if(nm && KAY_NOME_OK.test(nm)){ kayGuardaNome(nm,true); return {r:'Combinado! Agora vou te chamar de '+nm+'.'}; } return {r:'Não consegui entender o nome. Diga, por exemplo: “me chama de Ana”.'}; }
     if(/(como (voce |vc )?me chama|qual (e )?(o )?meu nome|sabe (o )?meu nome)/.test(n)){ if(kayNome()) return {r:'Eu te chamo de '+kayNome()+'. Para mudar, diga “me chama de …”.'}; setTimeout(()=>kayPerguntaNome(false),400); return {r:'Ainda não sei o seu nome! Vou te perguntar.'}; } }
+  if(/\bskins?\b|roupa do (kay|assistente)|aparencia do (kay|assistente)/.test(n)){ setTimeout(()=>{ irPara('loja'); ljAba('skins'); },400); return {r:'Abri a Loja KGM nas skins do Kay: cada uma custa R$ 5.000 e tem a sua animação. Depois de comprar, você troca em Configurações, na parte do Kay.'}; }
   if(/novidade|atualizacoes|atualizacao|o que (ha de |tem de )?(novo|mudou)|ultimas? (mudanca|modificacao|noticia)/.test(n)) return {r:'Últimas atualizações importantes do app:\n'+kayNovidadesTexto()};
   if(/\btour\b|(conhecer|apresent\w*|mostr\w*) (o )?(app|aplicativo)\b|mostr\w* tudo/.test(n)){ iaPf=null; setTimeout(()=>tourPasso(0),600); return {r:'Vamos lá, vou mostrar o app.'}; }
   { const x=iaFluxo(txt); if(x) return x; }
@@ -6199,7 +6421,7 @@ function kayGuardaApelido(nome){ db.kayApelido=(nome==='Kay'?'':nome); salvar();
 function kayPerguntaApelido(){
   if($('kayApOv')) return;
   const ov=document.createElement('div'); ov.className='upd-ov'; ov.id='kayApOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
-  ov.innerHTML='<div class="upd-box" style="text-align:center"><img src="kay.png" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2>Qual nome você quer dar ao assistente?</h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"></div></div>';
+  ov.innerHTML='<div class="upd-box" style="text-align:center"><img class="kay-img'+kayImgCls()+'" src="'+kayImgSrc()+'" data-sk="'+kaySkId()+'" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2>Qual nome você quer dar ao assistente?</h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"></div></div>';
   const p=ov.querySelector('p'), inp=ov.querySelector('input'), er=ov.querySelector('[role=alert]'), btns=ov.querySelector('.upd-btns');
   p.textContent='Hoje ele se chama '+kayAp()+'. Escreva o novo nome.';
   inp.placeholder='Novo nome'; inp.value=kayAp();
@@ -6223,7 +6445,7 @@ function kayLogado(){ return typeof usuario!=='undefined' && !!usuario && $('log
 function kayMostra(){ const f=$('kayFab'); if(f) f.hidden = !(kayLogado() && kayAba!=='ia'); } // o botão do Kay fica sempre na tela (menos na própria conversa)
 function kayAplica(){
   if(!kayCfg) return;
-  kayMostra(); kayAplicaNome();
+  kayMostra(); kayAplicaNome(); kayAplicaSkin();
   const s=$('kayNomeAtual'); if(s) s.textContent=kayNome()||'(ainda sem nome)';
   if(typeof iaVozInit==='function') iaVozInit();
 }
@@ -6236,7 +6458,7 @@ function kayNomeFecha(){ const o=$('kayNomeOv'); if(o) o.remove(); }
 function kayPerguntaNome(mudando){
   if($('kayNomeOv')) return;
   const ov=document.createElement('div'); ov.className='upd-ov'; ov.id='kayNomeOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
-  ov.innerHTML='<div class="upd-box" style="text-align:center"><img src="kay.png" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2></h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg kay-erro" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"><button type="button" class="kay-ok">Continuar</button></div></div>';
+  ov.innerHTML='<div class="upd-box" style="text-align:center"><img class="kay-img'+kayImgCls()+'" src="'+kayImgSrc()+'" data-sk="'+kaySkId()+'" alt="" width="72" height="75" style="display:block;margin:0 auto 8px"><h2></h2><p class="msg" style="margin:6px 0 12px"></p><input type="text" maxlength="20" autocomplete="off" style="width:100%;text-align:center"><div class="msg kay-erro" role="alert" style="color:#e66;min-height:18px;margin:6px 0 0"></div><div class="upd-btns"><button type="button" class="kay-ok">Continuar</button></div></div>';
   const h=ov.querySelector('h2'), p=ov.querySelector('p'), inp=ov.querySelector('input'), er=ov.querySelector('.kay-erro'), btn=ov.querySelector('.kay-ok'), btns=ov.querySelector('.upd-btns');
   h.textContent = mudando ? 'Como quer que eu te chame?' : kaySubst('Oi! Eu sou o Kay');
   p.textContent = mudando ? 'Escreva o nome ou apelido que você prefere.' : 'Sou o assistente do KGM Bank. Antes de começarmos: como você quer que eu te chame?';
