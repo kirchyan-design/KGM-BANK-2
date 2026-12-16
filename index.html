@@ -685,10 +685,10 @@ html.intro-on #intro{display:flex}
     <div class="card" id="cartVitrine">
       <div class="kv-top"><span class="kv-badge">Em breve · Novidades</span><h2>KGM Cards</h2><p class="kv-sub">Uma nova coleção de cartões está chegando ao KGM Bank. Dê uma espiada nos modelos.</p></div>
       <div class="kv-track" id="kvTrack" role="list">
-        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(0)" aria-label="Cartão Classic, em breve"><div class="kv-img"><img src="cartao-modelo-classic.webp" width="880" height="517" loading="lazy" decoding="async" alt="Cartão KGM Bank Classic"></div><div class="kv-meta"><div><b>Classic</b><small>Essencial para o dia a dia</small></div><span class="kv-soon">Em breve</span></div></button>
-        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(1)" aria-label="Cartão Prime, em breve"><div class="kv-img"><img src="cartao-modelo-prime.webp" width="880" height="512" loading="lazy" decoding="async" alt="Cartão KGM Bank Prime"></div><div class="kv-meta"><div><b>Prime</b><small>Mais presença, mais vantagens</small></div><span class="kv-soon">Em breve</span></div></button>
-        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(2)" aria-label="Cartão Gold, em breve"><div class="kv-img"><img src="cartao-modelo-gold.webp" width="880" height="514" loading="lazy" decoding="async" alt="Cartão KGM Bank Gold"></div><div class="kv-meta"><div><b>Gold</b><small>O brilho de quem chega longe</small></div><span class="kv-soon">Em breve</span></div></button>
-        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(3)" aria-label="Cartão Diamond, em breve"><div class="kv-img"><img src="cartao-modelo-diamond.webp" width="880" height="510" loading="lazy" decoding="async" alt="Cartão KGM Bank Diamond"></div><div class="kv-meta"><div><b>Diamond</b><small>O topo da coleção</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(0)" aria-label="Cartão Classic, em breve"><div class="kv-img"><img src="cartao-modelo-classic.png" width="800" height="470" loading="lazy" decoding="async" alt="Cartão KGM Bank Classic"></div><div class="kv-meta"><div><b>Classic</b><small>Essencial para o dia a dia</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(1)" aria-label="Cartão Prime, em breve"><div class="kv-img"><img src="cartao-modelo-prime.png" width="800" height="466" loading="lazy" decoding="async" alt="Cartão KGM Bank Prime"></div><div class="kv-meta"><div><b>Prime</b><small>Mais presença, mais vantagens</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(2)" aria-label="Cartão Gold, em breve"><div class="kv-img"><img src="cartao-modelo-gold.png" width="800" height="467" loading="lazy" decoding="async" alt="Cartão KGM Bank Gold"></div><div class="kv-meta"><div><b>Gold</b><small>O brilho de quem chega longe</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(3)" aria-label="Cartão Diamond, em breve"><div class="kv-img"><img src="cartao-modelo-diamond.png" width="800" height="463" loading="lazy" decoding="async" alt="Cartão KGM Bank Diamond"></div><div class="kv-meta"><div><b>Diamond</b><small>O topo da coleção</small></div><span class="kv-soon">Em breve</span></div></button>
       </div>
       <div class="kv-dots" id="kvDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
       <p class="kv-nota">Toque em um cartão para ver em tamanho maior · Novidades em breve</p>
@@ -2463,7 +2463,7 @@ function desenhaCartResumo(){
   }catch(e){}
   b.innerHTML=h;
 }
-const KV_NOMES=[['Classic','Essencial para o dia a dia','cartao-modelo-classic.webp'],['Prime','Mais presença, mais vantagens','cartao-modelo-prime.webp'],['Gold','O brilho de quem chega longe','cartao-modelo-gold.webp'],['Diamond','O topo da coleção','cartao-modelo-diamond.webp']];
+const KV_NOMES=[['Classic','Essencial para o dia a dia','cartao-modelo-classic.png'],['Prime','Mais presença, mais vantagens','cartao-modelo-prime.png'],['Gold','O brilho de quem chega longe','cartao-modelo-gold.png'],['Diamond','O topo da coleção','cartao-modelo-diamond.png']];
 function kvFecha(){ const l=document.getElementById('kvLb'); if(l) l.remove(); document.removeEventListener('keydown',kvTecla); }
 function kvTecla(e){ if(e.key==='Escape') kvFecha(); }
 function kvAbre(i){
