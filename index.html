@@ -229,6 +229,7 @@ html[data-tema] .tema-btn .lua{display:block}
 .kay-fab{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;width:62px;height:auto;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));animation:kayFlutua 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}.kay-fab img{display:block;width:100%;height:auto}.kay-fab:active{transform:scale(.94)}@keyframes kayFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@media (prefers-reduced-motion:reduce){.kay-fab{animation:none}}.kay-tit{display:flex;align-items:center;gap:10px}.kay-tit img{width:44px;height:auto}.kay-tit small{font-weight:400;color:var(--mut);font-size:.8rem}
 
 /* ---- Skins do Kay + Loja KGM sofisticada ---- */
+@keyframes skBreath{0%,100%{transform:scale(1,1) translateY(0)}50%{transform:scale(1.02,1.03) translateY(-3px)}}
 @keyframes skFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes skFloatS{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes skHover{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
@@ -353,6 +354,8 @@ img.kay-img.skin{object-fit:contain;animation:skFloatS 3s ease-in-out infinite,s
 .sk-stage img[data-sk="rosa"],.kay-fab.sk-on img[data-sk="rosa"]{animation:skFly 3.8s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
 [data-sk="galaxia"]{--gl:#60a5fa}
 .sk-stage img[data-sk="galaxia"],.kay-fab.sk-on img[data-sk="galaxia"]{animation:skFloat 4.4s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+[data-sk="tatico"]{--gl:#ff5a1f}
+.sk-stage img[data-sk="tatico"],.kay-fab.sk-on img[data-sk="tatico"]{animation:skBreath 3.2s ease-in-out infinite,skGlow 2.2s ease-in-out infinite}
 [data-sk="violeta"]{--gl:#a855f7}
 .sk-stage img[data-sk="violeta"],.kay-fab.sk-on img[data-sk="violeta"]{animation:skFly 3.1s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
 .sk-stage[data-sk="classic"]{--gl:#2dd4bf}
@@ -5056,6 +5059,7 @@ const SKINS=[
   {id:'kawaii',nome:'Kay Fofo',desc:'Carinha sorridente, bochechas rosadas e roxo suave.',img:'skin-kawaii.webp',fx:'stars'},
   {id:'rosa',nome:'Robô Rosa',desc:'Robô rosa e branco de rostinho pixelado, dando tchau.',img:'skin-rosa.webp',fx:'rings'},
   {id:'galaxia',nome:'Galáxia',desc:'Visor cheio de estrelas e brilho que muda de cor.',img:'skin-galaxia.webp',fx:'sparkle'},
+  {id:'tatico',nome:'Agente Tático',desc:'Armadura preta com visor laranja, colete tático e olhar de quem não perde o alvo.',img:'skin-tatico.webp',fx:'scan'},
   {id:'violeta',nome:'Robô Violeta',desc:'Armadura roxa com neon, voando e acenando.',img:'skin-violeta.webp',fx:'speed'},
 ];
 const skinPor = id => SKINS.find(x=>x.id===id) || SKINS[0];
@@ -5756,7 +5760,7 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
 const NOVIDADES_ID='2026-12-16a';
 const NOVIDADES=[
-  ['Skins do Kay','Na Loja KGM há 13 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
+  ['Skins do Kay','Na Loja KGM há 14 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
   ['Empresas aceitam Dólar','Envie dólar para o @ de uma empresa. O valor cai no saldo em dólar dela.'],
   ['Dólar vendido pela KGM','Ao comprar dólar, o pagamento vai para a KGM, que vende o dólar para você.'],
   ['Moeda na tela inicial','Escolha ver o saldo em Real ou em Dólar na página inicial.'],
