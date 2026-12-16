@@ -360,6 +360,11 @@ img.kay-img.skin{object-fit:contain;animation:skFloatS 3s ease-in-out infinite,s
 .sk-stage img[data-sk="mago"],.kay-fab.sk-on img[data-sk="mago"]{animation:skHover 3s ease-in-out infinite,skGlow 2.4s ease-in-out infinite}
 [data-sk="violeta"]{--gl:#a855f7}
 .sk-stage img[data-sk="violeta"],.kay-fab.sk-on img[data-sk="violeta"]{animation:skFly 3.1s ease-in-out infinite,skGlow 2.6s ease-in-out infinite}
+@keyframes skPower{0%,100%{transform:translate(0,0) scale(1)}20%{transform:translate(-1px,0) scale(1.02)}40%{transform:translate(1px,-2px) scale(1.035)}60%{transform:translate(-1px,-1px) scale(1.02)}80%{transform:translate(1px,0) scale(1.03)}}
+[data-sk="rainha"]{--gl:#fbbf24}
+.sk-stage img[data-sk="rainha"],.kay-fab.sk-on img[data-sk="rainha"]{animation:skSway 4.2s ease-in-out infinite,skGlow 2.8s ease-in-out infinite}
+[data-sk="guerreiro"]{--gl:#38bdf8}
+.sk-stage img[data-sk="guerreiro"],.kay-fab.sk-on img[data-sk="guerreiro"]{animation:skPower .9s ease-in-out infinite,skGlow 1.8s ease-in-out infinite}
 .sk-stage[data-sk="classic"]{--gl:#2dd4bf}
 
 .ia-in #iaMic{display:flex;align-items:center;justify-content:center;padding:0 12px}.ia-in #iaMic.on{background:#b3261e;color:#fff;border-color:#b3261e;animation:iaPulsa 1s ease-in-out infinite}@keyframes iaPulsa{50%{opacity:.55}}.ia-voz{font-size:.8rem;margin:8px 0 0}
@@ -5091,6 +5096,8 @@ const SKINS=[
   {id:'tatico',nome:'Agente Tático',desc:'Armadura preta com visor laranja, colete tático e olhar de quem não perde o alvo.',img:'skin-tatico.webp',fx:'scan'},
   {id:'mago',nome:'Mago KGM',desc:'Capa, cachecol listrado, livro de feitiços e uma varinha que solta faíscas verdes.',img:'skin-mago.webp',fx:'stars'},
   {id:'violeta',nome:'Robô Violeta',desc:'Armadura roxa com neon, voando e acenando.',img:'skin-violeta.webp',fx:'speed'},
+  {id:'rainha',nome:'Rainha KGM',desc:'Armadura preta e rubi com coroa dourada, capa de veludo e a marca KGM bordada.',img:'skin-rainha.webp',fx:'sparkle'},
+  {id:'guerreiro',nome:'Guerreiro Azul',desc:'Mini guerreiro de cabelo azul elétrico, luvas e botas KGM e aura de poder.',img:'skin-guerreiro.webp',fx:'rise'},
 ];
 const skinPor = id => SKINS.find(x=>x.id===id) || SKINS[0];
 const skinTem = x => !!x && (x.gratis || ehKgm() || (db.kaySkins||[]).includes(x.id));
@@ -5823,7 +5830,7 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
 const NOVIDADES_ID='2026-12-16a';
 const NOVIDADES=[
-  ['Skins do Kay','Na Loja KGM há 15 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
+  ['Skins do Kay','Na Loja KGM há 17 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
   ['Empresas aceitam Dólar','Envie dólar para o @ de uma empresa. O valor cai no saldo em dólar dela.'],
   ['Dólar vendido pela KGM','Ao comprar dólar, o pagamento vai para a KGM, que vende o dólar para você.'],
   ['Moeda na tela inicial','Escolha ver o saldo em Real ou em Dólar na página inicial.'],
