@@ -548,9 +548,47 @@ html.intro-on #intro{display:flex}
 <button type="button" class="full" id="usdAtalho" onclick="aba('invest')" hidden>Comprar, enviar ou vender dólar</button>
 
   <section id="tab-inicio">
+    <style>
+      #moedaSeg{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;box-shadow:inset 0 1px 6px rgba(0,0,0,.25)}
+      #moedaSeg button{border:0;border-radius:999px;padding:9px 6px;font-weight:700;transition:background .2s,box-shadow .2s}
+      #moedaSeg button.on{background:linear-gradient(135deg,var(--pix),var(--olive));color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+      .ola h2{letter-spacing:-.3px}
+      .hero.saldo-card{position:relative;overflow:hidden;border-radius:22px;box-shadow:0 16px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.2)}
+      .hero.saldo-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 150% at 105% -25%,rgba(255,255,255,.26),transparent 55%),linear-gradient(115deg,transparent 38%,rgba(255,255,255,.08) 50%,transparent 62%)}
+      .hero.saldo-card::after{content:"";position:absolute;left:-46px;bottom:-60px;width:170px;height:170px;border-radius:50%;pointer-events:none;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 46px rgba(255,255,255,.025)}
+      .hero.saldo-card>*{position:relative;z-index:1}
+      .hero.saldo-card .lbl{letter-spacing:1.1px;text-transform:uppercase;font-size:.72rem;font-weight:700;opacity:.85}
+      #acoesRapidas{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scroll-snap-type:x proximity;scrollbar-width:none}
+      #acoesRapidas::-webkit-scrollbar{display:none}
+      #tab-inicio .ac-t{flex:0 0 74px;width:auto;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;color:var(--ink);font-size:.74rem;font-weight:600;scroll-snap-align:start;cursor:pointer}
+      #tab-inicio .ac-t[hidden]{display:none}
+      .ac-i{width:56px;height:56px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,var(--card),rgba(0,0,0,.3));border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s ease,border-color .18s ease}
+      .ac-i svg{width:25px;height:25px;fill:none;stroke:var(--olive2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .ac-t:hover .ac-i,.ac-t:focus-visible .ac-i{transform:translateY(-3px);border-color:var(--olive)}
+      .ac-t:active .ac-i{transform:scale(.94)}
+      #acoesRapidas,#homeResumo{grid-column:1/-1}
+      #homeResumo{margin:0 0 14px}
+      #homeResumo .hr-cab{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 8px}
+      #homeResumo .hr-cab h2{margin:0;font-size:16px;font-weight:700;text-transform:capitalize}
+      #homeResumo .hr-cab small{color:var(--mut)}
+      .hr-card{border:1px solid var(--line);border-radius:18px;padding:14px;background:linear-gradient(150deg,var(--card),rgba(0,0,0,.26))}
+      .hr-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      .hr-g small{display:block;color:var(--mut);font-size:.7rem;letter-spacing:.7px;text-transform:uppercase;font-weight:700}
+      .hr-g b{display:block;margin-top:3px;font-size:1.05rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+      .hr-g .in b{color:var(--olive2)}.hr-g .out b{color:var(--red)}
+      .hr-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:12px;background:var(--line)}
+      .hr-bar i{display:block;height:100%;transition:width .5s ease}
+      .hr-bar .in{background:linear-gradient(90deg,var(--olive),var(--olive2))}.hr-bar .out{background:var(--red)}
+      .sec-cab h2{display:flex;align-items:center;gap:8px}
+      .sec-cab h2::before{content:"";width:4px;height:1em;border-radius:3px;background:linear-gradient(var(--olive2),var(--olive))}
+      .mv-card{border-radius:18px;border:1px solid var(--line);background:linear-gradient(150deg,var(--card),rgba(0,0,0,.2))}
+      @media(prefers-reduced-motion:reduce){.ac-i,.hr-bar i{transition:none}.ac-t:hover .ac-i{transform:none}}
+    </style>
     <button type="button" class="cj-home" id="cjHome" hidden onclick="irPara('conjunta')"><span class="avatar sm" id="cjHomeAv"></span><span class="cj-txt"><b>MUDAR PARA CONTA CONJUNTA</b><small id="cjHomeSub"></small></span><span class="cj-seta">›</span></button>
     <button type="button" class="full" id="sorteioHome" hidden onclick="irPara('sorteio')">SORTEIO MAISON BLOOM — inscreva-se</button>
+    <div id="acoesRapidas" role="list" aria-label="Atalhos"><button type="button" class="ac-t" onclick="aba('pix')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 3-3 3M15 6H8a4 4 0 0 0-4 4M12 21l-3-3 3-3M9 18h7a4 4 0 0 0 4-4"/></svg></span><span>Pix</span></button><button type="button" class="ac-t" onclick="aba('cartao')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg></span><span>Cartões</span></button><button type="button" class="ac-t" onclick="aba('invest')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg></span><span>Investir</span></button><button type="button" class="ac-t" id="acEmp" onclick="irPara('emprestimo')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.8-1.2-2.4-1.8-4.5-1.8-2.4 0-4 1.1-4 2.9 0 4 9 1.8 9 6 0 1.8-1.8 3-4.5 3-2.1 0-3.8-.7-4.8-2"/></svg></span><span>Empréstimo</span></button><button type="button" class="ac-t" onclick="irPara('market');mkAbre('')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></span><span>Marketplace</span></button><button type="button" class="ac-t" onclick="irPara('loja')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8zM9 8a3 3 0 0 1 6 0"/></svg></span><span>Loja KGM</span></button><button type="button" class="ac-t" onclick="irPara('ia')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8L18 16z"/></svg></span><span>Kay</span></button></div>
     <div class="st-bar" id="storiesBar"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
+    <div id="homeResumo" hidden></div>
     <div id="painelMov">
     <p class="aviso-sim" role="note">ⓘ Dinheiro virtual simulado — nada aqui é real.</p>
     <div class="sec-cab"><h2>Movimentações recentes</h2><button class="link" id="verTodas" onclick="alternaExtratoCompleto()">Ver todas ›</button></div>
@@ -560,6 +598,52 @@ html.intro-on #intro{display:flex}
   </section>
 
   <section id="tab-cartao" hidden>
+    <style>
+      #cartResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-bottom:12px}
+      .cr-t{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;padding:12px 12px 11px;background:linear-gradient(145deg,var(--card),rgba(0,0,0,.28))}
+      .cr-t::after{content:"";position:absolute;right:-18px;top:-18px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,var(--olive) 0%,transparent 70%);opacity:.22}
+      .cr-t small{display:block;color:var(--mut);font-size:.68rem;letter-spacing:.7px;text-transform:uppercase;font-weight:700}
+      .cr-t b{display:block;margin-top:4px;font-size:1.02rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+      #tab-cartao .seg{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;box-shadow:inset 0 1px 6px rgba(0,0,0,.25)}
+      #tab-cartao .seg button{border:0;border-radius:999px;padding:10px 6px;font-weight:700;letter-spacing:.2px;transition:background .2s,color .2s,box-shadow .2s}
+      #tab-cartao .seg button.on{background:linear-gradient(135deg,var(--pix),var(--olive));color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+      #tab-cartao .card>h2:first-child{display:flex;align-items:center;gap:10px;letter-spacing:.2px}
+      #tab-cartao .card>h2:first-child::before{content:"";width:4px;height:1.05em;border-radius:3px;background:linear-gradient(var(--olive2),var(--olive));flex:none}
+      #tab-cartao #cartaoBox .cvimg,#tab-cartao #credBox .cvimg,#tab-cartao #corpBox .cvimg{transition:transform .35s ease}
+      #tab-cartao .cvimg-w:hover .cvimg{transform:translateY(-3px) scale(1.012)}
+      #cartVitrine{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 85% -10%,rgba(255,255,255,.09),transparent 55%),linear-gradient(165deg,var(--card),rgba(0,0,0,.42));border:1px solid var(--line);padding:18px 0 16px}
+      #cartVitrine>*{margin-left:16px;margin-right:16px}
+      .kv-top{display:flex;flex-direction:column;gap:6px}
+      .kv-badge{align-self:flex-start;font-size:.7rem;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#2b1d00;padding:5px 12px;border-radius:999px;background:linear-gradient(100deg,#f6d77a,#e9b949 45%,#fff2bd 60%,#e9b949);background-size:220% 100%;animation:kvBrilho 3.2s linear infinite}
+      @keyframes kvBrilho{to{background-position:-220% 0}}
+      #cartVitrine h2{margin:2px 0 0;font-size:1.25rem}
+      .kv-sub{color:var(--mut);font-size:.88rem;margin:0}
+      .kv-track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0 0!important;padding:6px 16px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+      .kv-track::-webkit-scrollbar{display:none}
+      .kv-item{flex:0 0 82%;max-width:380px;scroll-snap-align:center;display:flex;flex-direction:column;gap:10px;background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;width:auto}
+      .kv-img{position:relative;border-radius:16px;aspect-ratio:880/516}
+      .kv-img img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 22px rgba(0,0,0,.55));transition:transform .3s ease}
+      .kv-item:hover .kv-img img,.kv-item:focus-visible .kv-img img{transform:translateY(-4px) scale(1.02)}
+      .kv-item:focus-visible{outline:2px solid var(--olive2);outline-offset:4px;border-radius:14px}
+      .kv-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
+      .kv-meta b{display:block;font-size:1.02rem;letter-spacing:.4px}
+      .kv-meta small{display:block;color:var(--mut);font-size:.78rem;margin-top:2px}
+      .kv-soon{flex:none;font-size:.64rem;font-weight:800;letter-spacing:.9px;text-transform:uppercase;border:1px solid var(--olive2);color:var(--gold2);border-radius:999px;padding:4px 9px}
+      .kv-dots{display:flex;justify-content:center;gap:7px}
+      .kv-dots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:width .25s,background .25s}
+      .kv-dots i.on{width:20px;border-radius:99px;background:var(--olive2)}
+      .kv-nota{text-align:center;color:var(--mut);font-size:.78rem;margin:2px 16px 0}
+      .kv-lb{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;animation:kvEntra .2s ease}
+      @keyframes kvEntra{from{opacity:0}to{opacity:1}}
+      .kv-lb img{width:min(94vw,640px);height:auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.7))}
+      .kv-lb b{color:#fff;font-size:1.15rem;letter-spacing:.5px}
+      .kv-lb span{color:#e9b949;font-size:.78rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase}
+      .kv-lb button{width:auto;margin:0;padding:10px 22px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+      @media(min-width:720px){.kv-item{flex-basis:calc(50% - 7px)}}
+      @media(min-width:1000px){.kv-item{flex-basis:calc(25% - 11px);max-width:none}.kv-track{overflow:visible}.kv-dots{display:none}}
+      @media(prefers-reduced-motion:reduce){.kv-badge{animation:none}.kv-item:hover .kv-img img,#tab-cartao .cvimg-w:hover .cvimg{transform:none}.kv-lb{animation:none}}
+    </style>
+    <div id="cartResumo"></div>
     <div class="seg"><button id="sgDeb" class="on" onclick="cartaoModo('deb')">Débito</button><button id="sgCred" onclick="cartaoModo('cred')">Crédito</button><button id="sgCorp" hidden onclick="cartaoModo('corp')">Corporativo</button></div>
     <div id="painelDeb">
     <div class="card"><h2>Cartão virtual de débito</h2>
@@ -597,6 +681,17 @@ html.intro-on #intro{display:flex}
         <p class="msg" id="erroCred"></p>
       </div>
       <div class="card" id="credParc" hidden><h2>Minhas parcelas</h2><div id="credLista"></div></div>
+    </div>
+    <div class="card" id="cartVitrine">
+      <div class="kv-top"><span class="kv-badge">Em breve · Novidades</span><h2>KGM Cards</h2><p class="kv-sub">Uma nova coleção de cartões está chegando ao KGM Bank. Dê uma espiada nos modelos.</p></div>
+      <div class="kv-track" id="kvTrack" role="list">
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(0)" aria-label="Cartão Classic, em breve"><div class="kv-img"><img src="cartao-modelo-classic.webp" width="880" height="517" loading="lazy" decoding="async" alt="Cartão KGM Bank Classic"></div><div class="kv-meta"><div><b>Classic</b><small>Essencial para o dia a dia</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(1)" aria-label="Cartão Prime, em breve"><div class="kv-img"><img src="cartao-modelo-prime.webp" width="880" height="512" loading="lazy" decoding="async" alt="Cartão KGM Bank Prime"></div><div class="kv-meta"><div><b>Prime</b><small>Mais presença, mais vantagens</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(2)" aria-label="Cartão Gold, em breve"><div class="kv-img"><img src="cartao-modelo-gold.webp" width="880" height="514" loading="lazy" decoding="async" alt="Cartão KGM Bank Gold"></div><div class="kv-meta"><div><b>Gold</b><small>O brilho de quem chega longe</small></div><span class="kv-soon">Em breve</span></div></button>
+        <button type="button" class="kv-item" role="listitem" onclick="kvAbre(3)" aria-label="Cartão Diamond, em breve"><div class="kv-img"><img src="cartao-modelo-diamond.webp" width="880" height="510" loading="lazy" decoding="async" alt="Cartão KGM Bank Diamond"></div><div class="kv-meta"><div><b>Diamond</b><small>O topo da coleção</small></div><span class="kv-soon">Em breve</span></div></button>
+      </div>
+      <div class="kv-dots" id="kvDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+      <p class="kv-nota">Toque em um cartão para ver em tamanho maior · Novidades em breve</p>
     </div>
   </section>
 
@@ -1648,6 +1743,17 @@ function rotuloData(m){ // "Hoje, 14:32", "Ontem, 18:45" ou "28/11, 09:10"
   return (igual(d,h)?'Hoje':igual(d,o)?'Ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+', '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 }
 const tipoMv = m => (m.v<0 && /cart[aã]o|cr[eé]dito|d[eé]bito|compra|parcela/i.test(m.desc||'')) ? 'card' : (m.v>0 ? 'in' : 'out');
+function desenhaHomeResumo(){
+  const b=$('homeResumo'); if(!b) return;
+  const ini=new Date(); ini.setDate(1); ini.setHours(0,0,0,0);
+  let ent=0, sai=0; (db.mov||[]).forEach(m=>{ if(dataMovMs(m)>=ini.getTime()){ if(m.v>0) ent+=m.v; else sai+=Math.abs(m.v); } });
+  if(!(ent>0||sai>0)){ b.hidden=true; return; }
+  const tot=ent+sai, pe=Math.round(ent/tot*100);
+  b.innerHTML='<div class="hr-cab"><h2>Resumo de '+esc(new Date().toLocaleDateString('pt-BR',{month:'long'}))+'</h2><small>'+(ent>=sai?'Mês no azul':'Mês no vermelho')+'</small></div>'+
+    '<div class="hr-card"><div class="hr-g"><div class="in"><small>Entradas</small><b>+ '+esc(brl(ent))+'</b></div><div class="out"><small>Saídas</small><b>− '+esc(brl(sai))+'</b></div></div>'+
+    '<div class="hr-bar" role="img" aria-label="Entradas '+pe+'% e saídas '+(100-pe)+'% do movimento do mês"><i class="in" style="width:'+pe+'%"></i><i class="out" style="width:'+(100-pe)+'%"></i></div></div>';
+  b.hidden=false;
+}
 function desenhaRecentes(){
   const l=db.mov.slice(0,3), el=$('recentes'); if(!el) return;
   el.innerHTML = l.length ? l.map((m,i)=>{ const t=tipoMv(m);
@@ -1680,6 +1786,7 @@ function desenha(){
   atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa(); desenhaFolha();
   const sl=$('saldo'); sl.textContent = saldoOculto ? '•••••••••' : (ehIlimitado() ? 'ILIMITADO' : brl(db.saldo));
   $('olho').innerHTML = saldoOculto ? ICONE_OLHO_FECHADO : ICONE_OLHO; pintaSaldo();
+  try{ const g=document.querySelector('#ola h2'); if(g) g.textContent=(h<5?'Boa madrugada':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'!'; desenhaHomeResumo(); const ae=$('acEmp'), de=$('diEmp'); if(ae&&de) ae.hidden=de.hidden; }catch(e){}
   $('olaSub').textContent = 'Seja bem-vindo(a)' + ((typeof usuario!=='undefined' && usuario && usuario.displayName) ? ', @'+usuario.displayName : '');
   let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
@@ -2322,6 +2429,7 @@ function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCart
 function salvaLimite(){ const v=lerValor('cLim'); db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function desenhaCartao(){
   const box=$('cartaoBox'); if(!box) return;
+  desenhaCartResumo();
   const emp=ehEmpresarial();
   $('sgCred').hidden=emp; $('sgCorp').hidden=!emp;
   if(emp){ if(!$('painelCred').hidden) cartaoModo('corp'); else desenhaCorp(); }
@@ -2342,6 +2450,36 @@ function desenhaCartao(){
   $('cartaoHist').hidden=!h.length;
   $('cartaoLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
 }
+// ===== Aba Cartões: resumo no topo + vitrine "KGM Cards" (Classic, Prime, Gold, Diamond — em breve) =====
+function desenhaCartResumo(){
+  const b=document.getElementById('cartResumo'); if(!b) return;
+  const t=(r,v)=>'<div class="cr-t"><small>'+r+'</small><b>'+v+'</b></div>';
+  let h='';
+  try{
+    const emp=ehEmpresarial();
+    h+=t('Saldo', (typeof saldoOculto!=='undefined'&&saldoOculto)?'•••••':(ehIlimitado()?'Ilimitado':esc(brl(db.saldo))));
+    h+=t('Gasto hoje no cartão', esc(brl(gastoCartaoHoje())));
+    if(!emp) h+=t('Crédito disponível', db.credito?(ehIlimitado()?'Ilimitado':esc(brl(Math.max(0,arred2(limiteCredito()-usadoCredito()))))):'—');
+  }catch(e){}
+  b.innerHTML=h;
+}
+const KV_NOMES=[['Classic','Essencial para o dia a dia','cartao-modelo-classic.webp'],['Prime','Mais presença, mais vantagens','cartao-modelo-prime.webp'],['Gold','O brilho de quem chega longe','cartao-modelo-gold.webp'],['Diamond','O topo da coleção','cartao-modelo-diamond.webp']];
+function kvFecha(){ const l=document.getElementById('kvLb'); if(l) l.remove(); document.removeEventListener('keydown',kvTecla); }
+function kvTecla(e){ if(e.key==='Escape') kvFecha(); }
+function kvAbre(i){
+  kvFecha(); const m=KV_NOMES[i]; if(!m) return;
+  const l=document.createElement('div'); l.className='kv-lb'; l.id='kvLb'; l.setAttribute('role','dialog'); l.setAttribute('aria-label','Cartão '+m[0]);
+  const img=document.createElement('img'); img.src=m[2]; img.alt='Cartão KGM Bank '+m[0];
+  const n=document.createElement('b'); n.textContent='KGM '+m[0]; const sp=document.createElement('span'); sp.textContent='Em breve · Novidades';
+  const bt=document.createElement('button'); bt.type='button'; bt.textContent='Fechar'; bt.onclick=kvFecha;
+  l.append(img,n,sp,bt); l.addEventListener('click',e=>{ if(e.target===l) kvFecha(); });
+  document.body.appendChild(l); document.addEventListener('keydown',kvTecla); bt.focus();
+}
+(function(){
+  const ini=()=>{ const tr=document.getElementById('kvTrack'), dt=document.getElementById('kvDots'); if(!tr||!dt) return;
+    tr.addEventListener('scroll',()=>{ const its=[...tr.children], c=tr.scrollLeft+tr.clientWidth/2; let k=0,best=1e9; its.forEach((x,j)=>{ const d=Math.abs(x.offsetLeft+x.offsetWidth/2-c); if(d<best){ best=d; k=j; } }); [...dt.children].forEach((x,j)=>x.classList.toggle('on',j===k)); },{passive:true}); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ini); else ini();
+})();
 function pagarCartao(){
   const e=$('erroCartao'), c=db.cartao, nome=($('cpDesc').value||'').trim().slice(0,60), v=lerValor('cpVal');
   e.textContent='';
@@ -5622,7 +5760,7 @@ function iaAbre(){
   const nome=kayNome()||((usuario&&usuario.displayName)?'@'+usuario.displayName:'');
   iaAdd('ia','Oi'+(nome?', '+nome:'')+'! Eu sou o Kay, o assistente pré-programado do KGM Bank. Respondo dúvidas sobre o app e faço atalhos: abro telas, mostro seu saldo, envio Pix (você confirma antes de sair) e faço investimentos na hora quando você pede.\n\nTente: “meu saldo”, “enviar 500 para @maria”, “abrir cartões” ou “como funciona o empréstimo?”. Para trocar como te chamo, diga “mudar meu nome”.'+(typeof NOVIDADES!=='undefined'&&NOVIDADES[0]?'\n\nÚltima novidade: '+NOVIDADES[0][0]+'. Diga “novidades” para ver as últimas atualizações.':''));
   const c=$('iaChips'); c.innerHTML='';
-  ['Novidades','Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Sorteio','Mudar meu nome','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
+  ['Novidades','Tour pelo app','Perfil de investidor','Meu saldo','Últimas movimentações','Como enviar Pix?','Cartão de crédito','Empréstimo','Investimentos','Mudar meu nome','O que você faz?'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.className='sec'; b.textContent=t; b.onclick=()=>{ $('iaTxt').value=t; iaEnvia(); }; c.appendChild(b); });
 }
 function iaEnvia(porVoz){
   const i=$('iaTxt'), t=i.value.trim(); if(!t) return; i.value='';
@@ -6033,7 +6171,7 @@ function iaResponde(txt){
   if(melhor) return {r:typeof melhor.r==='function'?melhor.r():melhor.r,a:melhor.a};
   const al=IA_ALVOS.find(x=>x.k.some(k=>n.includes(k)));
   if(al) return {r:'Quer abrir '+al.n+'?',a:[['Abrir '+al.n,al.t]]};
-  return {r:'Não entendi essa. Posso mostrar seu saldo, abrir telas, preencher um Pix ou explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa e o sorteio. Tente “o que você faz?”.'};
+  return {r:'Não entendi essa. Posso mostrar seu saldo, abrir telas, preencher um Pix ou explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta e empresa. Tente “o que você faz?”.'};
 }
 
 // ---- Kay sempre ativo: aparece para todos, se apresenta e pergunta primeiro como a pessoa quer ser chamada ----
