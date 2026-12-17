@@ -4141,7 +4141,7 @@ const cofLiberaEm = it => (it.ultResg||it.ini||it.id||0) + cofF(it).ms; // quand
 function desenhaCof(){
   const el=$('cofLista'); if(!el) return;
   const L=invCof();
-  el.innerHTML = L.length ? L.map((it,i)=>'<div class="row"><div>Cofrinho · resgate '+esc(cofF(it).nome.toLowerCase())+'<small>'+(aplicDe(it)>0 ? 'Guardado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'</small><small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(COF_TAXA_DIA)+' ao dia</small><small id="cfd'+i+'"></small><small id="cfn'+i+'"></small></div><span style="text-align:right"><b id="cfv'+i+'"></b><br><button class="sec mini" onclick="resgatarCof('+i+')">Resgatar</button> <button class="sec mini" onclick="alternaAutoCof('+i+')">Automático: '+(it.auto?'ligado':'desligado')+'</button></span></div>').join('') : '<p class="msg">Seu cofrinho está vazio.</p>';
+  el.innerHTML = L.length ? L.map((it,i)=>'<div class="row cof-row"><div>Cofrinho · resgate '+esc(cofF(it).nome.toLowerCase())+'<small>'+(aplicDe(it)>0 ? 'Guardado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'</small><small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(COF_TAXA_DIA)+' ao dia</small><small id="cfd'+i+'"></small><small id="cfn'+i+'"></small></div><span class="cof-val"><b id="cfv'+i+'"></b><span class="cof-btns"><button class="sec mini" onclick="resgatarCof('+i+')">Resgatar</button><button class="sec mini" onclick="alternaAutoCof('+i+')">Automático: '+(it.auto?'ligado':'desligado')+'</button></span></span></div>').join('') : '<p class="msg">Seu cofrinho está vazio.</p>';
   tickInvest();
 }
 function guardarCofrinho(){
@@ -6071,6 +6071,11 @@ desenhaNovidades();
   html:not(.nativo) main>section:not([hidden]),
   html:not(.nativo) #tab-inicio>#painelMov:not([hidden]){grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
 }
+.cof-row{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px}
+.cof-row>div{flex:none;width:100%}
+.cof-row .cof-val{display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:100%;text-align:right}
+.cof-row .cof-val b{white-space:normal;overflow-wrap:anywhere;word-break:break-word;max-width:100%;font-size:18px;text-align:right}
+.cof-row .cof-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 </style>
 <script>
 /* Só no site (computador): marca no menu lateral a aba aberta e mantém a lista de contas atualizada.
