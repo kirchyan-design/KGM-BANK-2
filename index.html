@@ -1389,6 +1389,18 @@ html.intro-on #intro{display:flex}
   <ol class="nov-lista" id="novLista"></ol>
   <button class="full" style="margin-top:14px" onclick="fechaNovidades()">Entendi</button>
 </div></div>
+<div id="lojaPresentear" class="ov" hidden onclick="if(event.target===this)fechaPresentear()"><div class="sheet">
+  <h2 id="lpTit" style="margin-top:0">Presentear alguém</h2>
+  <p class="msg" id="lpPreco" style="margin:0 0 8px"></p>
+  <label for="lpPara">Para (@ da pessoa)</label>
+  <input id="lpPara" placeholder="ex.: maria" autocomplete="off" autocapitalize="none" maxlength="21">
+  <label for="lpFrase">Mensagem (opcional, até 1000 letras)</label>
+  <textarea id="lpFrase" rows="4" maxlength="1000" placeholder="Escreva uma mensagem para acompanhar o presente"></textarea>
+  <button class="full" id="lpBtn" onclick="enviaPresentear()">Escolher pagamento e enviar</button>
+  <button class="sec full" onclick="fechaPresentear()">Fechar</button>
+  <p class="msg" id="lpMsg"></p>
+  <p class="msg" style="font-size:12px">Você paga na Loja KGM com o saldo ou o cartão. A pessoa recebe o presente na tela inicial, com a sua mensagem, e baixa o PNG quando quiser.</p>
+</div></div>
 <div id="lojaEnvio" class="ov" hidden onclick="if(event.target===this)fechaEnvioLoja()"><div class="sheet">
   <h2 id="leTit" style="margin-top:0">Enviar presente</h2>
   <label for="lePara">Para (um ou mais @, separados por vírgula)</label>
@@ -1550,7 +1562,7 @@ html.intro-on #intro{display:flex}
     <h2 id="pkTit">Você recebeu um presente</h2>
     <img class="pres-img" id="pkImg" src="mimo-kgm-presente.png" alt="Presente do KGM Bank">
     <p class="pres-msg" id="pkFrase" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
-    <p class="pres-ass">Com carinho, KGM Bank ✨</p>
+    <p class="pres-ass" id="pkAss">Com carinho, KGM Bank ✨</p>
     <div class="upd-btns"><button onclick="baixaPresKgm()">Baixar presente (PNG)</button><button class="sec" onclick="fechaPresKgm()">Fechar</button></div>
   </div>
 </div>
@@ -4999,8 +5011,8 @@ function desenhaLoja(){
   el.innerHTML=LOJA.map(p=>{ const ok=lojaPago(p);
     return '<div class="card loja-item"><div class="loja-img"><img alt="'+esc(p.nome)+'" draggable="false" src="'+(ok?p.arq:amostraNitida(p))+'"></div>'
       +'<h3>'+esc(p.nome)+'</h3>'
-      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<div class="loja-preco" style="margin-top:8px">'+brl(p.preco)+'</div><button class="sec full" style="margin-top:8px" onclick="editaPrecoLoja(\''+p.id+'\')">Editar preço</button>'+(p.custom?'<button class="sec full" style="margin-top:8px" onclick="removeProdutoLoja(\''+p.id+'\')">Remover da loja</button>':'')+'<button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':'')
-          :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>')
+      +(ok?'<span class="loja-ok">Pago</span><button class="full" onclick="baixaLoja(\''+p.id+'\')">Baixar (PNG)</button>'+(ehKgm()?'<div class="loja-preco" style="margin-top:8px">'+brl(p.preco)+'</div><button class="sec full" style="margin-top:8px" onclick="editaPrecoLoja(\''+p.id+'\')">Editar preço</button>'+(p.custom?'<button class="sec full" style="margin-top:8px" onclick="removeProdutoLoja(\''+p.id+'\')">Remover da loja</button>':'')+'<button class="sec full" style="margin-top:8px" onclick="abreEnvioLoja(\''+p.id+'\')">Enviar como presente</button>':btnPresentear(p))
+          :'<div class="loja-preco">'+brl(p.preco)+'</div><small class="msg" style="display:block;margin:-6px 0 8px">ou até 12x de '+brl(arred2(p.preco/12))+' sem juros</small><button class="full" onclick="comprarLoja(\''+p.id+'\')">Comprar</button>'+btnPresentear(p))
       +'</div>'; }).join('');
 }
 let ocupadoLoja=false, lojaPagProd=null;
@@ -5027,8 +5039,9 @@ function escolheFormaLoja(p){ // devolve {forma:'saldo'} ou {forma:'credito', n,
   });
 }
 async function comprarLoja(id){ const p=LOJA.find(x=>x.id===id); if(p) return comprarItemLoja(p); }
-async function comprarItemLoja(p){ // serve para produtos da loja e para skins do Kay (p.skin)
-  if(!p || lojaPago(p) || ocupadoLoja) return;
+async function comprarItemLoja(p,pres){ // serve para produtos da loja e para skins do Kay (p.skin); pres={uid,user,frase} = compra para presentear outra pessoa
+  if(!p || (!pres && lojaPago(p)) || ocupadoLoja) return;
+  if(pres && p.skin) return;
   if(!fs||!usuario) return toast('Entre na sua conta para comprar.');
   const f=await escolheFormaLoja(p); if(!f) return;
   const cred=f.forma==='credito', n=cred?Math.min(12,Math.max(1,f.n)):1, freq=f.freq||'semanal';
@@ -5042,9 +5055,9 @@ async function comprarItemLoja(p){ // serve para produtos da loja e para skins d
     toast('Conferindo a loja…');
     const k=await fs.collection('chaves').doc('@kgm').get();
     if(!k.exists) return toast('Loja indisponível no momento. Tente de novo mais tarde.');
-    const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), motivo=cred?('Loja KGM: '+p.nome+' · cartão de crédito '+n+'x'):('Loja KGM: '+p.nome);
+    const alvo=k.data(), pf=await perfilDoAlvo(alvo.uid), rot=pres?('Presente na Loja KGM: '+p.nome+' para @'+pres.user):('Loja KGM: '+p.nome), motivo=(cred?(rot+' · cartão de crédito '+n+'x'):rot).slice(0,140);
     const formaTxt=cred?('Cartão de crédito · '+n+'x de '+brl(arred2(p.preco/n))+' ('+(freq==='diario'?'parcelas diárias':'parcelas semanais')+'), sem juros'):'Saldo da conta (Pix para @KGM)';
-    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:p.skin?'Pagar e liberar skin':'Pagar e liberar download', forma:formaTxt}))) return;
+    if(!(await confirmaPixDestino({empresa:false, arroba:'@kgm', email:alvo.email||'', foto:pf.foto, chave:'@kgm', valor:p.preco, motivo, titulo:'Confirmar compra', ok:pres?'Pagar e enviar presente':(p.skin?'Pagar e liberar skin':'Pagar e liberar download'), forma:formaTxt}))) return;
     if(cred){ const disp=arred2(limiteCredito()-usadoCredito()); if(!db.credito||db.credito.bloq||p.preco>disp) return toast('Cartão indisponível ou sem limite.'); }
     else if(p.preco>db.saldo) return toast('Saldo insuficiente.');
     const dados={para_uid:alvo.uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:p.preco, motivo, recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()};
@@ -5052,17 +5065,25 @@ async function comprarItemLoja(p){ // serve para produtos da loja e para skins d
     const ref=await fs.collection('pix').add(dados);
     const agora=Date.now(); let cbLoja=0;
     const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:p.preco, motivo, ts:agora, de_nome:usuario.displayName?'@'+usuario.displayName:'', de_email:usuario.email||'', para_nome:'@kgm', para_chave:'@kgm'};
-    if(p.skin){ db.kaySkins=db.kaySkins||[]; if(!db.kaySkins.includes(p.skin)) db.kaySkins.push(p.skin); }
+    let presOk=false;
+    if(pres){ // o PNG vai para a conta de quem recebe (o documento do presente usa o mesmo id do Pix que o pagou)
+      for(let t=0;t<3 && !presOk;t++){
+        try{ await fs.collection('presentesKgm').doc(ref.id).set({para_uid:pres.uid, para_user:pres.user, img:p.id, frase:pres.frase||'', de_uid:usuario.uid, de_user:String(usuario.displayName||'').toLowerCase(), pix_id:ref.id, visto:false, ts:firebase.firestore.FieldValue.serverTimestamp()}); presOk=true; }
+        catch(e){ await new Promise(r=>setTimeout(r,800)); }
+      }
+      if(!presOk){ db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id); } // não perde o que pagou: se o envio falhar, o produto fica liberado para quem comprou
+    }
+    else if(p.skin){ db.kaySkins=db.kaySkins||[]; if(!db.kaySkins.includes(p.skin)) db.kaySkins.push(p.skin); }
     else { db.loja=db.loja||[]; if(!db.loja.includes(p.id)) db.loja.push(p.id); }
     if(cred){
       comp.n=n; comp.freq=freq;
       const per=freq==='diario'?DIA_MS:7*DIA_MS, base=Math.floor(p.preco/n*100)/100, parcelas=[];
       for(let q=1;q<=n;q++) parcelas.push({k:q, valor:q===n?arred2(p.preco-base*(n-1)):base, venc:agora+q*per, paga:false});
-      db.compras=db.compras||[]; const cLoja={id:ref.id, desc:'Loja KGM: '+p.nome, total:p.preco, n, freq, ts:agora, parcelas, comp}; db.compras.unshift(cLoja);
-      cbLoja=aplicaCashback(p.preco,'Loja KGM: '+p.nome); if(cbLoja) cLoja.cashback=cbLoja;
+      db.compras=db.compras||[]; const cLoja={id:ref.id, desc:rot, total:p.preco, n, freq, ts:agora, parcelas, comp}; db.compras.unshift(cLoja);
+      cbLoja=aplicaCashback(p.preco,rot); if(cbLoja) cLoja.cashback=cbLoja;
       salvar(); desenha();
-    } else mov('Compra na Loja KGM: '+p.nome, -p.preco, motivo, comp);
-    desenhaLoja(); if(p.skin) skinCompraOk(p.skin,cbLoja); else toast('Pagamento feito. Download liberado!'+(cbLoja?' Cashback de '+brl(cbLoja)+' no seu saldo.':''));
+    } else mov(pres?rot:('Compra na Loja KGM: '+p.nome), -p.preco, motivo, comp);
+    desenhaLoja(); if(pres){ fechaPresentear(); toast(presOk?('Presente enviado para @'+pres.user+'!'+(cbLoja?' Cashback de '+brl(cbLoja)+' no seu saldo.':'')):'Pagamento feito, mas não deu para entregar o presente agora. O produto ficou liberado na sua Loja.'); } else if(p.skin) skinCompraOk(p.skin,cbLoja); else toast('Pagamento feito. Download liberado!'+(cbLoja?' Cashback de '+brl(cbLoja)+' no seu saldo.':''));
   }catch(err){
     toast((err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique o firestore.rules no Firebase.' : 'Não foi possível pagar agora. Confira a internet e tente de novo.');
   }finally{ ocupadoLoja=false; }
@@ -5338,6 +5359,32 @@ function abreEnvioLoja(id){
   lojaEnvioId=id; $('leTit').textContent='Enviar '+p.nome; $('lePara').value=''; $('leFrase').value=''; $('leMsg').textContent=''; $('lojaEnvio').hidden=false;
 }
 function fechaEnvioLoja(){ $('lojaEnvio').hidden=true; lojaEnvioId=null; }
+// ---- Presentear pela Loja: qualquer usuário compra um produto e manda o PNG para outro @ ----
+let lojaPresId=null;
+const btnPresentear = p => (p && !p.skin && !ehKgm()) ? '<button class="sec full" style="margin-top:8px" onclick="abrePresentear(\''+p.id+'\')">Presentear alguém</button>' : '';
+function abrePresentear(id){
+  const p=LOJA.find(x=>x.id===id); if(!p || p.skin || ehKgm()) return;
+  if(!usuario) return toast('Entre na sua conta para presentear.');
+  lojaPresId=id; $('lpTit').textContent='Presentear: '+p.nome; $('lpPreco').textContent='Valor do presente: '+brl(p.preco); $('lpPara').value=''; $('lpFrase').value=''; $('lpMsg').textContent=''; $('lojaPresentear').hidden=false;
+}
+function fechaPresentear(){ $('lojaPresentear').hidden=true; lojaPresId=null; }
+async function enviaPresentear(){
+  const p=LOJA.find(x=>x.id===lojaPresId); if(!p || !fs || !usuario) return;
+  const msg=$('lpMsg'), btn=$('lpBtn'), nome=($('lpPara').value||'').replace(/^@/,'').trim().toLowerCase(), frase=($('lpFrase').value||'').trim().slice(0,1000);
+  msg.textContent='';
+  if(!nome) return msg.textContent='Informe o @ de quem vai receber.';
+  if(!fnUserOk(nome)) return msg.textContent='@ inválido (3 a 20 caracteres: letras, números, ponto, _ ou -).';
+  if(nome===String(usuario.displayName||'').toLowerCase()) return msg.textContent='Escolha outra pessoa: você não pode presentear a si mesmo.';
+  btn.disabled=true; msg.textContent='Procurando @'+nome+'…';
+  try{
+    const k=await fs.collection('chaves').doc('@'+nome).get();
+    if(!k.exists || !k.data().uid){ msg.textContent='@'+nome+' não foi encontrado.'; return; }
+    if(k.data().uid===usuario.uid){ msg.textContent='Escolha outra pessoa: você não pode presentear a si mesmo.'; return; }
+    msg.textContent='';
+    await comprarItemLoja(p,{uid:k.data().uid, user:nome, frase});
+  }catch(e){ msg.textContent='Não foi possível procurar agora. Confira a internet e tente de novo.'; }
+  finally{ btn.disabled=false; }
+}
 async function enviaEnvioLoja(){
   if(!lojaEnvioId) return;
   const ok=await enviaPresentePara(lojaEnvioId, lerDestinos($('lePara').value), ($('leFrase').value||'').trim().slice(0,1000), $('leMsg'), $('leBtn'));
@@ -5475,6 +5522,8 @@ function mostraPresKgm(){
   presKgmAtual=filaPresKgm.shift();
   const im=presInfo(presKgmAtual.d.img);
   if(im.loja && !(db.loja||[]).includes(im.loja)){ db.loja=(db.loja||[]).concat(im.loja); salvar(); desenhaLoja(); } // o produto presenteado passa a ser da conta (download liberado na Loja)
+  $('pkTit').textContent=presKgmAtual.d.de_user?('Você recebeu um presente de @'+presKgmAtual.d.de_user):'Você recebeu um presente';
+  $('pkAss').textContent=presKgmAtual.d.de_user?('Com carinho, @'+presKgmAtual.d.de_user+' ✨'):'Com carinho, KGM Bank ✨';
   $('pkImg').src=im.png; $('pkFrase').textContent=presKgmAtual.d.frase||''; $('pkFrase').hidden=!presKgmAtual.d.frase;
   aba('inicio'); window.scrollTo(0,0);
   $('presKgmAviso').hidden=false;
@@ -5828,8 +5877,9 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-16a';
+const NOVIDADES_ID='2026-12-17a';
 const NOVIDADES=[
+  ['Presentes entre usuários','Na Loja KGM, toque em "Presentear alguém", escolha o @ e pague. A pessoa recebe o PNG na tela inicial, com a sua mensagem.'],
   ['Skins do Kay','Na Loja KGM há 17 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
   ['Empresas aceitam Dólar','Envie dólar para o @ de uma empresa. O valor cai no saldo em dólar dela.'],
   ['Dólar vendido pela KGM','Ao comprar dólar, o pagamento vai para a KGM, que vende o dólar para você.'],

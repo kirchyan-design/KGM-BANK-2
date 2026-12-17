@@ -112,15 +112,31 @@ service cloud.firestore {
         && resource.data.recebido == false && request.resource.data.recebido == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recebido']);
     }
-    // Presentes enviados pelo @KGM (PNG + frase): só o @KGM cria; o convidado lê o próprio presente e só marca como visto.
+    // Presentes (PNG + frase): o @KGM cria à vontade; usuários comuns só criam presentes pagos na Loja; o convidado lê o próprio presente e só marca como visto.
     match /presentesKgm/{id} {
-      allow create: if ehContaKgm()
+      allow create: if (ehContaKgm()
         && request.resource.data.de_uid == request.auth.uid
         && request.resource.data.visto == false
         && request.resource.data.img is string
         && request.resource.data.img.size() <= 60
         && request.resource.data.frase is string
-        && request.resource.data.frase.size() <= 1000;
+        && request.resource.data.frase.size() <= 1000)
+        // Presente de um usuário comum: só vale se foi pago na Loja (Pix para @KGM do próprio remetente, com o mesmo id do presente).
+        || (request.auth != null && !bloqueada()
+        && request.resource.data.de_uid == request.auth.uid
+        && request.resource.data.para_uid is string
+        && request.resource.data.para_uid != request.auth.uid
+        && request.resource.data.visto == false
+        && request.resource.data.img is string
+        && request.resource.data.img.size() <= 60
+        && !(request.resource.data.img in ['mimo', 'presente'])
+        && request.resource.data.frase is string
+        && request.resource.data.frase.size() <= 1000
+        && request.resource.data.pix_id == id
+        && exists(/databases/$(database)/documents/pix/$(id))
+        && get(/databases/$(database)/documents/pix/$(id)).data.de_uid == request.auth.uid
+        && get(/databases/$(database)/documents/pix/$(id)).data.para_chave == '@kgm'
+        && get(/databases/$(database)/documents/pix/$(id)).data.motivo.matches('Presente na Loja KGM.*'));
       allow read: if request.auth != null
         && (resource.data.para_uid == request.auth.uid || ehContaKgm());
       allow update: if request.auth != null
