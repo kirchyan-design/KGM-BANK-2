@@ -1093,6 +1093,11 @@ html.intro-on #intro{display:flex}
         <button type="button" onclick="mkPedido()">Já paguei, liberar +10 produtos</button>
       </div></div>
     <div class="card" id="mkPedidos" hidden><h2>Pedidos de +10 produtos</h2><div id="mkPedidosLista"></div></div>
+    <div class="card" id="mkSlots" hidden><h2>Liberar espaço para lojas</h2>
+      <p class="msg">Só o @KGM vê isto. Escolha quantos produtos a mais a loja poderá cadastrar e toque em "Liberar" na loja desejada. Não precisa de pagamento.</p>
+      <input id="mkSlotsQtd" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" placeholder="Quantos produtos liberar (1 a 1000)">
+      <input id="mkSlotsBusca" type="search" placeholder="Buscar loja (@)" autocomplete="off" autocapitalize="none" oninput="mkSlotsRender()">
+      <div id="mkSlotsLista"></div></div>
     <div class="card" id="mkMinhas" hidden><h2>Minhas compras</h2><div id="mkMinhasLista"></div></div>
     <div class="card mk-lojas" id="mkLojas" hidden><small>Lojas</small><div class="mk-chips" id="mkLojasChips"></div></div>
     <div class="mk-tools" id="mkTools" hidden>
@@ -1233,6 +1238,15 @@ html.intro-on #intro{display:flex}
         <div><small>Rendimento / resultado</small><b id="invRend">R$ 0,00</b></div>
         <div><small>Rendimento estimado de hoje</small><b id="invHoje">R$ 0,00</b></div>
       </div>
+    </div>
+    <div class="card" id="cardCofrinho"><h2>Cofrinho 🐷</h2>
+      <p class="msg" style="margin:0 0 6px">Guarde dinheiro e ele rende <b>5% ao dia</b> (juros compostos, rendendo até dentro do dia). Escolha quando o resgate fica liberado: todo dia, toda semana ou todo mês, e se quer resgatar na mão ou automaticamente.</p>
+      <div class="inv-form"><input id="cofVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a guardar (R$)"><select id="cofFreq" aria-label="Resgate"><option value="d">Resgate diário</option><option value="s">Resgate semanal</option><option value="m">Resgate mensal</option></select></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="cofAuto" style="width:auto"> Resgate automático dos rendimentos</label>
+      <button class="full2" onclick="guardarCofrinho()">Guardar no cofrinho</button>
+      <p class="msg" id="cofMsg"></p>
+      <div id="cofLista"></div>
+      <p class="inv-nota">Rende 5% ao dia, em proporção ao tempo guardado. O botão "Resgatar" é liberado ao fim de cada período (1 dia, 7 dias ou 30 dias desde o último resgate) e permite tirar tudo, só o valor guardado ou só os rendimentos; o que sobrar continua rendendo. Com o resgate automático ligado, ao fim de cada período os rendimentos caem sozinhos na sua conta e o valor guardado continua rendendo. Se o app ficar fechado, o resgate automático acontece ao abrir. Produto simulado, sem imposto.</p>
     </div>
     <div class="card"><h2>Renda fixa</h2>
       <div id="invCdi"></div>
@@ -3849,7 +3863,7 @@ async function buscaCotacoes(){
   try{ localStorage.setItem('kgm_cot', JSON.stringify(COT)); }catch(e){}
   buscandoCot = false; desenhaInvest(); autoLucros(true);
 }
-function desenhaInvest(){ desenhaUsd();
+function desenhaInvest(){ desenhaUsd(); desenhaCof();
   if(!$('invRF')) return;
   const I=inv();
   $('invCdi').innerHTML = Object.keys(PRODUTOS_RF).map(k=>{ const t=taxaProd(k); return '<div class="row"><div>'+esc(PRODUTOS_RF[k].nome)+'<small>'+esc(PRODUTOS_RF[k].desc)+'</small></div><span style="text-align:right">'+(t!==null?'<b>'+pct(t)+' a.a.</b><br><small>≈ '+pct(fatorDia(t)*100,4)+' ao dia</small>':'<small>indisponível</small>')+'</span></div>'; }).join('')+'<p class="msg" style="margin:6px 0 0">'+(COT.cdi ? 'CDI '+pct(COT.cdi)+(COT.selic?' · Selic '+pct(COT.selic):'')+(COT.ipca!==null&&COT.ipca!==undefined?' · IPCA 12m '+pct(COT.ipca):'')+' <span style="opacity:.7">(Banco Central, '+esc(COT.cdiData)+')</span>' : 'Taxas indisponíveis agora. Conecte-se à internet para aplicar.')+'</p>';
@@ -3879,6 +3893,12 @@ function tickInvest(){
     const v=valorRF(it,agora); tot+=v; apl+=Math.min(aplicDe(it),v); rend+=Math.max(0,v-aplicDe(it)); hoje+=v*fatorDia(it.taxa);
     const e=$('rfv'+i); if(e) e.textContent=brl(v);
     const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-aplicDe(it)),4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
+  });
+  invCof().forEach((it,i)=>{
+    const v=valorCof(it,agora), ap=Math.min(aplicDe(it),v), lib=cofLiberaEm(it); tot+=v; apl+=ap; rend+=Math.max(0,v-ap); hoje+=v*COF_TAXA_DIA/100;
+    const e=$('cfv'+i); if(e) e.textContent=brl(v);
+    const d=$('cfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-ap),4)+' · ≈ '+brl(v*COF_TAXA_DIA/100)+' por dia';
+    const n=$('cfn'+i); if(n) n.textContent = agora>=lib ? 'Resgate liberado agora' : 'Próximo resgate: '+new Date(lib).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   });
   I.at.forEach((h,i)=>{
     const q=COT.q[h.sym], v=q ? h.qtd*q.bid : h.custo; tot+=v; apl+=h.custo; rend+=Math.max(0,v-h.custo);
@@ -4110,6 +4130,83 @@ function alternaAutoLucro(t){
   toast(I[k] ? 'Resgate automático ligado: a cada 24h o lucro cai na conta.' : 'Resgate automático desligado.');
 }
 setInterval(()=>autoLucros(false), 60000);
+// ===== Cofrinho: rende 5% ao dia (composto), resgate diário, semanal ou mensal, manual ou automático =====
+// Guardado em db.inv.cof (sincroniza com o resto dos investimentos). Cada item: {id, valor, aplic, ini, ultResg, freq:'d'|'s'|'m', auto}.
+const COF_TAXA_DIA = 5, COF_TETO = 1e15; // COF_TETO: o cofrinho para de crescer ao chegar nesse valor (evita números absurdos)
+const COF_FREQ = {d:{nome:'Diário', ms:MS_DIA}, s:{nome:'Semanal', ms:7*MS_DIA}, m:{nome:'Mensal', ms:30*MS_DIA}};
+const cofF = it => COF_FREQ[it.freq] || COF_FREQ.d;
+const invCof = () => { const I=inv(); return I.cof || (I.cof=[]); };
+const valorCof = (it, agora) => Math.min(COF_TETO, it.valor*Math.pow(1+COF_TAXA_DIA/100, Math.max(0,((agora||Date.now())-it.ini))/MS_DIA));
+const cofLiberaEm = it => (it.ultResg||it.ini||it.id||0) + cofF(it).ms; // quando o resgate fica liberado
+function desenhaCof(){
+  const el=$('cofLista'); if(!el) return;
+  const L=invCof();
+  el.innerHTML = L.length ? L.map((it,i)=>'<div class="row"><div>Cofrinho · resgate '+esc(cofF(it).nome.toLowerCase())+'<small>'+(aplicDe(it)>0 ? 'Guardado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'</small><small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(COF_TAXA_DIA)+' ao dia</small><small id="cfd'+i+'"></small><small id="cfn'+i+'"></small></div><span style="text-align:right"><b id="cfv'+i+'"></b><br><button class="sec mini" onclick="resgatarCof('+i+')">Resgatar</button> <button class="sec mini" onclick="alternaAutoCof('+i+')">Automático: '+(it.auto?'ligado':'desligado')+'</button></span></div>').join('') : '<p class="msg">Seu cofrinho está vazio.</p>';
+  tickInvest();
+}
+function guardarCofrinho(){
+  const m=$('cofMsg'), v=valorDigitado('cofVal'), f=$('cofFreq').value||'d', auto=$('cofAuto').checked;
+  if(!COF_FREQ[f]) return;
+  if(!(v>=1)) return m.textContent='Informe um valor de pelo menos R$ 1,00.';
+  if(v>db.saldo) return m.textContent='Saldo insuficiente.';
+  const agora=Date.now();
+  invCof().push({id:agora, valor:v, aplic:v, ini:agora, ultResg:agora, freq:f, auto:!!auto});
+  mov('Cofrinho: valor guardado (resgate '+COF_FREQ[f].nome.toLowerCase()+')', -v);
+  $('cofVal').value=''; m.textContent=''; toast('Guardado no cofrinho. Rendendo '+COF_TAXA_DIA+'% ao dia.');
+}
+let cofSel=-1;
+function resgatarCof(i){
+  const it=invCof()[i]; if(!it) return;
+  const agora=Date.now(), lib=cofLiberaEm(it);
+  if(agora<lib) return toast('Resgate liberado em '+new Date(lib).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.');
+  cofSel=i;
+  const v=r2(valorCof(it,agora)), ap=r2(Math.min(aplicDe(it),v)), j=r2(v-ap), duas=ap>=0.01&&j>=0.01;
+  let h='<h2 style="margin:0 0 4px">Resgatar do cofrinho</h2><p class="msg" style="margin:0 0 12px">Valor atual: <b>'+brl(v)+'</b></p>';
+  h+='<button class="full" onclick="fazResgateCof(\'total\')">Valor total · '+brl(v)+'</button>';
+  if(duas){
+    h+='<button class="sec full" onclick="fazResgateCof(\'aplicado\')">Só o valor guardado · '+brl(ap)+'</button>';
+    h+='<button class="sec full" onclick="fazResgateCof(\'juros\')">Só os rendimentos · '+brl(j)+'</button>';
+    h+='<p class="msg" style="margin:10px 0 0">O que ficar no cofrinho continua rendendo. O próximo resgate libera depois de um novo período.</p>';
+  } else if(ap>=0.01) h+='<p class="msg" style="margin:10px 0 0">Ainda não há rendimento suficiente para resgatar separadamente.</p>';
+  h+='<button class="sec full" onclick="fechaRF()">Cancelar</button>';
+  $('rfSheet').innerHTML=h; $('rfMenu').hidden=false;
+}
+function fazResgateCof(modo){
+  const L=invCof(), it=L[cofSel]; if(!it) return fechaRF();
+  const agora=Date.now();
+  if(agora<cofLiberaEm(it)){ fechaRF(); return toast('Esse resgate ainda não está liberado.'); }
+  const v=valorCof(it,agora), ap=Math.min(aplicDe(it),v); let x, desc;
+  if(modo==='total'){ x=r2(v); L.splice(cofSel,1); desc='Resgate total do cofrinho'; }
+  else if(modo==='aplicado'){
+    x=r2(ap); if(x<0.01 || v-x<0.01) return toast('Nada a resgatar nessa opção.');
+    it.valor=v-x; it.ini=agora; it.aplic=0; it.ultResg=agora; desc='Resgate do valor guardado no cofrinho';
+  } else {
+    x=r2(v-ap); if(x<0.01) return toast('Ainda não há rendimento para resgatar.');
+    it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); it.ultResg=agora; desc='Resgate dos rendimentos do cofrinho';
+  }
+  fechaRF(); mov(desc, x); toast('Resgate de '+brl(x)+' concluído.');
+}
+function alternaAutoCof(i){
+  const it=invCof()[i]; if(!it) return;
+  it.auto=!it.auto; salvar(); desenhaInvest();
+  toast(it.auto ? 'Resgate automático ligado: ao fim de cada período os rendimentos caem na conta.' : 'Resgate automático desligado.');
+}
+// Resgate automático: quando o período do cofrinho vence, os rendimentos viram saldo e o valor guardado continua rendendo.
+// Se o app ficar fechado, acontece ao abrir (rendimento acumulado desde o último resgate).
+function autoCofrinho(){
+  if(typeof usuario==='undefined' || !usuario) return;
+  if(sincAtiva() && !sincPronto) return; // espera a sincronização (evita pagar em dois aparelhos ao mesmo tempo)
+  const L=invCof(); if(!L.some(it=>it.auto)) return;
+  const agora=Date.now(); let total=0;
+  L.forEach(it=>{
+    if(!it.auto || agora<cofLiberaEm(it)) return;
+    const v=valorCof(it,agora), ap=Math.min(aplicDe(it),v), x=r2(v-ap);
+    if(x<0.01) return;
+    it.valor=v-x; it.ini=agora; it.aplic=Math.min(ap,it.valor); it.ultResg=agora; total+=x;
+  });
+  if(total>=0.01){ mov('Resgate automático do cofrinho', total); toast('Cofrinho: '+brl(total)+' em rendimentos caíram na sua conta.'); }
+}
+setInterval(autoCofrinho, 60000);
 let rfSel=-1;
 function fechaRF(){ $('rfMenu').hidden=true; rfSel=-1; }
 function resgatarRF(i){
@@ -4599,7 +4696,7 @@ const ID_APARELHO = (()=>{ try{ let v=localStorage.getItem('kgm_ap'); if(!v){ v=
 function sincAtiva(){ return !!(usuario && fs); } // toda conta logada sincroniza entre site e app
 // Na primeira vez que um aparelho se liga a uma conta que já tem dados na nuvem, vence quem tem mais movimento (extrato, contatos, chaves, investimentos...),
 // para um aparelho novo e vazio nunca apagar o que a conta já tem. O que for substituído fica numa cópia de segurança no próprio aparelho.
-function pontosDb(d){ if(!d) return 0; const n=a=>Array.isArray(a)?a.length:0; return n(d.mov)*3+n(d.contatos)+n(d.chaves)+n(d.compras)+(d.inv?n(d.inv.rf)+n(d.inv.at)+n(d.inv.ac):0)+(d.credito?2:0)+(d.empresa?5:0)+(d.foto?1:0); }
+function pontosDb(d){ if(!d) return 0; const n=a=>Array.isArray(a)?a.length:0; return n(d.mov)*3+n(d.contatos)+n(d.chaves)+n(d.compras)+(d.inv?n(d.inv.rf)+n(d.inv.at)+n(d.inv.ac)+n(d.inv.cof):0)+(d.credito?2:0)+(d.empresa?5:0)+(d.foto?1:0); }
 function guardaCopia(sufixo,texto){ try{ localStorage.setItem('kgm_bkp'+sufixo+'_'+(uidSync||''), texto); }catch(e){} }
 function origemAqui(){ return usuarios.some(u=>u && (u.email||'').toLowerCase()===SYNC_ORIGEM); }
 function copiaNuvem(){ // db sem a foto original (pesada); se ainda ficar grande, os contatos vão sem foto
@@ -5878,16 +5975,16 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-17a';
+const NOVIDADES_ID='2026-12-17b';
 const NOVIDADES=[
+  ['Cofrinho','Em Investimentos, guarde dinheiro no Cofrinho e ganhe 5% ao dia. Escolha resgate diário, semanal ou mensal, manual ou automático.'],
+  ['Mais espaço no Marketplace','O @KGM agora pode liberar mais espaço de produtos para as lojas do KGM Marketplace.'],
   ['Presentes entre usuários','Na Loja KGM, toque em "Presentear alguém", escolha o @ e pague. A pessoa recebe o PNG na tela inicial, com a sua mensagem.'],
   ['Skins do Kay','Na Loja KGM há 17 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
   ['Empresas aceitam Dólar','Envie dólar para o @ de uma empresa. O valor cai no saldo em dólar dela.'],
   ['Dólar vendido pela KGM','Ao comprar dólar, o pagamento vai para a KGM, que vende o dólar para você.'],
   ['Moeda na tela inicial','Escolha ver o saldo em Real ou em Dólar na página inicial.'],
   ['Saldo em Dólar','Compre dólar em Investimentos, guarde no saldo em dólar e envie para outros usuários.'],
-  ['Sorteio KGM','Dia 15/12, às 6h, 12h e 18h, 1 pessoa por horário ganha R$ 1 bilhão (3 vencedores no total). O envelope aparece no app de quem ganhar.'],
-  ['Contatos separados em duas abas','Na Lista de contatos, pessoas físicas ficam em uma aba e empresas em outra.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -6731,6 +6828,44 @@ async function mkLibera(loja){ // só o @KGM: confirma que recebeu o Pix de R$ 5
   finally{ mkOcupado=false; }
   mkAbre('');
 }
+// @KGM libera mais espaço (slots) de produtos em qualquer loja, na quantidade que quiser, sem pagamento.
+let mkSlotsDados=[];
+async function mkSlotsCarrega(){
+  const c=$('mkSlots'); if(!c) return;
+  if(!ehKgm()){ c.hidden=true; return; }
+  try{
+    const q=await fs.collection('marketLojas').get();
+    if(mkLoja!=='') return;
+    mkSlotsDados=q.docs.map(d=>{ const x=d.data(); return {loja:d.id, usados:x.usados||0, limite:x.limite||MK_LIMITE_INICIAL}; });
+    c.hidden=false; mkSlotsRender();
+  }catch(e){ c.hidden=true; }
+}
+function mkSlotsRender(){
+  const lista=$('mkSlotsLista'); if(!lista) return; lista.textContent='';
+  const t=mkSemAc($('mkSlotsBusca').value.trim());
+  const itens=mkSlotsDados.filter(x=>!t||mkSemAc(x.loja).includes(t)).sort((a,b)=>(b.usados/b.limite)-(a.usados/a.limite)||a.loja.localeCompare(b.loja)).slice(0,30);
+  if(!itens.length){ const v=mkEl('p','Nenhuma loja encontrada.'); v.className='msg'; lista.append(v); return; }
+  itens.forEach(x=>{
+    const c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px';
+    c.append(mkEl('strong',x.loja),mkEl('small','Produtos: '+x.usados+' de '+x.limite+(x.usados>=x.limite?' · limite atingido':'')));
+    const b=mkEl('button','Liberar mais espaço'); b.type='button'; b.onclick=()=>mkLiberaSlots(x.loja); c.append(b); lista.append(c);
+  });
+}
+async function mkLiberaSlots(loja){
+  if(!ehKgm()||mkOcupado) return;
+  const n=Number($('mkSlotsQtd').value);
+  if(!(Number.isInteger(n)&&n>=1&&n<=1000)) return toast('Informe de 1 a 1000 produtos para liberar.');
+  if(!confirm('Liberar +'+n+' produtos para a loja '+loja+'?')) return;
+  mkOcupado=true;
+  try{
+    const lr=fs.collection('marketLojas').doc(loja), l=await lr.get({source:'server'}); if(!l.exists) return toast('Loja não encontrada.');
+    const novo=(l.data().limite||MK_LIMITE_INICIAL)+n;
+    await lr.update({limite:novo});
+    toast('Liberado: +'+n+' produtos para '+loja+'. Novo limite: '+novo+'.');
+  }catch(err){ mkErro(err); }
+  finally{ mkOcupado=false; }
+  mkAbre('');
+}
 const MK_DICA='Escolha de 1 a 20 PNGs. O 1º aparece como amostra com marca d’água; os PNGs originais só são liberados depois do pagamento.';
 const mkEl=(t,txt)=>{ const e=document.createElement(t); if(txt) e.textContent=txt; return e; };
 const mkErro=err=>toast(err&&err.code==='permission-denied'?'Sem permissão. Publique o firestore.rules novo no Firebase.':'Não foi possível agora. Tente de novo.');
@@ -6777,7 +6912,7 @@ function mkBotoesBaixar(c,id,nome,qtd,arq){
 async function mkAbre(loja){
   mkLoja=loja; mkMinha=''; $('mkForm').hidden=true; $('mkLink').hidden=true;
   $('mkTitulo').textContent=loja?'Loja '+loja:'KGM Marketplace';
-  $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja; $('mkMinhas').hidden=true; $('mkPagar').hidden=true; $('mkPedidos').hidden=true; $('mkCota').textContent='';
+  $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja; $('mkMinhas').hidden=true; $('mkPagar').hidden=true; $('mkPedidos').hidden=true; $('mkSlots').hidden=true; $('mkCota').textContent='';
   const lista=$('mkLista'); lista.textContent=''; mkItens=[]; mkFiltro='todos'; mkBusca_=''; $('mkBusca').value=''; $('mkOrdem').value='novos'; mkOrdem_='novos'; $('mkTools').hidden=true; $('mkLojas').hidden=true;
   $('mkSub').textContent=loja?'Página oficial da empresa no KGM Marketplace.':'Arte digital em PNG de empresas parceiras. Pague no Pix ou parcele em até 12x.';
   if(!fs||!usuario) return $('mkMsg').textContent='Entre na sua conta para ver o Marketplace.';
@@ -6787,7 +6922,7 @@ async function mkAbre(loja){
     await mkCarregaCompras();
     const q=await (loja?col.where('loja','==',loja):col.orderBy('ts','desc').limit(40)).get();
     if(mkLoja!==loja) return;
-    $('mkMsg').textContent=''; mkItens=q.docs.map(d=>({id:d.id,p:d.data()})); mkRender();
+    $('mkMsg').textContent=''; mkItens=q.docs.map(d=>({id:d.id,p:d.data()})); mkRender(); if(!loja) mkSlotsCarrega();
     const cs=Object.values(mkCompras).sort((a,b)=>(b.ts||0)-(a.ts||0)), ml=$('mkMinhasLista'); ml.textContent='';
     if(!loja && cs.length){ cs.forEach(x=>{ const c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.nome+' · '+x.loja)); if(x.presente) c.append(mkEl('small','🎁 Presente de '+(x.de_nome?'@'+x.de_nome:'outro usuário'))); mkBotoesBaixar(c,x.produto,x.nome,x.qtd||1,x.arq!==false); ml.append(c); }); $('mkMinhas').hidden=false; }
     if(!loja && ehKgm()){ // pedidos de +10 produtos aguardando a confirmação do pagamento

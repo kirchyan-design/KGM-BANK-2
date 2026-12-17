@@ -242,10 +242,13 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados'])
         && request.resource.data.usados == resource.data.get('usados', 0) + 1
         && request.resource.data.usados <= resource.data.get('limite', 10);
+      // O @KGM libera espaço para qualquer loja: de +1 a +1000 produtos por vez (limite total até 100000).
       allow update: if ehContaKgm()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['limite'])
         && request.resource.data.limite is int
-        && request.resource.data.limite == resource.data.get('limite', 10) + 10;
+        && request.resource.data.limite > resource.data.get('limite', 10)
+        && request.resource.data.limite <= resource.data.get('limite', 10) + 1000
+        && request.resource.data.limite <= 100000;
     }
     // Pedido de +10 produtos (id = @ da loja): o dono cria depois de pagar R$ 5,00 no Pix; só o @KGM confirma ('liberado'). Um pedido por vez.
     match /marketPedidos/{loja} {
