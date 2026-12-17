@@ -299,6 +299,14 @@ service cloud.firestore {
         && request.resource.data.estoque == resource.data.estoque - 1
         && !exists(/databases/$(database)/documents/marketCompras/$(request.auth.uid + '_' + id))
         && existsAfter(/databases/$(database)/documents/marketCompras/$(request.auth.uid + '_' + id));
+      // Estoque em presente: baixa 1 unidade junto com o registro do presente criado por quem está pagando.
+      allow update: if request.auth != null && !bloqueada()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estoque', 'ultimoPresente'])
+        && resource.data.get('estoque', null) is int
+        && resource.data.estoque >= 1
+        && request.resource.data.estoque == resource.data.estoque - 1
+        && !exists(/databases/$(database)/documents/marketCompras/$(request.resource.data.ultimoPresente + '_' + id))
+        && getAfter(/databases/$(database)/documents/marketCompras/$(request.resource.data.ultimoPresente + '_' + id)).data.de == request.auth.uid;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || ehContaKgm());
     }
 
@@ -323,19 +331,39 @@ service cloud.firestore {
     function compraMarketOk(pixId, prodId){
       let px = get(/databases/$(database)/documents/pix/$(pixId)).data;
       let pr = get(/databases/$(database)/documents/marketProdutos/$(prodId)).data;
-      return px.de_uid == request.auth.uid && px.produto == prodId && px.para_chave == pr.loja && px.valor == pr.preco;
+      return px.de_uid == request.auth.uid && px.produto == prodId && px.para_chave == pr.loja && px.valor == pr.preco
+        && !('presente_para' in px);
     }
     // Compra em dólar: vale um pixDolar do próprio comprador, para a loja do produto, no valor em dólar (centavos) do produto.
     function compraMarketUsdOk(pixId, prodId){
       let px = get(/databases/$(database)/documents/pixDolar/$(pixId)).data;
       let pr = get(/databases/$(database)/documents/marketProdutos/$(prodId)).data;
       return px.de_uid == request.auth.uid && px.produto == prodId && px.para_chave == pr.loja
-        && pr.get('usd', 0) > 0 && px.valor == pr.usd;
+        && pr.get('usd', 0) > 0 && px.valor == pr.usd && !('presente_para' in px);
+    }
+    function presenteOk(r){
+      let dolar = r.get('forma', 'pix') == 'dolar';
+      let px = dolar ? getAfter(/databases/$(database)/documents/pixDolar/$(r.pix)).data
+                     : getAfter(/databases/$(database)/documents/pix/$(r.pix)).data;
+      let pr = get(/databases/$(database)/documents/marketProdutos/$(r.produto)).data;
+      return px.de_uid == request.auth.uid && px.produto == r.produto && px.presente_para == r.uid
+        && px.para_chave == pr.loja && px.para_uid == pr.uid
+        && px.valor == (dolar ? pr.usd : pr.preco);
     }
     match /marketCompras/{id} {
-      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      // 'get' de documento inexistente é liberado para conferir, antes de pagar, se o presenteado já tem o produto.
+      allow get: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
+      // Presente: quem paga cria o registro em nome de quem recebe; cada pagamento vale para um único destinatário.
+      allow create: if request.auth != null && !bloqueada()
+        && request.resource.data.presente == true
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.uid != request.auth.uid
+        && id == request.resource.data.uid + '_' + request.resource.data.produto
+        && presenteOk(request.resource.data);
       allow create: if request.auth != null && !bloqueada()
         && request.resource.data.uid == request.auth.uid
+        && !('presente' in request.resource.data)
         && request.resource.data.produto is string && request.resource.data.pix is string
         && id == request.auth.uid + '_' + request.resource.data.produto
         && (request.resource.data.get('forma', 'pix') == 'dolar'

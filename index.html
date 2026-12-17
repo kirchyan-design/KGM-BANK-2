@@ -2421,8 +2421,9 @@ function publicaChavesDaConta(){
   empConta().chaves.forEach(k=>fs.collection('chaves').doc(k.valor).set({uid:usuario.uid, email:em, tipo:k.tipo, conta:'empresa'}).catch(()=>{})); // republica as chaves que já existiam neste aparelho
 }
 function escutaPix(){
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; }
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresMk){ cancelaPresMk(); cancelaPresMk=null; }
   if(!fs||!usuario) return;
+  escutaPresentesMk();
   cancelaPix = fs.collection('pix').where('para_uid','==',usuario.uid).where('recebido','==',false).onSnapshot(snap=>{
     snap.docChanges().forEach(ch=>{ if(ch.type==='added') recebePix(ch.doc.ref); });
   }, err=>{ // antes o erro era ignorado e o app parava de ouvir Pix até reabrir: agora tenta de novo sozinho
@@ -2475,7 +2476,7 @@ function confirmaPixDestino(i){ // mostra quem vai receber; devolve true se o cl
   if(i.forma) h+=L('Forma de pagamento', i.forma);
   if(i.chave && i.chave!==i.arroba && i.chave!==i.email) h+=L('Chave usada', chaveBonita(i.chave));
   if(i.contato) h+=L('Salvo nos seus contatos como', i.contato);
-  h+=L('Valor', brl(i.valor), 'val');
+  h+=L('Valor', i.valorTxt||brl(i.valor), 'val');
   if(i.motivo) h+=L('Motivo', i.motivo);
   $('pixConfBody').innerHTML=h;
   $('pixConf').hidden=false;
@@ -4323,7 +4324,7 @@ function cancelaAdicionar(){
   if(usuarios[slotAnterior]) iniciaApp(usuarios[slotAnterior]); else semAtiva();
 }
 function semAtiva(){ // a conta ativa saiu: vai para a outra, se existir
-  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; paraPremios(); paraUsd(); cancelaContatos(); cancelaKgm(); cancelaEmpLib(); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ paraUsuarios(); paraBloqueio(); }catch(e){} try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
+  if(cancelaPix){ cancelaPix(); cancelaPix=null; } if(cancelaPresMk){ cancelaPresMk(); cancelaPresMk=null; } if(cancelaPresKgm){ cancelaPresKgm(); cancelaPresKgm=null; } if(cancelaPrecosLoja){ cancelaPrecosLoja(); cancelaPrecosLoja=null; } if(cancelaProdLoja){ cancelaProdLoja(); cancelaProdLoja=null; } filaPresKgm=[]; presKgmAtual=null; paraPremios(); paraUsd(); cancelaContatos(); cancelaKgm(); cancelaEmpLib(); cancelaSync(false); paraConjunta(); conjLista=[]; conjUid=''; try{ paraUsuarios(); paraBloqueio(); }catch(e){} try{ desenhaBotaoConjunta(); }catch(e){} usuario=null; emFolhaPfpe=null;
   const o=outraConta();
   if(o>=0){ ativaSlot(o); iniciaApp(usuarios[o]); toast('Conta alterada: '+nomeDe(usuarios[o])); }
   else mostraLogin();
@@ -6788,7 +6789,7 @@ async function mkAbre(loja){
     if(mkLoja!==loja) return;
     $('mkMsg').textContent=''; mkItens=q.docs.map(d=>({id:d.id,p:d.data()})); mkRender();
     const cs=Object.values(mkCompras).sort((a,b)=>(b.ts||0)-(a.ts||0)), ml=$('mkMinhasLista'); ml.textContent='';
-    if(!loja && cs.length){ cs.forEach(x=>{ const c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.nome+' · '+x.loja)); mkBotoesBaixar(c,x.produto,x.nome,x.qtd||1,x.arq!==false); ml.append(c); }); $('mkMinhas').hidden=false; }
+    if(!loja && cs.length){ cs.forEach(x=>{ const c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.nome+' · '+x.loja)); if(x.presente) c.append(mkEl('small','🎁 Presente de '+(x.de_nome?'@'+x.de_nome:'outro usuário'))); mkBotoesBaixar(c,x.produto,x.nome,x.qtd||1,x.arq!==false); ml.append(c); }); $('mkMinhas').hidden=false; }
     if(!loja && ehKgm()){ // pedidos de +10 produtos aguardando a confirmação do pagamento
       const q2=await fs.collection('marketPedidos').where('status','==','pendente').get(), pl=$('mkPedidosLista'); pl.textContent='';
       q2.forEach(d=>{ const x=d.data(), c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.loja+' · R$ '+Number(x.valor||MK_VALOR_PACOTE).toFixed(2).replace('.',',')),mkEl('small','Pagante: '+(x.pagante||'não informado')));
@@ -6883,6 +6884,7 @@ function mkCartao(id,p){
       co.append(s); botao('Comprar no crédito',()=>mkCompra(id,Number(s.value),true),!p.pix?false:true);
     }
   }
+  if(usuario.uid!==p.uid && !esgotado && (p.pix||p.credito||p.usd>0)) co.append(mkFormPresente(id,p));
   c.append(cx,co);
   return c;
 }
@@ -7007,6 +7009,90 @@ async function mkCompra(id,n,cred){
     if(liberou) mkAbre(mkLoja);
   }catch(err){ mkErro(err); }
   finally{ mkOcupado=false; }
+}
+// ===== Presente no Marketplace: compra e envia para outro usuário pelo @ =====
+function mkFormPresente(id,p){
+  const box=mkEl('div'); box.style.cssText='display:flex;flex-direction:column;gap:8px'; box.hidden=true;
+  const a=mkEl('input'); a.placeholder='@ de quem vai receber'; a.autocapitalize='none'; a.setAttribute('aria-label','@ de quem vai receber');
+  const s=mkEl('select'); s.setAttribute('aria-label','Forma de pagamento do presente');
+  const op=(v,t)=>{ const o=mkEl('option',t); o.value=v; s.append(o); };
+  if(p.pix) op('pix','Pix · '+brl(p.preco));
+  if(p.credito) for(let i=1;i<=12;i++) op('c'+i,'Crédito '+i+'x de '+brl(arred2(p.preco/i)));
+  if(p.usd>0) op('usd','Saldo em dólar · '+usdTxt(p.usd));
+  const ok=mkEl('button','Pagar e enviar presente'); ok.type='button'; ok.onclick=()=>mkPresente(id,a.value,s.value);
+  box.append(a,s,ok);
+  const abre=mkEl('button','🎁 Enviar de presente'); abre.type='button'; abre.className='sec'; abre.onclick=()=>{ box.hidden=!box.hidden; if(!box.hidden) a.focus(); };
+  const w=mkEl('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; w.append(abre,box); return w;
+}
+async function mkPresente(id,destino,forma){
+  if(mkOcupado) return;
+  let arroba=String(destino||'').trim(); if(arroba&&arroba.charAt(0)!=='@') arroba='@'+arroba; arroba=normChave(arroba);
+  if(arroba.length<2) return toast('Digite o @ de quem vai receber.');
+  mkOcupado=true;
+  try{
+    const prodRef=fs.collection('marketProdutos').doc(id), d=await prodRef.get({source:'server'});
+    if(!d.exists) return toast('Produto não está mais à venda.');
+    const p=d.data(), temEst=typeof p.estoque==='number', dolar=forma==='usd', cred=forma.charAt(0)==='c', n=cred?Number(forma.slice(1)):1;
+    if(temEst&&p.estoque<=0){ toast('Produto indisponível: estoque esgotado.'); mkAbre(mkLoja); return; }
+    const v=dolar?p.usd:arred2(p.preco);
+    if(!(v>0)) return toast('Forma de pagamento indisponível.');
+    const alvo=await fs.collection('chaves').doc(arroba).get();
+    if(!alvo.exists) return toast('Não encontrei o usuário '+arroba+'.');
+    const para=alvo.data().uid;
+    if(para===usuario.uid) return toast('Para você mesmo, use o botão de comprar.');
+    if(para===p.uid) return toast('Essa conta é a dona da loja.');
+    const loja=await fs.collection('chaves').doc(p.loja).get();
+    if(!loja.exists||loja.data().uid!==p.uid) return toast('Loja indisponível.');
+    const regRef=fs.collection('marketCompras').doc(para+'_'+id);
+    const jaTem='Não dá para enviar: '+arroba+' já tem este produto (ou o firestore.rules novo ainda não foi publicado). Nada foi cobrado.';
+    try{ if((await regRef.get({source:'server'})).exists) return toast(jaTem); }
+    catch(e){ if(e&&e.code==='permission-denied') return toast(jaTem); throw e; }
+    const pode=()=>{
+      if(dolar) return v<=usdCent() || (toast('Saldo em dólar insuficiente.'),false);
+      if(!cred) return v<=db.saldo || (toast('Saldo insuficiente.'),false);
+      if(!db.credito||db.credito.bloq) return toast('Crie ou desbloqueie o cartão de crédito na aba Cartões.'),false;
+      return v<=arred2(limiteCredito()-usadoCredito()) || (toast('Acima do limite disponível.'),false);
+    };
+    if(!pode()) return;
+    const pf=await perfilDoAlvo(para), motivo=('Presente para '+arroba+': '+p.nome+(cred?' · crédito '+n+'x':'')).slice(0,140);
+    if(!(await confirmaPixDestino({arroba, email:alvo.data().email||'', foto:pf.foto, chave:arroba, valor:v, valorTxt:dolar?usdTxt(v):'', motivo, titulo:'Enviar presente', ok:'Pagar e enviar', forma:(dolar?'Saldo em dólar':cred?'Cartão de crédito · '+n+'x de '+brl(arred2(v/n)):'Pix (saldo da conta)')+' · vai para a loja '+p.loja}))) return;
+    if(!pode()) return;
+    const ref=fs.collection(dolar?'pixDolar':'pix').doc(), agora=Date.now(), meuNome=String(usuario.displayName||'');
+    const dados={produto:id, presente_para:para, para_uid:p.uid, para_chave:p.loja, para_conta:'empresa', de_uid:usuario.uid, de_nome:meuNome, valor:v, recebido:false};
+    if(!dolar) Object.assign(dados,{de_email:(usuario.email||'').toLowerCase(), motivo, criado:firebase.firestore.FieldValue.serverTimestamp()});
+    if(cred) Object.assign(dados,{forma:'credito', n, freq:'semanal'});
+    const reg={uid:para, produto:id, pix:ref.id, loja:p.loja, nome:p.nome, qtd:p.qtd||1, arq:!!p.qtd, ts:agora, presente:true, de:usuario.uid, de_nome:meuNome}; if(dolar) reg.forma='dolar';
+    // pagamento, presente e estoque numa única gravação: ou acontece tudo, ou nada é cobrado
+    const b=fs.batch(); b.set(ref,dados); b.set(regRef,reg);
+    if(temEst) b.update(prodRef,{estoque:firebase.firestore.FieldValue.increment(-1), ultimoPresente:para});
+    await b.commit();
+    const desc='Presente no Marketplace para '+arroba+': '+p.nome;
+    if(dolar) usdLanca(-v,desc,ref.id);
+    else {
+      const comp={id:ref.id, tipo:cred?'credito':'enviado', valor:v, motivo, ts:agora, de_nome:meuNome?'@'+meuNome:'', de_email:usuario.email||'', para_nome:p.loja, para_chave:p.loja};
+      if(cred){
+        Object.assign(comp,{n, freq:'semanal'});
+        const base=Math.floor(v/n*100)/100, parcelas=[];
+        for(let q=1;q<=n;q++) parcelas.push({k:q, valor:q===n?arred2(v-base*(n-1)):base, venc:agora+q*7*DIA_MS, paga:false});
+        const compra={id:ref.id, desc:motivo, total:v, n, freq:'semanal', ts:agora, parcelas, comp};
+        db.compras=db.compras||[]; db.compras.unshift(compra);
+        const cb=aplicaCashback(v,motivo); if(cb) compra.cashback=cb;
+        salvar(); desenha();
+      } else mov(desc, -v, motivo, comp);
+    }
+    toast('🎁 Presente enviado para '+arroba+'!');
+    mkAbre(mkLoja);
+  }catch(err){ mkErro(err); }
+  finally{ mkOcupado=false; }
+}
+let cancelaPresMk=null;
+function escutaPresentesMk(){ // avisa quem recebeu um presente do Marketplace
+  if(cancelaPresMk) cancelaPresMk();
+  cancelaPresMk=fs.collection('marketCompras').where('uid','==',usuario.uid).onSnapshot(s=>{
+    s.docs.forEach(d=>{ const x=d.data(); if(!x.presente) return; db.presMkVistos=db.presMkVistos||[];
+      if(db.presMkVistos.includes(x.pix)) return; db.presMkVistos.push(x.pix); salvar();
+      toast('🎁 '+(x.de_nome?'@'+x.de_nome:'Alguém')+' te enviou "'+x.nome+'". Baixe no Marketplace, em Minhas compras.'); });
+  },()=>{});
 }
 async function mkCompraUsd(id){
   if(mkOcupado) return; mkOcupado=true;
