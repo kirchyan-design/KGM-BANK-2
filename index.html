@@ -1241,7 +1241,7 @@ html.intro-on #intro{display:flex}
     </div>
     <div class="card" id="cardCofrinho"><h2>Cofrinho 🐷</h2>
       <p class="msg" style="margin:0 0 6px">Guarde dinheiro e ele rende <b>5% ao dia</b> (juros compostos, rendendo até dentro do dia). Escolha quando o resgate fica liberado: todo dia, toda semana ou todo mês, e se quer resgatar na mão ou automaticamente.</p>
-      <div class="inv-form"><input id="cofVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a guardar (R$)"><select id="cofFreq" aria-label="Resgate"><option value="d">Resgate diário</option><option value="s">Resgate semanal</option><option value="m">Resgate mensal</option></select></div>
+      <div class="inv-form cof-form"><input id="cofVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a guardar (R$)"><select id="cofFreq" aria-label="Resgate"><option value="d">Resgate diário</option><option value="s">Resgate semanal</option><option value="m">Resgate mensal</option></select></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="cofAuto" style="width:auto"> Resgate automático dos rendimentos</label>
       <button class="full2" onclick="guardarCofrinho()">Guardar no cofrinho</button>
       <p class="msg" id="cofMsg"></p>
@@ -6076,6 +6076,8 @@ desenhaNovidades();
 .cof-row .cof-val{display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:100%;text-align:right}
 .cof-row .cof-val b{white-space:normal;overflow-wrap:anywhere;word-break:break-word;max-width:100%;font-size:18px;text-align:right}
 .cof-row .cof-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.cof-form{flex-direction:column;align-items:stretch!important;gap:10px}
+.cof-form .money-wrap,.cof-form input,.cof-form select{flex:none;width:100%;min-width:0;box-sizing:border-box}
 </style>
 <script>
 /* Só no site (computador): marca no menu lateral a aba aberta e mantém a lista de contas atualizada.
