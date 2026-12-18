@@ -363,6 +363,8 @@ img.kay-img.skin{object-fit:contain;animation:skFloatS 3s ease-in-out infinite,s
 @keyframes skPower{0%,100%{transform:translate(0,0) scale(1)}20%{transform:translate(-1px,0) scale(1.02)}40%{transform:translate(1px,-2px) scale(1.035)}60%{transform:translate(-1px,-1px) scale(1.02)}80%{transform:translate(1px,0) scale(1.03)}}
 [data-sk="rainha"]{--gl:#fbbf24}
 .sk-stage img[data-sk="rainha"],.kay-fab.sk-on img[data-sk="rainha"]{animation:skSway 4.2s ease-in-out infinite,skGlow 2.8s ease-in-out infinite}
+[data-sk="fogo"]{--gl:#ff4d1a}
+.sk-stage img[data-sk="fogo"],.kay-fab.sk-on img[data-sk="fogo"]{animation:skBreath 2.6s ease-in-out infinite,skGlow 1.6s ease-in-out infinite}
 [data-sk="guerreiro"]{--gl:#38bdf8}
 .sk-stage img[data-sk="guerreiro"],.kay-fab.sk-on img[data-sk="guerreiro"]{animation:skPower .9s ease-in-out infinite,skGlow 1.8s ease-in-out infinite}
 .sk-stage[data-sk="classic"]{--gl:#2dd4bf}
@@ -5227,6 +5229,7 @@ const SKINS=[
   {id:'violeta',nome:'Robô Violeta',desc:'Armadura roxa com neon, voando e acenando.',img:'skin-violeta.webp',fx:'speed'},
   {id:'rainha',nome:'Rainha KGM',desc:'Armadura preta e rubi com coroa dourada, capa de veludo e a marca KGM bordada.',img:'skin-rainha.webp',fx:'sparkle'},
   {id:'guerreiro',nome:'Guerreiro Azul',desc:'Mini guerreiro de cabelo azul elétrico, luvas e botas KGM e aura de poder.',img:'skin-guerreiro.webp',fx:'rise'},
+  {id:'fogo',nome:'Chama KGM',desc:'Boné e jaqueta pretos, cabelo vermelho e uma bola de fogo na palma da mão.',img:'skin-fogo.webp',fx:'rise'},
 ];
 const skinPor = id => SKINS.find(x=>x.id===id) || SKINS[0];
 const skinTem = x => !!x && (x.gratis || ehKgm() || (db.kaySkins||[]).includes(x.id));
@@ -5264,7 +5267,7 @@ function desenhaSkinsLoja(){
     return '<div class="sk-card'+(uso?' uso':'')+'" style="--i:'+i+'" onclick="skAbre(\''+x.id+'\')">'+skStage(x,'sm')
       +'<div class="sk-info"><h3>'+esc(x.nome)+'</h3>'
       +(uso?'<span class="sk-tag uso">Em uso</span>':tem?'<span class="sk-tag">'+(x.gratis?'Incluída':'Sua')+'</span>':'<span class="sk-preco">'+brl(SKIN_PRECO)+'</span>')
-      +'<button class="'+(tem?'sec ':'')+'full"'+(uso?' disabled':'')+' onclick="event.stopPropagation();skAcao(\''+x.id+'\')">'+(uso?'Equipada':tem?'Usar':'Comprar')+'</button></div></div>'; }).join('')+'</div>';
+      +'<button class="'+(tem?'sec ':'')+'full"'+(uso?' disabled':'')+' onclick="event.stopPropagation();skAcao(\''+x.id+'\')">'+(uso?'Equipada':tem?'Usar':'Comprar')+'</button>'+(tem&&!x.gratis?'<button class="sec full" style="margin-top:6px" onclick="event.stopPropagation();skBaixa(\''+x.id+'\')">⬇ Baixar PNG</button>':'')+'</div></div>'; }).join('')+'</div>';
 }
 let skPrevId=null, skPrevNovo=false;
 function skPrevDesenha(id){
@@ -5291,7 +5294,7 @@ async function skBaixa(id){ // baixa a skin comprada em PNG com fundo transparen
   const x=skinPor(id); if(!skinTem(x) || x.gratis) return toast('Compre a skin para baixar.');
   try{
     toast('Preparando a imagem…');
-    const im=await new Promise((ok,er)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>er(new Error('img')); i.src='skin-'+x.id+'-hd.webp'; });
+    const im=await new Promise((ok,er)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>{ i.onerror=()=>er(new Error('img')); i.src=x.img; }; i.src='skin-'+x.id+'-hd.webp'; }); // se não houver versão HD, usa a imagem normal da skin
     const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im,0,0);
     const url=c.toDataURL('image/png'), b64=url.split(',')[1];
     const r=await entregaArquivo(b64,'kay-'+x.id+'.png','image/png',{item:'a skin', titulo:x.nome, dialogo:'Salvar a skin'});
