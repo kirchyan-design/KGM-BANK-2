@@ -966,6 +966,13 @@ html.intro-on #intro{display:flex}
       <div id="listaSaldos" style="margin-top:8px"><p class="msg">Carregando…</p></div>
     </div>
   </section>
+  <section id="tab-meuspres" hidden>
+    <div class="card" style="text-align:center">
+      <h2 style="margin-top:0">Meus presentes 🎁</h2>
+      <p class="msg">Os presentes que você recebe pela Loja KGM e pelo KGM Marketplace ficam guardados aqui, com o PNG para baixar quando quiser.</p>
+    </div>
+    <div id="meusPresLista"><p class="msg">Carregando…</p></div>
+  </section>
   <section id="tab-presentes" hidden>
     <div class="card" id="envioPres" hidden>
       <h2 style="margin-top:0">Enviar presente (@KGM)</h2>
@@ -1366,6 +1373,7 @@ html.intro-on #intro{display:flex}
   <button class="di" onclick="irPara('market'); mkAbre('')">KGM Marketplace</button>
   <button class="di" id="diConj" onclick="irPara('conjunta')">Conta conjunta</button>
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
+  <button class="di" onclick="irPara('meuspres')">Meus presentes</button>
   <button class="di" onclick="irPara('loja')">Loja KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
@@ -1413,7 +1421,7 @@ html.intro-on #intro{display:flex}
   <button class="full" id="lpBtn" onclick="enviaPresentear()">Escolher pagamento e enviar</button>
   <button class="sec full" onclick="fechaPresentear()">Fechar</button>
   <p class="msg" id="lpMsg"></p>
-  <p class="msg" style="font-size:12px">Você paga na Loja KGM com o saldo ou o cartão. A pessoa recebe o presente na tela inicial, com a sua mensagem, e baixa o PNG quando quiser.</p>
+  <p class="msg" style="font-size:12px">Você paga na Loja KGM com o saldo ou o cartão. A pessoa recebe o presente na tela inicial, com a sua mensagem, e ele fica guardado em Meus presentes, no menu, para baixar o PNG quando quiser.</p>
 </div></div>
 <div id="lojaEnvio" class="ov" hidden onclick="if(event.target===this)fechaEnvioLoja()"><div class="sheet">
   <h2 id="leTit" style="margin-top:0">Enviar presente</h2>
@@ -1577,6 +1585,7 @@ html.intro-on #intro{display:flex}
     <img class="pres-img" id="pkImg" src="mimo-kgm-presente.png" alt="Presente do KGM Bank">
     <p class="pres-msg" id="pkFrase" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
     <p class="pres-ass" id="pkAss">Com carinho, KGM Bank ✨</p>
+    <p class="msg" style="margin:8px 0 0;font-size:12px">Este presente fica guardado em Meus presentes, no menu.</p>
     <div class="upd-btns"><button onclick="baixaPresKgm()">Baixar presente (PNG)</button><button class="sec" onclick="fechaPresKgm()">Fechar</button></div>
   </div>
 </div>
@@ -1907,12 +1916,13 @@ function aba(n){
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
   if(n==='online' && (!ehKgm() || !ONLINE_ATIVO)) n='inicio';
   if(n==='sorteio' && !sorteioVisivel()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio','ia'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','meuspres','loja','saldos','online','market','sorteio','ia'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
+  if(n==='meuspres') desenhaMeusPres();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'||n==='market'); if(n==='loja') desenhaLoja();
-  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio'||n==='ia';
+  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='meuspres'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio'||n==='ia';
   $('ola').hidden = n!=='inicio'; pintaSaldo();
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','loja','saldos','online','emprestimo','conjunta','market','sorteio','ia'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','meuspres','loja','saldos','online','emprestimo','conjunta','market','sorteio','ia'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -7227,13 +7237,71 @@ async function mkPresente(id,destino,forma){
   }catch(err){ mkErro(err); }
   finally{ mkOcupado=false; }
 }
+
+// ---- Meus presentes: tudo o que a pessoa recebeu de presente pela Loja KGM (presentesKgm) e pelo KGM Marketplace (marketCompras com presente:true) ----
+let cancelaMpKgm=null, cancelaMpMk=null, mpKgm=[], mpMk=[], mpImgs={};
+function escutaMeusPres(){
+  if(cancelaMpKgm){ cancelaMpKgm(); cancelaMpKgm=null; } if(cancelaMpMk){ cancelaMpMk(); cancelaMpMk=null; }
+  mpKgm=[]; mpMk=[]; mpImgs={};
+  if(!fs||!usuario) return;
+  const redesenha=()=>{ const t=$('tab-meuspres'); if(t && !t.hidden) desenhaMeusPres(); };
+  cancelaMpKgm=fs.collection('presentesKgm').where('para_uid','==',usuario.uid).onSnapshot(s=>{ mpKgm=s.docs.map(d=>({id:d.id, d:d.data()})); redesenha(); },()=>{ mpKgm=null; redesenha(); });
+  cancelaMpMk=fs.collection('marketCompras').where('uid','==',usuario.uid).onSnapshot(s=>{ mpMk=s.docs.map(d=>d.data()).filter(x=>x.presente); redesenha(); },()=>{ mpMk=null; redesenha(); });
+}
+function mpMs(t){ return t && typeof t.toMillis==='function' ? t.toMillis() : (typeof t==='number'?t:0); }
+async function baixaPngPres(png,arq,tit){
+  try{
+    toast('Preparando a imagem…');
+    const blob=await (await fetch(png)).blob();
+    const b64=await new Promise((ok,er)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=er; fr.readAsDataURL(blob); });
+    const r=await entregaArquivo(b64,arq,'image/png',{item:'o presente', titulo:tit, dialogo:'Salvar ou enviar o presente'});
+    if(r==='sem-plugin') mostraImagem(png,'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente. Por enquanto, segure o dedo sobre a imagem para salvar.');
+  }catch(err){ if(err && (err.name==='AbortError' || /cancel/i.test(String(err.message||err)))) return; toast('Não foi possível baixar o presente. Tente de novo.'); }
+}
+async function mpCarregaImg(x,img){ // o PNG do presente do Marketplace fica no Firestore: busca só para mostrar aqui
+  const k=x.produto;
+  try{
+    if(!(k in mpImgs)){
+      let png='';
+      if(x.arq){ const d=await fs.collection('marketArquivos').doc(k+'_1').get(); if(d.exists) png=d.data().png||''; }
+      else { const d=await fs.collection('marketProdutos').doc(k).get(); if(d.exists) png=d.data().img||''; }
+      mpImgs[k]=png;
+    }
+    if(mpImgs[k]) img.src=mpImgs[k]; else img.hidden=true;
+  }catch(e){ img.hidden=true; }
+}
+function desenhaMeusPres(){
+  const box=$('meusPresLista'); if(!box) return;
+  box.textContent='';
+  if(!usuario||!fs){ const p=mkEl('p','Entre na sua conta para ver seus presentes.'); p.className='msg'; box.append(p); return; }
+  if(mpKgm===null && mpMk===null){ const p=mkEl('p','Não foi possível carregar seus presentes agora. Tente de novo mais tarde.'); p.className='msg'; box.append(p); return; }
+  const itens=[];
+  (mpKgm||[]).forEach(o=>{ const d=o.d, im=presInfo(d.img); itens.push({ts:mpMs(d.ts), origem:'Loja KGM', de:d.de_user?'@'+d.de_user:'KGM Bank', frase:d.frase||'', tit:im.tit, png:im.png, arq:im.arq}); });
+  (mpMk||[]).forEach(x=>itens.push({ts:mpMs(x.ts), origem:'KGM Marketplace'+(x.loja?' · '+x.loja:''), de:x.de_nome?'@'+x.de_nome:'Alguém', frase:'', tit:x.nome||'Presente', mk:x}));
+  if(!itens.length){ const p=mkEl('p','Você ainda não recebeu presentes pela Loja KGM ou pelo KGM Marketplace. Quando alguém presentear você, o PNG aparece aqui.'); p.className='msg'; box.append(p); return; }
+  itens.sort((a,b)=>b.ts-a.ts);
+  itens.forEach(it=>{
+    const c=mkEl('div'); c.className='card pres-box'; c.style.textAlign='center';
+    const h=mkEl('h2',it.tit); h.style.marginTop='0'; const sub=mkEl('p',it.origem+(it.ts?' · '+new Date(it.ts).toLocaleDateString('pt-BR'):'')); sub.className='pres-sub';
+    const img=mkEl('img'); img.className='pres-img'; img.alt=it.tit; img.loading='lazy';
+    if(it.mk) mpCarregaImg(it.mk,img); else img.src=it.png;
+    const de=mkEl('p','Presente de '+it.de+' ✨'); de.className='pres-ass';
+    c.append(h,sub,img);
+    if(it.frase){ const f=mkEl('p',it.frase); f.className='pres-msg'; f.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere'; c.append(f); }
+    c.append(de);
+    if(it.mk){ const w=mkEl('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:12px'; mkBotoesBaixar(w,it.mk.produto,it.tit,it.mk.qtd||1,!!it.mk.arq); c.append(w); }
+    else { const b=mkEl('button','Baixar presente (PNG)'); b.type='button'; b.className='full'; b.style.marginTop='12px'; b.onclick=()=>baixaPngPres(it.png,it.arq,it.tit); c.append(b); }
+    box.append(c);
+  });
+}
 let cancelaPresMk=null;
 function escutaPresentesMk(){ // avisa quem recebeu um presente do Marketplace
+  escutaMeusPres();
   if(cancelaPresMk) cancelaPresMk();
   cancelaPresMk=fs.collection('marketCompras').where('uid','==',usuario.uid).onSnapshot(s=>{
     s.docs.forEach(d=>{ const x=d.data(); if(!x.presente) return; db.presMkVistos=db.presMkVistos||[];
       if(db.presMkVistos.includes(x.pix)) return; db.presMkVistos.push(x.pix); salvar();
-      toast('🎁 '+(x.de_nome?'@'+x.de_nome:'Alguém')+' te enviou "'+x.nome+'". Baixe no Marketplace, em Minhas compras.'); });
+      toast('🎁 '+(x.de_nome?'@'+x.de_nome:'Alguém')+' te enviou "'+x.nome+'". Veja no menu, em Meus presentes.'); });
   },()=>{});
 }
 async function mkCompraUsd(id){
