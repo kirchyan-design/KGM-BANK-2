@@ -9,6 +9,7 @@
 <link rel="icon" href="favicon.png">
 <script>try{ var TC={atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',natal:'#0B2416',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||(t0==='natal'&&!localStorage.getItem('kgm_tema_mig'))) t0='atlantico'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); if(t0==='atlantico' && localStorage.getItem('kgm_natal')!=='0') document.documentElement.setAttribute('data-natal','1'); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
 <script>try{ if(localStorage.getItem('kgm_intro')!=='0' && !sessionStorage.getItem('kgm_intro_vista')) document.documentElement.classList.add('intro-on'); }catch(e){ document.documentElement.classList.add('intro-on'); }</script>
+<script>try{ document.documentElement.setAttribute('data-layout', localStorage.getItem('kgm_layout')==='classico'?'classico':'pro'); }catch(e){ document.documentElement.setAttribute('data-layout','pro'); }</script>
 <title>KGM Bank</title>
 <style>
 :root{--ink:#F5F7F6;--pix:#087C78;--olive:#087C78;--olive2:#C4CDD0;--bg:#123B3C;--card:#174849;--mut:#C4CDD0;--line:#2C5A5B;--red:#E8A9B6}
@@ -1166,6 +1167,13 @@ html.intro-on #intro{display:flex}
     </div>
   </section>
   <section id="tab-config" hidden>
+    <div class="card"><h2>Layout do aplicativo</h2>
+      <div class="msg" style="margin-top:0">Escolha o visual do app. O layout novo é mais limpo e rápido de usar; o clássico é o de antes. Nenhuma informação some em nenhum dos dois.</div>
+      <div class="tema-op">
+        <button class="sec" id="layout-pro" onclick="setLayout('pro')">✨ Novo (Pro)</button>
+        <button class="sec" id="layout-classico" onclick="setLayout('classico')">Clássico</button>
+      </div>
+    </div>
     <div class="card"><h2>Aparência</h2>
       <div class="msg" style="margin-top:0">Escolha como o app aparece para você.</div>
       <div class="tema-op">
@@ -5991,15 +5999,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-19';
+const NOVIDADES_ID='2026-12-19b';
 const NOVIDADES=[
+  ['Layout novo (Pro)','O app ganhou um visual novo, mais limpo e fácil de usar, com menu inferior flutuante, atalhos em grade e textos longos resumidos com "Ver mais". Em Configurações você pode voltar ao layout clássico quando quiser.'],
   ['Nova skin: Kay Robô','Chegou a Kay Robô, de cabelo loiro e traje KGM vermelho e branco. Logo depois de comprar, o PNG já fica pronto para baixar.'],
   ['Nova skin: Chama KGM','Chegou a Chama KGM, um Kay de boné, cabelo vermelho e fogo na mão. Depois de comprar, você pode baixar a skin em PNG.'],
   ['Meus presentes','Uma nova aba no menu guarda os presentes que você recebe pela Loja KGM e pelo Marketplace, com o PNG para baixar.'],
   ['Cofrinho','Em Investimentos, guarde dinheiro no Cofrinho e ganhe 5% ao dia. Escolha resgate diário, semanal ou mensal, manual ou automático.'],
   ['Mais espaço no Marketplace','O @KGM agora pode liberar mais espaço de produtos para as lojas do KGM Marketplace.'],
   ['Presentes entre usuários','Na Loja KGM, toque em "Presentear alguém", escolha o @ e pague. A pessoa recebe o PNG na tela inicial, com a sua mensagem.'],
-  ['Skins do Kay','Na Loja KGM há 19 skins para o Kay, R$ 5.000 cada, cada uma com sua animação. Depois de comprar, troque em Configurações.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -6117,6 +6125,81 @@ desenhaNovidades();
 #mkLista .mk-corpo button:not(.mk-loja),#mkLista .mk-corpo select{font-size:.8rem;padding:9px 8px;border-radius:12px}
 #mkLista .mk-corpo small{font-size:.68rem;line-height:1.3}
 .mk-sk .mk-bar{height:200px;border-radius:20px}
+
+/* ===================== LAYOUT PRO (novo) — só vale com html[data-layout="pro"]; o clássico não é tocado ===================== */
+.di-sec,.pro-vm{display:none}
+html[data-layout="pro"]{--p-line:rgba(255,255,255,.09);--p-glass:rgba(10,14,16,.74);--p-r:20px;--p-sh:0 1px 0 rgba(255,255,255,.06) inset,0 12px 30px rgba(0,0,0,.30)}
+html[data-layout="pro"] body{font-family:Inter,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.006em;-webkit-font-smoothing:antialiased;background:radial-gradient(90% 46% at 50% -8%,rgba(255,255,255,.07),transparent 70%),var(--bg);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+html[data-layout="pro"] main{max-width:520px;padding:10px 16px 20px}
+/* topo fixo translúcido */
+html[data-layout="pro"] header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;margin:0 -16px 12px;padding:10px 16px;background:var(--p-glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid var(--p-line)}
+html[data-layout="pro"] .marca-top b{font-size:16px;letter-spacing:.2em}
+html[data-layout="pro"] .marca-top img{width:38px;height:38px}
+html[data-layout="pro"] .ola h2{font-size:26px;letter-spacing:-.03em}
+html[data-layout="pro"] .ola p{font-size:14px}
+/* cartões */
+html[data-layout="pro"] .card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),var(--card);border:1px solid var(--p-line);border-radius:var(--p-r);box-shadow:var(--p-sh);padding:16px;margin-bottom:14px}
+html[data-layout="pro"] .card h2{font-size:15px;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}
+html[data-layout="pro"] .card h3{letter-spacing:-.01em}
+html[data-layout="pro"] .sec-cab{margin:18px 2px 10px}
+html[data-layout="pro"] .sec-cab h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:700}
+html[data-layout="pro"] .sec-cab h2::before{display:none}
+html[data-layout="pro"] button.link{font-weight:600;font-size:13px}
+/* saldo */
+html[data-layout="pro"] .hero.saldo-card{border-radius:26px;padding:20px 20px 18px;box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22)}
+html[data-layout="pro"] .hero .saldo{font-size:40px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+/* atalhos: grade fixa de 4, tudo visível sem rolar para o lado */
+html[data-layout="pro"] #acoesRapidas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;overflow:visible;padding:4px 0 10px;margin:0}
+html[data-layout="pro"] #tab-inicio .ac-t{flex:none;width:auto;font-size:.72rem;letter-spacing:0}
+html[data-layout="pro"] .ac-i{width:54px;height:54px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)),var(--card);border:1px solid var(--p-line)}
+/* listas */
+html[data-layout="pro"] .row{padding:13px 0;border-top:1px solid var(--p-line)}
+html[data-layout="pro"] .row b{font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:-.01em}
+html[data-layout="pro"] .row small{font-size:12px}
+html[data-layout="pro"] .mv-card,html[data-layout="pro"] .hr-card{border-radius:var(--p-r);border:1px solid var(--p-line)}
+/* formulários */
+html[data-layout="pro"] label{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
+html[data-layout="pro"] input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),html[data-layout="pro"] select,html[data-layout="pro"] textarea{background:rgba(0,0,0,.26);border:1px solid var(--p-line);border-radius:14px;padding:14px;font-size:16px;transition:border-color .15s,box-shadow .15s,background .15s}
+html[data-layout="pro"] input:focus,html[data-layout="pro"] select:focus,html[data-layout="pro"] textarea:focus{outline:0;border-color:var(--olive);box-shadow:0 0 0 3px rgba(255,255,255,.10);background:rgba(0,0,0,.34)}
+/* botões */
+html[data-layout="pro"] button:where(:not([class]),.full,.sec,.mini){border-radius:14px;font-weight:650;letter-spacing:-.005em;transition:transform .12s ease,filter .15s ease,background .15s ease,border-color .15s ease}
+html[data-layout="pro"] button:where(:not([class]),.full):not(.sec){background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),var(--pix);box-shadow:0 8px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);padding:14px 18px}
+html[data-layout="pro"] button.sec{background:rgba(255,255,255,.035);border:1px solid var(--p-line);padding:13px 16px}
+html[data-layout="pro"] button:where(:not([class]),.full,.sec,.mini):active{transform:scale(.975);filter:brightness(.95)}
+html[data-layout="pro"] button:focus-visible,html[data-layout="pro"] a:focus-visible{outline:2px solid var(--olive2);outline-offset:2px}
+html[data-layout="pro"] .seg button.on,html[data-layout="pro"] .tema-op button.on{border-color:var(--olive2);box-shadow:0 0 0 1px var(--olive2) inset}
+/* barra inferior flutuante */
+html[data-layout="pro"] nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:496px;margin:0 auto;padding:6px;gap:2px;border:1px solid var(--p-line);border-radius:26px;background:var(--p-glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
+html[data-layout="pro"] nav button{border-radius:20px;padding:9px 0 8px;font-size:10.5px;font-weight:650;letter-spacing:.01em;position:relative;transition:background .2s,color .2s}
+html[data-layout="pro"] nav button::before,html[data-layout="pro"] nav button::after,html[data-layout="pro"] nav button.on::before,html[data-layout="pro"] nav button.on::after{display:none}
+html[data-layout="pro"] nav button.on{background:rgba(255,255,255,.10);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-layout="pro"] nav button.on svg{stroke:var(--olive2)}
+html[data-layout="pro"] .kay-fab{bottom:calc(92px + env(safe-area-inset-bottom))}
+html[data-layout="pro"] .toast{bottom:calc(98px + env(safe-area-inset-bottom));border-radius:16px;padding:13px 16px;font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+/* janelas (folhas) */
+html[data-layout="pro"] .ov{background:rgba(4,8,10,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-layout="pro"] .sheet{position:relative;max-width:520px;border-radius:28px 28px 0 0;border:1px solid var(--p-line);border-bottom:0;padding-top:28px;max-height:92vh;overflow:auto;box-shadow:0 -20px 54px rgba(0,0,0,.5);animation:proSheet .26s cubic-bezier(.2,.8,.2,1) both}
+html[data-layout="pro"] .sheet::before{content:"";position:absolute;top:9px;left:50%;width:42px;height:4px;margin-left:-21px;border-radius:4px;background:rgba(255,255,255,.22)}
+/* menu lateral */
+html[data-layout="pro"] .drawer{border-right:1px solid var(--p-line);box-shadow:20px 0 50px rgba(0,0,0,.4)}
+html[data-layout="pro"] .dbg{background:rgba(4,8,10,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-layout="pro"] .drawer .di{width:calc(100% - 20px);margin:2px 10px;padding:13px 14px;border-radius:14px;font-size:15px;font-weight:600;transition:background .15s}
+html[data-layout="pro"] .drawer .di:active,html[data-layout="pro"] .drawer .di:hover{background:rgba(255,255,255,.07)}
+html[data-layout="pro"] .drawer .di.on{background:rgba(255,255,255,.10);color:var(--olive2)}
+html[data-layout="pro"] .di-sec{display:block;margin:16px 22px 4px;font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);opacity:.8}
+/* resumo de textos longos (nada é apagado: toque em "Ver mais") */
+html[data-layout="pro"] .pro-clamp:not(.aberto){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-layout="pro"] .pro-vm{display:inline-block;width:auto;margin:4px 0 0;padding:2px 0;background:none;border:0;box-shadow:none;color:var(--olive2);font-size:12.5px;font-weight:700;min-height:0}
+html[data-layout="pro"] .msg{line-height:1.5}
+/* entrada suave das páginas */
+html[data-layout="pro"] main>section:not([hidden]){animation:proIn .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes proIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes proSheet{from{opacity:.4;transform:translateY(28px)}to{opacity:1;transform:none}}
+/* login */
+html[data-layout="pro"] #login .card{border-radius:24px;padding:20px}
+html[data-layout="pro"] #login .lnome{letter-spacing:.26em}
+@media (min-width:1024px) and (pointer:fine) and (display-mode:browser){html[data-layout="pro"] body{padding-bottom:40px}html[data-layout="pro"] header.top{margin:0 0 12px;border-radius:0 0 18px 18px}}
+@media (prefers-reduced-motion:reduce){html[data-layout="pro"] main>section:not([hidden]),html[data-layout="pro"] .sheet{animation:none}}
 </style>
 <script>
 /* Só no site (computador): marca no menu lateral a aba aberta e mantém a lista de contas atualizada.
@@ -7323,6 +7406,48 @@ function desenhaMeusPres(){
     box.append(c);
   });
 }
+
+// ---- Layout do app: novo (Pro) ou clássico, escolhido em Configurações ----
+function layoutAtual(){ return document.documentElement.getAttribute('data-layout')==='classico'?'classico':'pro'; }
+function marcaLayout(){ const l=layoutAtual(); ['pro','classico'].forEach(x=>{ const b=$('layout-'+x); if(b) b.classList.toggle('on', x===l); }); }
+function setLayout(l){
+  l=(l==='classico')?'classico':'pro';
+  document.documentElement.setAttribute('data-layout',l);
+  try{ localStorage.setItem('kgm_layout',l); }catch(e){}
+  marcaLayout(); proResumir();
+  toast(l==='pro'?'Layout novo ativado.':'Layout clássico ativado.');
+}
+// textos longos de ajuda ficam resumidos em 2 linhas, com "Ver mais"; nada é apagado
+let proTimer=null;
+function proResumir(){
+  clearTimeout(proTimer);
+  proTimer=setTimeout(()=>{
+    document.querySelectorAll('main .msg, .sheet .msg').forEach(el=>{
+      if(el.closest('#login,.toast,.row')) return;
+      const par=el.parentElement; if(!par) return;
+      const d=getComputedStyle(par).display; if(d==='flex'||d==='grid'||d==='inline-flex') return;
+      if(el.querySelector('button,input,select,textarea')) return;
+      const longo=(el.textContent||'').trim().length>150;
+      const tem=el.classList.contains('pro-clamp');
+      if(longo&&!tem){
+        el.classList.add('pro-clamp');
+        const b=document.createElement('button'); b.type='button'; b.className='pro-vm'; b.textContent='Ver mais';
+        b.onclick=()=>{ const ab=el.classList.toggle('aberto'); b.textContent=ab?'Ver menos':'Ver mais'; };
+        el.insertAdjacentElement('afterend',b);
+      } else if(!longo&&tem){
+        el.classList.remove('pro-clamp','aberto'); const nx=el.nextElementSibling; if(nx&&nx.classList.contains('pro-vm')) nx.remove();
+      }
+    });
+  },250);
+}
+(function(){
+  // títulos de grupo no menu lateral (ficam escondidos no layout clássico)
+  const grupos=[["irPara('ia')",'Principal'],["irPara('empresa')",'Negócios'],["irPara('cartao')",'Cartões e crédito'],["irPara('market')",'Explorar'],["irPara('config')",'Ajustes']];
+  grupos.forEach(([k,t])=>{ const b=[...document.querySelectorAll('#drawer .di')].find(x=>(x.getAttribute('onclick')||'').includes(k)); if(b){ const d=document.createElement('div'); d.className='di-sec'; d.textContent=t; b.parentNode.insertBefore(d,b); } });
+  marcaLayout();
+  try{ new MutationObserver(()=>{ if(layoutAtual()==='pro') proResumir(); }).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true}); }catch(e){}
+  if(layoutAtual()==='pro') proResumir();
+})();
 let cancelaPresMk=null;
 function escutaPresentesMk(){ // avisa quem recebeu um presente do Marketplace
   escutaMeusPres();
