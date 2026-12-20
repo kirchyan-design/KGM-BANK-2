@@ -242,6 +242,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados'])
         && request.resource.data.usados == resource.data.get('usados', 0) + 1
         && request.resource.data.usados <= resource.data.get('limite', 10);
+      // O dono da loja troca ou remove a imagem de fundo da página (campo "fundo", até 250 mil caracteres). Só esse campo pode mudar.
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fundo'])
+        && request.resource.data.fundo is string
+        && request.resource.data.fundo.size() <= 250000;
       // O @KGM libera espaço para qualquer loja: de +1 a +1000 produtos por vez (limite total até 100000).
       allow update: if ehContaKgm()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['limite'])
