@@ -922,6 +922,13 @@ html.intro-on #intro{display:flex}
       <div id="listaSaldos" style="margin-top:8px"><p class="msg">Carregando…</p></div>
     </div>
   </section>
+  <section id="tab-quadro" hidden>
+    <div class="card">
+      <p class="pres-sub" style="margin:0 0 4px;text-align:left">Quadro de avisos</p>
+      <h2 id="qTabTit" style="margin:0 0 8px"></h2>
+      <div id="qTabCorpo"></div>
+    </div>
+  </section>
   <section id="tab-meuspres" hidden>
     <div class="card" style="text-align:center">
       <h2 style="margin-top:0">Meus presentes 🎁</h2>
@@ -1334,6 +1341,7 @@ html.intro-on #intro{display:flex}
   <button class="di" id="diConj" onclick="irPara('conjunta')">Conta conjunta</button>
   <button class="di" onclick="irPara('presentes')">Presentes KGM</button>
   <button class="di" onclick="irPara('meuspres')">Meus presentes</button>
+  <button class="di" onclick="irPara('quadro')">Quadro de avisos</button>
   <button class="di" onclick="irPara('loja')">Loja KGM</button>
   <button class="di" onclick="irPara('config')">Configurações</button>
   <button class="di" onclick="irPara('contatos')">Lista de contatos</button>
@@ -1405,6 +1413,16 @@ html.intro-on #intro{display:flex}
   <p class="msg" id="cpMsg"></p>
   <p class="msg" style="font-size:12px">Escolha um mimo ou um produto da loja. A pessoa recebe na tela inicial ao abrir o app.</p>
 </div></div>
+<div class="upd-ov" id="quadroAviso" hidden role="dialog" aria-modal="true" aria-labelledby="qPopTit">
+  <div class="upd-box pres-box">
+    <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaQuadro()">&times;</button>
+    <p class="pres-sub">Quadro de avisos</p>
+    <h2 id="qPopTit"></h2>
+    <div id="qPopCorpo"></div>
+    <p class="msg" style="margin:10px 0 0;font-size:12.5px">Este aviso fica guardado no menu, em <b>Quadro de avisos</b>, para você ler quando quiser.</p>
+    <div class="upd-btns"><button class="sec" onclick="fechaQuadro()">Fechar</button></div>
+  </div>
+</div>
 <div class="upd-ov" id="natalAviso" hidden role="dialog" aria-modal="true" aria-labelledby="natalTit">
   <div class="upd-box pres-box">
     <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaNatal()">&times;</button>
@@ -1797,13 +1815,13 @@ function aba(n){
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
   if(n==='online' && (!ehKgm() || !ONLINE_ATIVO)) n='inicio';
   if(n==='sorteio' && !sorteioVisivel()) n='inicio';
-  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','meuspres','loja','saldos','online','market','sorteio','ia'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
+  ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','meuspres','quadro','loja','saldos','online','market','sorteio','ia'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(n==='meuspres') desenhaMeusPres();
   if(typeof protegeLoja==='function') protegeLoja(n==='loja'||n==='market'); if(n==='loja') desenhaLoja();
-  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='meuspres'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio'||n==='ia';
+  $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='meuspres'||n==='quadro'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio'||n==='ia';
   $('ola').hidden = n!=='inicio'; pintaSaldo();
-  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','meuspres','loja','saldos','online','emprestimo','conjunta','market','sorteio','ia'].includes(n));
+  $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','meuspres','quadro','loja','saldos','online','emprestimo','conjunta','market','sorteio','ia'].includes(n));
   if(n==='funcionarios') desenhaFolha();
   if(n==='invest'){ desenhaInvest(); buscaCotacoes(); }
   if(n==='cartao'){ cartaoVer=false; desenhaCartao(); }
@@ -5559,7 +5577,7 @@ const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
 function avisaAtualizacaoApk(){ // aparece uma única vez; depois disso, fica só o item no menu até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
-  if($('kayTour') || !$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('natalAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
+  if($('kayTour') || !$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('natalAviso').hidden || !$('quadroAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; return; }
   let visto=''; try{ visto=localStorage.getItem('kgm_apk_visto')||''; }catch(e){}
   if(visto===String(APK_VERSAO_NECESSARIA)) return; // já apareceu uma vez neste aparelho
@@ -5846,15 +5864,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-19b';
+const NOVIDADES_ID='2026-12-19c';
 const NOVIDADES=[
+  ['Quadro de avisos','Nova aba no menu com os avisos importantes do KGM. O aviso do dia aparece uma vez por dia e fica guardado lá, com botão para copiar o link do app.'],
   ['Layout novo (Pro)','O app ganhou um visual novo, mais limpo e fácil de usar, com menu inferior flutuante, atalhos em grade e textos longos resumidos com "Ver mais". Em Configurações você pode voltar ao layout clássico quando quiser.'],
   ['Nova skin: Kay Robô','Chegou a Kay Robô, de cabelo loiro e traje KGM vermelho e branco. Logo depois de comprar, o PNG já fica pronto para baixar.'],
   ['Nova skin: Chama KGM','Chegou a Chama KGM, um Kay de boné, cabelo vermelho e fogo na mão. Depois de comprar, você pode baixar a skin em PNG.'],
   ['Meus presentes','Uma nova aba no menu guarda os presentes que você recebe pela Loja KGM e pelo Marketplace, com o PNG para baixar.'],
   ['Cofrinho','Em Investimentos, guarde dinheiro no Cofrinho e ganhe 5% ao dia. Escolha resgate diário, semanal ou mensal, manual ou automático.'],
   ['Mais espaço no Marketplace','O @KGM agora pode liberar mais espaço de produtos para as lojas do KGM Marketplace.'],
-  ['Presentes entre usuários','Na Loja KGM, toque em "Presentear alguém", escolha o @ e pague. A pessoa recebe o PNG na tela inicial, com a sua mensagem.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -6046,6 +6064,11 @@ html[data-layout="pro"] main>section:not([hidden]){animation:proIn .3s cubic-bez
 html[data-layout="pro"] #login .card{border-radius:24px;padding:20px}
 @media (min-width:1024px) and (pointer:fine) and (display-mode:browser){html[data-layout="pro"] body{padding-bottom:40px}html[data-layout="pro"] header.top{margin:0 0 12px;border-radius:0 0 18px 18px}}
 @media (prefers-reduced-motion:reduce){html[data-layout="pro"] main>section:not([hidden]),html[data-layout="pro"] .sheet{animation:none}}
+
+.q-p{white-space:pre-line;text-align:left;font-size:14px;line-height:1.55;margin:0 0 12px;overflow-wrap:anywhere}
+.q-link{display:flex;flex-direction:column;gap:8px;margin:2px 0 14px;padding:12px;border:1px dashed var(--olive2);border-radius:14px;background:rgba(255,255,255,.04)}
+.q-link span{font-size:13px;word-break:break-all;user-select:text;-webkit-user-select:text;text-align:left;color:var(--olive2)}
+#quadroAviso .upd-box{max-height:88vh}
 </style>
 <script>
 /* Só no site (computador): marca no menu lateral a aba aberta e mantém a lista de contas atualizada.
@@ -7294,6 +7317,51 @@ function proResumir(){
   try{ new MutationObserver(()=>{ if(layoutAtual()==='pro') proResumir(); }).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true}); }catch(e){}
   if(layoutAtual()==='pro') proResumir();
 })();
+
+// ---- Quadro de avisos: aparece uma vez por dia para cada usuário e fica guardado no menu ----
+const QUADRO={
+  tit:'OLÁ USUÁRIO DO KGM',
+  link:'https://kirchyan-design.github.io/KGM-BANK-2/',
+  antes:'AQUI É LYAN KERRIGAM, COMO VOCÊS ESTÃO VENDO AS PÁGINAS DO BANCO E A MINHA PÁGINA CAÍRAM, ENTÃO VENHO PEDIR A TODOS VOCÊS, USUÁRIOS DO KGM, AJUDEM A PROPAGAR NOSSO BANCO, SE VOCÊS GOSTAM DO BANCO E DO NOSSO APP, VAMOS REVOLUCIONAR O KGM E EU PRECISO DA AJUDA DE VOCÊS, DEIXAREI O LINK DE DOWNLOAD DO APP AQUI PARA COPIAR',
+  depois:[
+    'EM BREVE ESTAREI DE VOLTA, EU JAMAIS IREI ABANDONAR VOCÊS,\nDEVIDO ÀS DENÚNCIAS INFELIZMENTE MINHA CONTA NÃO FICA ATIVA.',
+    'CONTO COM TODOS VOCÊS, O APLICATIVO CONTINUARÁ FUNCIONANDO E COM ATUALIZAÇÕES.',
+    'OBRIGADO A TODOS VOCÊS QUE FAZEM A KGM FUNCIONAR, TODO ESSE SUCESSO É GRAÇAS A TODOS VOCÊS USUÁRIOS E PARCEIROS.'
+  ]
+};
+function copiaTexto(t){
+  const fallback=()=>{ try{ const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.cssText='position:fixed;opacity:0;top:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0,t.length); const ok=document.execCommand('copy'); a.remove(); return ok; }catch(e){ return false; } };
+  if(navigator.clipboard && navigator.clipboard.writeText){ return navigator.clipboard.writeText(t).then(()=>true).catch(()=>fallback()); }
+  return Promise.resolve(fallback());
+}
+function copiaLinkQuadro(){ copiaTexto(QUADRO.link).then(ok=>toast(ok?'Link copiado!':'Não foi possível copiar. Segure o dedo sobre o link para copiar.')); }
+function montaQuadro(alvo){
+  alvo.textContent='';
+  const p=t=>{ const e=document.createElement('p'); e.className='q-p'; e.textContent=t; return e; };
+  alvo.append(p(QUADRO.antes));
+  const box=document.createElement('div'); box.className='q-link';
+  const sp=document.createElement('span'); sp.textContent=QUADRO.link;
+  const bt=document.createElement('button'); bt.type='button'; bt.textContent='📋 Copiar link'; bt.onclick=copiaLinkQuadro;
+  box.append(sp,bt); alvo.append(box);
+  QUADRO.depois.forEach(t=>alvo.append(p(t)));
+}
+function desenhaQuadro(){
+  [['qTabTit','qTabCorpo'],['qPopTit','qPopCorpo']].forEach(([t,c])=>{ const a=$(t), b=$(c); if(a) a.textContent=QUADRO.tit; if(b) montaQuadro(b); });
+}
+function hojeChave(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function avisaQuadro(){
+  if(typeof usuario==='undefined' || !usuario) return;
+  if(sincAtiva() && !sincPronto) return;
+  if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
+  if($('kayTour') || document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
+  let visto=''; try{ visto=localStorage.getItem('kgm_quadro_dia')||''; }catch(e){}
+  if(visto===hojeChave()) return; // já apareceu hoje neste aparelho
+  try{ localStorage.setItem('kgm_quadro_dia', hojeChave()); }catch(e){}
+  desenhaQuadro(); $('quadroAviso').hidden=false;
+}
+function fechaQuadro(){ $('quadroAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
+desenhaQuadro();
+setInterval(avisaQuadro, 4000);
 let cancelaPresMk=null;
 function escutaPresentesMk(){ // avisa quem recebeu um presente do Marketplace
   escutaMeusPres();
@@ -7377,7 +7445,7 @@ window.addEventListener('hashchange',mkHash); mkHash();
   if(!(nativo||standalone||celular)) return; // computador: o voltar do navegador continua normal
   const JANELA=800; // dois "voltar" dentro desse tempo (ms) fecham o app
   const ABAS=['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio','ia'];
-  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',natalAviso:'fechaNatal',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk',kayNomeOv:'kayNomeFecha',kayApOv:'kayApFecha'};
+  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',natalAviso:'fechaNatal',quadroAviso:'fechaQuadro',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk',kayNomeOv:'kayNomeFecha',kayApOv:'kayApFecha'};
   let pilha=[], restaurando=false, ultimo=0, saindo=false;
   const abaVisivel=()=>{ for(const x of ABAS){ const e=document.getElementById('tab-'+x); if(e&&!e.hidden) return x; } return ''; };
 
