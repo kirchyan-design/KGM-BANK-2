@@ -5831,7 +5831,7 @@ function stEscolhe(inp){
     await fs.collection('stories').add({uid:sUid(), nome:usuario.displayName||'', foto:d, texto:txt, ts:Date.now()}); toast('Story publicado por 24 horas!');
   }).catch(e=>toast('Não foi possível publicar o story. '+erroFs(e)));
 }
-function stAbre(g){ stAtual={g,i:0}; $('stView').hidden=false; stMostra(); }
+function stAbre(g){ stAtual={g,i:0}; protegeStory(true); $('stView').hidden=false; stMostra(); }
 let stSubs=[], stDados={v:[],l:[]}, stMeuLike=false; const stVistos=new Set();
 const stQuando=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 function stLimpaSubs(){ stSubs.forEach(f=>{try{f();}catch(e){}}); stSubs=[]; stDados={v:[],l:[]}; stMeuLike=false; }
@@ -5875,11 +5875,36 @@ function stMostra(){
   stTimer=setTimeout(()=>stNav(1),ST_SEG*1000);
 }
 function stNav(d){ const G=stGrupos[stAtual.g]; stAtual.i+=d; if(stAtual.i<0) stAtual.i=0; if(stAtual.i>=G.its.length) return stFecha(); stMostra(); }
-function stFecha(){ clearTimeout(stTimer); stLimpaSubs(); $('stPn').hidden=true; $('stView').classList.remove('pausa'); $('stView').hidden=true; stAtual=null; }
+function stFecha(){ clearTimeout(stTimer); stLimpaSubs(); $('stPn').hidden=true; $('stView').classList.remove('pausa'); $('stView').hidden=true; stAtual=null; protegeStory(false); }
 async function stApaga(){ const s=stGrupos[stAtual.g].its[stAtual.i]; stFecha();
   try{ const R=fs.collection('stories').doc(s.id); // apaga antes as visualizações e curtidas (só o dono consegue lê-las)
     try{ const [v,l]=await Promise.all([R.collection('views').get(),R.collection('likes').get()]); await Promise.all(v.docs.concat(l.docs).map(d=>d.ref.delete())); }catch(e){}
     await R.delete(); toast('Story apagado.'); }catch(e){} }
+
+// ---- Stories sem print: no APK o Android bloqueia a captura enquanto o story está aberto (mesmo recurso da Loja); no site/navegador a imagem some nos atalhos de captura e ao trocar de janela ----
+const storyAberto = () => { const v=$('stView'); return !!v && !v.hidden; };
+function storyOculta(v){ const e=$('stView'); if(e) e.classList.toggle('oculta', !!v); }
+function protegeStory(on){
+  try{ if(window.KgmSecure && window.KgmSecure.proteger) window.KgmSecure.proteger(!!on || lojaAberta()); }catch(e){}
+  if(!on) storyOculta(false);
+}
+(function(){
+  const campo = e => !!(e.target && e.target.closest && e.target.closest('input,textarea'));
+  ['contextmenu','dragstart','selectstart','copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{ if(storyAberto() && !campo(e)) e.preventDefault(); }, true));
+  const limpa=()=>{ try{ navigator.clipboard && navigator.clipboard.writeText(' '); }catch(e){} };
+  document.addEventListener('keydown',e=>{
+    if(!storyAberto()) return;
+    const k=(e.key||'').toLowerCase();
+    const cap = k==='printscreen' || k==='snapshot' || ((e.ctrlKey||e.metaKey) && (k==='p'||k==='s')) || (e.metaKey && e.shiftKey && ['3','4','5'].includes(k));
+    if(cap){ e.preventDefault(); storyOculta(true); limpa(); setTimeout(()=>{ if(!document.hidden) storyOculta(false); },1500); }
+  },true);
+  document.addEventListener('keyup',e=>{ if(storyAberto() && (e.key||'').toLowerCase()==='printscreen'){ storyOculta(true); limpa(); setTimeout(()=>storyOculta(false),1500); } },true);
+  document.addEventListener('visibilitychange',()=>{ if(storyAberto()) storyOculta(document.hidden); });
+  window.addEventListener('blur',()=>{ if(storyAberto()) storyOculta(true); });
+  window.addEventListener('focus',()=>{ if(storyAberto()) storyOculta(false); });
+  window.addEventListener('beforeprint',()=>{ if(storyAberto()) storyOculta(true); });
+  window.addEventListener('afterprint',()=>storyOculta(false));
+})();
 setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 </script>
 <style>
@@ -6094,6 +6119,10 @@ html[data-layout="pro"] #login .card{border-radius:24px;padding:20px}
 .q-link{display:flex;flex-direction:column;gap:8px;margin:2px 0 14px;padding:12px;border:1px dashed var(--olive2);border-radius:14px;background:rgba(255,255,255,.04)}
 .q-link span{font-size:13px;word-break:break-all;user-select:text;-webkit-user-select:text;text-align:left;color:var(--olive2)}
 #quadroAviso .upd-box{max-height:88vh}
+
+.st-view img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+.st-view.oculta img,.st-view.oculta p{visibility:hidden}
+@media print{.st-view{display:none!important}}
 </style>
 <script>
 /* Só no site (computador): marca no menu lateral a aba aberta e mantém a lista de contas atualizada.
