@@ -1055,6 +1055,9 @@ html.intro-on #intro{display:flex}
     </style>
     <div class="card mk-hero"><h2 id="mkTitulo">KGM Marketplace</h2><p class="mk-sub" id="mkSub">Arte digital em PNG de empresas parceiras. Pague no Pix ou parcele em até 12x.</p><p class="msg" id="mkMsg"></p>
       <button type="button" id="mkLink" hidden onclick="mkCopia()">Copiar link da minha página</button>
+      <button type="button" id="mkFundoBtn" hidden onclick="$('mkFundoIn').click()">🖼 Imagem de fundo da loja</button>
+      <button type="button" id="mkFundoRem" hidden onclick="mkFundoRemove()">Remover imagem de fundo</button>
+      <input type="file" id="mkFundoIn" accept="image/*" hidden onchange="mkFundoEscolhe(this)">
       <button type="button" id="mkTodos" hidden onclick="mkAbre('')">Ver todas as lojas</button></div>
     <div class="card" id="mkVender"><h2>Vender (empresas)</h2>
       <input id="mkArroba" placeholder="@ da sua empresa" autocapitalize="none">
@@ -5914,15 +5917,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-20';
+const NOVIDADES_ID='2026-12-20b';
 const NOVIDADES=[
+  ['Imagem de fundo na loja','Empresários agora podem colocar uma imagem de fundo na página da sua loja do KGM Marketplace. É só abrir a sua página e tocar em "Imagem de fundo da loja".'],
   ['Nova skin: ZAYLA','Chegou a ZAYLA, com top azul-petróleo e logo KGM dourado, short floral e sandálias combinando. Depois de comprar, você pode baixar o PNG.'],
   ['Quadro de avisos','Nova aba no menu com os avisos importantes do KGM. O aviso do dia aparece uma vez por dia e fica guardado lá, com botão para copiar o link do app.'],
   ['Layout novo (Pro)','O app ganhou um visual novo, mais limpo e fácil de usar, com menu inferior flutuante, atalhos em grade e textos longos resumidos com "Ver mais". Em Configurações você pode voltar ao layout clássico quando quiser.'],
   ['Nova skin: Kay Robô','Chegou a Kay Robô, de cabelo loiro e traje KGM vermelho e branco. Logo depois de comprar, o PNG já fica pronto para baixar.'],
   ['Nova skin: Chama KGM','Chegou a Chama KGM, um Kay de boné, cabelo vermelho e fogo na mão. Depois de comprar, você pode baixar a skin em PNG.'],
   ['Meus presentes','Uma nova aba no menu guarda os presentes que você recebe pela Loja KGM e pelo Marketplace, com o PNG para baixar.'],
-  ['Cofrinho','Em Investimentos, guarde dinheiro no Cofrinho e ganhe 5% ao dia. Escolha resgate diário, semanal ou mensal, manual ou automático.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
@@ -6123,6 +6126,9 @@ html[data-layout="pro"] #login .card{border-radius:24px;padding:20px}
 .st-view img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
 .st-view.oculta img,.st-view.oculta p{visibility:hidden}
 @media print{.st-view{display:none!important}}
+
+.mk-hero.tem-fundo{background-size:cover;background-position:center;background-repeat:no-repeat;min-height:180px;justify-content:flex-end}
+.mk-hero.tem-fundo h2,.mk-hero.tem-fundo .mk-sub{text-shadow:0 2px 10px rgba(0,0,0,.65)}
 </style>
 <script>
 /* Só no site (computador): marca no menu lateral a aba aberta e mantém a lista de contas atualizada.
@@ -6962,7 +6968,7 @@ function mkBotoesBaixar(c,id,nome,qtd,arq){
   if(qtd>1){ const g=mkEl('div'); g.style.cssText='display:flex;flex-wrap:wrap;gap:8px'; for(let n=1;n<=qtd;n++){ const x=b('PNG '+n,n); x.className='sec'; x.style.cssText='flex:1 1 72px;margin:0'; g.append(x); } c.append(g); }
 }
 async function mkAbre(loja){
-  mkLoja=loja; mkMinha=''; $('mkForm').hidden=true; $('mkLink').hidden=true;
+  mkLoja=loja; mkMinha=''; $('mkForm').hidden=true; $('mkLink').hidden=true; $('mkFundoBtn').hidden=true; $('mkFundoRem').hidden=true; aplicaFundoLoja('');
   $('mkTitulo').textContent=loja?'Loja '+loja:'KGM Marketplace';
   $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja; $('mkMinhas').hidden=true; $('mkPagar').hidden=true; $('mkPedidos').hidden=true; $('mkSlots').hidden=true; $('mkCota').textContent='';
   const lista=$('mkLista'); lista.textContent=''; mkItens=[]; mkFiltro='todos'; mkBusca_=''; $('mkBusca').value=''; $('mkOrdem').value='novos'; mkOrdem_='novos'; $('mkTools').hidden=true; $('mkLojas').hidden=true;
@@ -6983,7 +6989,7 @@ async function mkAbre(loja){
         const b=mkEl('button','Confirmar pagamento e liberar +'+MK_PACOTE); b.type='button'; b.onclick=()=>mkLibera(x.loja); c.append(b); pl.append(c); });
       $('mkPedidos').hidden=q2.empty;
     }
-    if(loja){ const l=await fs.collection('marketLojas').doc(loja).get(); if(l.exists&&l.data().uid===uid){ mkMinha=loja; $('mkLink').hidden=false; $('mkVender').hidden=false; $('mkForm').hidden=false; $('mkArroba').value=loja;
+    if(loja){ const l=await fs.collection('marketLojas').doc(loja).get(); if(mkLoja===loja) aplicaFundoLoja(l.exists?(l.data().fundo||''):''); if(l.exists&&l.data().uid===uid){ mkMinha=loja; $('mkFundoBtn').hidden=false; $('mkFundoRem').hidden=!(l.data().fundo); $('mkLink').hidden=false; $('mkVender').hidden=false; $('mkForm').hidden=false; $('mkArroba').value=loja;
       const us=l.data().usados||0, li=l.data().limite||MK_LIMITE_INICIAL; $('mkCota').textContent='Produtos cadastrados: '+us+' de '+li+(us>=li?' · limite atingido':'');
       if(us>=li){
         let ped=null; try{ const pd=await fs.collection('marketPedidos').doc(loja).get(); if(pd.exists) ped=pd.data(); }catch(e){}
@@ -6992,6 +6998,50 @@ async function mkAbre(loja){
         $('mkPagarAcoes').hidden=aguarda; $('mkPagar').hidden=false;
       } } }
   }catch(err){ $('mkMsg').textContent=''; mkErro(err); }
+}
+
+// ---- Imagem de fundo da loja (o empresário escolhe; todos veem no cabeçalho da página da loja) ----
+const MK_FUNDO_MAX=230000; // tamanho máximo do texto da imagem guardada (cabe folgado no limite do Firestore)
+function aplicaFundoLoja(d){
+  const h=document.querySelector('#tab-market .mk-hero'); if(!h) return;
+  if(d){ h.style.backgroundImage='linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.62)),url("'+d+'")'; h.style.backgroundSize='cover'; h.style.backgroundPosition='center'; h.style.backgroundRepeat='no-repeat'; h.classList.add('tem-fundo'); }
+  else { h.style.backgroundImage=''; h.style.backgroundSize=''; h.style.backgroundPosition=''; h.style.backgroundRepeat=''; h.classList.remove('tem-fundo'); }
+}
+function mkPreparaFundo(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{
+      URL.revokeObjectURL(url);
+      let w=1000, q=0.76;
+      for(let i=0;i<10;i++){
+        const h=Math.round(w*0.56), c=document.createElement('canvas'); c.width=w; c.height=h;
+        const k=Math.max(w/im.width,h/im.height), dw=im.width*k, dh=im.height*k, x=c.getContext('2d');
+        x.fillStyle='#111'; x.fillRect(0,0,w,h); x.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
+        const out=c.toDataURL('image/jpeg',q);
+        if(out.length<=MK_FUNDO_MAX) return res(out);
+        if(q>0.5) q-=0.08; else w=Math.round(w*0.8);
+      }
+      rej(new Error('grande'));
+    };
+    im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src=url;
+  });
+}
+async function mkFundoEscolhe(inp){
+  const f=inp.files&&inp.files[0]; inp.value='';
+  if(!f) return; if(!/^image\//.test(f.type)) return toast('Escolha uma imagem.');
+  if(!mkMinha||!fs||!usuario) return toast('Abra a página da sua loja primeiro.');
+  try{
+    toast('Enviando imagem de fundo…');
+    const d=await mkPreparaFundo(f);
+    await fs.collection('marketLojas').doc(mkMinha).update({fundo:d});
+    aplicaFundoLoja(d); $('mkFundoRem').hidden=false; toast('Imagem de fundo da loja atualizada!');
+  }catch(err){ toast('Não foi possível salvar a imagem de fundo. '+(err&&err.message==='grande'?'Escolha uma imagem menor.':erroFs(err))); }
+}
+async function mkFundoRemove(){
+  if(!mkMinha||!fs||!usuario) return;
+  try{ await fs.collection('marketLojas').doc(mkMinha).update({fundo:''}); aplicaFundoLoja(''); $('mkFundoRem').hidden=true; toast('Imagem de fundo removida.'); }
+  catch(err){ toast('Não foi possível remover. '+erroFs(err)); }
 }
 let mkItens=[], mkFiltro='todos', mkBusca_='', mkOrdem_='novos';
 const mkSemAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
