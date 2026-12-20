@@ -924,6 +924,7 @@ html.intro-on #intro{display:flex}
   </section>
   <section id="tab-quadro" hidden>
     <div class="card">
+      <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="aba('inicio')">&times;</button>
       <p class="pres-sub" style="margin:0 0 4px;text-align:left">Quadro de avisos</p>
       <h2 id="qTabTit" style="margin:0 0 8px"></h2>
       <div id="qTabCorpo"></div>
@@ -1413,7 +1414,7 @@ html.intro-on #intro{display:flex}
   <p class="msg" id="cpMsg"></p>
   <p class="msg" style="font-size:12px">Escolha um mimo ou um produto da loja. A pessoa recebe na tela inicial ao abrir o app.</p>
 </div></div>
-<div class="upd-ov" id="quadroAviso" hidden role="dialog" aria-modal="true" aria-labelledby="qPopTit">
+<div class="upd-ov" id="quadroAviso" hidden role="dialog" aria-modal="true" aria-labelledby="qPopTit" onclick="if(event.target===this)fechaQuadro()">
   <div class="upd-box pres-box">
     <button type="button" class="fx" aria-label="Fechar" title="Fechar" onclick="fechaQuadro()">&times;</button>
     <p class="pres-sub">Quadro de avisos</p>
@@ -7348,15 +7349,18 @@ function montaQuadro(alvo){
 function desenhaQuadro(){
   [['qTabTit','qTabCorpo'],['qPopTit','qPopCorpo']].forEach(([t,c])=>{ const a=$(t), b=$(c); if(a) a.textContent=QUADRO.tit; if(b) montaQuadro(b); });
 }
-function hojeChave(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function quadroDia(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function avisaQuadro(){
-  if(typeof usuario==='undefined' || !usuario) return;
-  if(sincAtiva() && !sincPronto) return;
-  if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
-  if($('kayTour') || document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
+  if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
+  const logado = (typeof usuario!=='undefined' && !!usuario);
+  if(logado){
+    if(sincAtiva() && !sincPronto && performance.now()<30000) return; // espera a conta sincronizar (no máximo 30 s)
+    if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
+    if($('kayTour')) return;
+  }
   let visto=''; try{ visto=localStorage.getItem('kgm_quadro_dia')||''; }catch(e){}
-  if(visto===hojeChave()) return; // já apareceu hoje neste aparelho
-  try{ localStorage.setItem('kgm_quadro_dia', hojeChave()); }catch(e){}
+  if(visto===quadroDia()) return; // já apareceu hoje neste aparelho
+  try{ localStorage.setItem('kgm_quadro_dia', quadroDia()); }catch(e){}
   desenhaQuadro(); $('quadroAviso').hidden=false;
 }
 function fechaQuadro(){ $('quadroAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
