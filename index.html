@@ -364,6 +364,8 @@ img.kay-img.skin{object-fit:contain;animation:skFloatS 3s ease-in-out infinite,s
 @keyframes skPower{0%,100%{transform:translate(0,0) scale(1)}20%{transform:translate(-1px,0) scale(1.02)}40%{transform:translate(1px,-2px) scale(1.035)}60%{transform:translate(-1px,-1px) scale(1.02)}80%{transform:translate(1px,0) scale(1.03)}}
 [data-sk="rainha"]{--gl:#fbbf24}
 .sk-stage img[data-sk="rainha"],.kay-fab.sk-on img[data-sk="rainha"]{animation:skSway 4.2s ease-in-out infinite,skGlow 2.8s ease-in-out infinite}
+[data-sk="verao"]{--gl:#1fb5ad}
+.sk-stage img[data-sk="verao"],.kay-fab.sk-on img[data-sk="verao"]{animation:skBreath 2.6s ease-in-out infinite,skGlow 1.8s ease-in-out infinite}
 [data-sk="robo"]{--gl:#ff3b4f}
 .sk-stage img[data-sk="robo"],.kay-fab.sk-on img[data-sk="robo"]{animation:skBreath 2.6s ease-in-out infinite,skGlow 1.8s ease-in-out infinite}
 [data-sk="fogo"]{--gl:#ff4d1a}
@@ -5107,6 +5109,7 @@ const SKINS=[
   {id:'guerreiro',nome:'Guerreiro Azul',desc:'Mini guerreiro de cabelo azul elétrico, luvas e botas KGM e aura de poder.',img:'skin-guerreiro.webp',fx:'rise'},
   {id:'fogo',nome:'Chama KGM',desc:'Boné e jaqueta pretos, cabelo vermelho e uma bola de fogo na palma da mão.',img:'skin-fogo.webp',fx:'rise'},
   {id:'robo',nome:'Kay Robô',desc:'Kay robô de cabelo loiro, laço vermelho, fone com luz azul e traje KGM vermelho e branco, acenando.',img:'skin-robo.webp',fx:'sparkle'},
+  {id:'verao',nome:'ZAYLA',desc:'ZAYLA, de cabelo cacheado, top azul-petróleo com o logo KGM dourado, short floral e sandálias combinando.',img:'skin-verao.webp',fx:'sparkle'},
 ];
 const skinPor = id => SKINS.find(x=>x.id===id) || SKINS[0];
 const skinTem = x => !!x && (x.gratis || ehKgm() || (db.kaySkins||[]).includes(x.id));
@@ -5868,15 +5871,15 @@ setInterval(()=>{ if(sUid()&&fs&&!stUnsub) stEscuta(); },2000);
 <script>
 /* Novidades: a lista abaixo aparece uma única vez numa janela na tela inicial e fica sempre em Configurações.
    Para publicar novas atualizações: acrescente no TOPO da lista, deixe só as 7 mais recentes e troque NOVIDADES_ID para o aviso aparecer de novo. */
-const NOVIDADES_ID='2026-12-19c';
+const NOVIDADES_ID='2026-12-20';
 const NOVIDADES=[
+  ['Nova skin: ZAYLA','Chegou a ZAYLA, com top azul-petróleo e logo KGM dourado, short floral e sandálias combinando. Depois de comprar, você pode baixar o PNG.'],
   ['Quadro de avisos','Nova aba no menu com os avisos importantes do KGM. O aviso do dia aparece uma vez por dia e fica guardado lá, com botão para copiar o link do app.'],
   ['Layout novo (Pro)','O app ganhou um visual novo, mais limpo e fácil de usar, com menu inferior flutuante, atalhos em grade e textos longos resumidos com "Ver mais". Em Configurações você pode voltar ao layout clássico quando quiser.'],
   ['Nova skin: Kay Robô','Chegou a Kay Robô, de cabelo loiro e traje KGM vermelho e branco. Logo depois de comprar, o PNG já fica pronto para baixar.'],
   ['Nova skin: Chama KGM','Chegou a Chama KGM, um Kay de boné, cabelo vermelho e fogo na mão. Depois de comprar, você pode baixar a skin em PNG.'],
   ['Meus presentes','Uma nova aba no menu guarda os presentes que você recebe pela Loja KGM e pelo Marketplace, com o PNG para baixar.'],
   ['Cofrinho','Em Investimentos, guarde dinheiro no Cofrinho e ganhe 5% ao dia. Escolha resgate diário, semanal ou mensal, manual ou automático.'],
-  ['Mais espaço no Marketplace','O @KGM agora pode liberar mais espaço de produtos para as lojas do KGM Marketplace.'],
 ];
 function desenhaNovidades(){
   const h=NOVIDADES.map(n=>'<li><b>'+n[0]+'</b><span>'+n[1]+'</span></li>').join('');
