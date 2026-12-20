@@ -5602,8 +5602,11 @@ async function baixarApp(){
 }
 mostraBaixarApp();
 window.addEventListener('appinstalled',()=>{ toast('App instalado.'); mostraBaixarApp(); });
+// @ de empresa que serve de porta de entrada para a conta de um usuário (continua exigindo a senha dessa conta)
+const ALIAS_ENTRADA={'@imperium_premium_':'@alphagenuino'};
+const aliasDeEntrada=v=>ALIAS_ENTRADA['@'+String(v||'').trim().replace(/^@/,'').toLowerCase()]||'';
 async function emailDoUsuario(v){ // nome de usuário -> e-mail da conta (null = não deu para consultar; '' = não existe)
-  const id='@'+v.replace(/^@/,'').toLowerCase();
+  const id0='@'+v.replace(/^@/,'').toLowerCase(), id=ALIAS_ENTRADA[id0]||id0;
   try{
     const d=await comTempo(fs.collection('chaves').doc(id).get(),8000);
     return d.exists ? (d.data().email||'') : '';
@@ -5619,7 +5622,7 @@ async function entrar(criar){
   const semEmail = modoSemEmail();
   if(semEmail){ const n=nome.replace(/^@/,''); if(!nomeOk(n)) return m.textContent='Digite o nome de usuário (3 a 20 caracteres: letras, números, ponto, _ ou -).'; e=n.toLowerCase()+'@contas.kgmbank.app';
     if(!criar && buscaPeloDiretorio()){ m.textContent='Procurando o usuário…'; const r=await emailDoUsuario(n); if(r) e=r; } } // contas já existentes (com e-mail próprio) são achadas pelo @
-  const porUsuario = !semEmail && !criar && !ehApp() && !emailOk(e); // só na página da internet: entrar com o nome de usuário
+  const porUsuario = !semEmail && !criar && !emailOk(e) && (!ehApp() || !!aliasDeEntrada(e)); // só na página da internet: entrar com o nome de usuário
   if(!porUsuario && !semEmail && !emailOk(e)) return m.textContent='Digite um e-mail válido.';
   if(porUsuario && !nomeOk(e.replace(/^@/,''))) return m.textContent='Digite um e-mail ou nome de usuário válido.';
   if(s.length<6) return m.textContent='A senha precisa ter pelo menos 6 caracteres.';
@@ -5641,7 +5644,7 @@ async function entrar(criar){
 }
 async function esqueciSenha(){
   let e=$('lEmail').value.trim(); const m=$('lMsg');
-  if(!emailOk(e) && !ehApp() && nomeOk(e.replace(/^@/,''))){ const r=await emailDoUsuario(e); if(r) e=r; }
+  if(!emailOk(e) && (!ehApp() || aliasDeEntrada(e)) && nomeOk(e.replace(/^@/,''))){ const r=await emailDoUsuario(e); if(r) e=r; }
   if(!emailOk(e)) return m.textContent=ehApp() ? 'Digite seu e-mail acima e toque de novo em "Esqueci minha senha".' : 'Digite seu e-mail ou nome de usuário acima e toque de novo em "Esqueci minha senha".';
   try{ await auth.sendPasswordResetEmail(e); m.textContent='Enviamos um e-mail para redefinir a senha. Confira também o spam.'; }
   catch(err){ m.textContent=erroFb(err); }
