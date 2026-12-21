@@ -7107,6 +7107,7 @@ function mkCartao(id,p){
   if(!dono&&!pago) co.append(mkEl('small','Download liberado depois do pagamento'));
   const botao=(t,fn,sec)=>{ const b=mkEl('button',t); b.type='button'; if(sec) b.className='sec'; b.onclick=fn; co.append(b); };
   if(dono||pago){ co.append(mkEl('small',dono&&!pago?'Arquivos do produto ('+qtd+' PNG'+(qtd>1?'s':'')+')':'Pago · download liberado')); mkBotoesBaixar(co,id,p.nome,qtd,arq); }
+  if(vendedor) botao('Alterar preço',()=>mkAlteraPreco(id,p),true);
   if(vendedor&&temEst) botao(esgotado?'Renovar estoque':'Alterar estoque',async()=>{
     const v=prompt('Nova quantidade em estoque (1 a 100000):',''); if(v===null) return;
     const n=Number(String(v).trim()); if(!(Number.isInteger(n)&&n>=1&&n<=100000)) return toast('Digite um número inteiro de 1 a 100000.');
@@ -7124,6 +7125,30 @@ function mkCartao(id,p){
   if(usuario.uid!==p.uid && !esgotado && (p.pix||p.credito||p.usd>0)) co.append(mkFormPresente(id,p));
   c.append(cx,co);
   return c;
+}
+
+// ---- O empresário altera o preço (R$ e/ou US$) dos próprios produtos; quem já comprou não é afetado ----
+function mkLeValor(t){ let x=String(t).trim().replace(/[^\d.,]/g,''); if(!x) return NaN; if(x.includes(',')) x=x.replace(/\./g,'').replace(',','.'); return Number(x); }
+async function mkAlteraPreco(id,p){
+  const nv={};
+  if(p.preco>0){
+    const v=prompt('Novo preço em reais (atual: '+brl(p.preco)+'):',''); if(v===null) return;
+    const n=mkLeValor(v);
+    if(!(n>0&&n<=1000000000000)) return toast('Digite um preço válido, maior que zero.');
+    nv.preco=arred2(n);
+  }
+  if(p.usd>0){
+    const v=prompt('Novo preço em dólar (atual: '+usdTxt(p.usd)+'). Deixe vazio para manter:',''); if(v===null) return;
+    if(String(v).trim()!==''){ const n=mkLeValor(v), c=Math.round(n*100); if(!(n>0&&c>=1&&c<=100000000)) return toast('Digite um preço em dólar válido.'); nv.usd=c; }
+  }
+  if(nv.preco===undefined&&nv.usd===undefined) return toast('Nada foi alterado.');
+  if(nv.preco!==undefined&&nv.preco===p.preco&&(nv.usd===undefined||nv.usd===p.usd)) return toast('O preço continua o mesmo.');
+  if(!confirm('Confirmar o novo preço?'+(nv.preco!==undefined?'\nReais: '+brl(nv.preco):'')+(nv.usd!==undefined?'\nDólar: '+usdTxt(nv.usd):''))) return;
+  try{
+    const upd={preco:nv.preco!==undefined?nv.preco:p.preco}; if(p.usd>0) upd.usd=nv.usd!==undefined?nv.usd:p.usd;
+    await fs.collection('marketProdutos').doc(id).update(upd);
+    toast('Preço atualizado!'); mkAbre(mkLoja);
+  }catch(err){ mkErro(err); }
 }
 async function mkAtiva(){
   if(!fs||!usuario) return toast('Entre na sua conta.');

@@ -316,6 +316,14 @@ service cloud.firestore {
         && request.resource.data.estoque == resource.data.estoque - 1
         && !exists(/databases/$(database)/documents/marketCompras/$(request.resource.data.ultimoPresente + '_' + id))
         && getAfter(/databases/$(database)/documents/marketCompras/$(request.resource.data.ultimoPresente + '_' + id)).data.de == request.auth.uid;
+      // Preço: o dono do produto altera o preço em reais e/ou em dólar (centavos). Só esses campos mudam.
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['preco', 'usd'])
+        && request.resource.data.preco is number && request.resource.data.preco >= 0 && request.resource.data.preco <= 1000000000000
+        && (!('usd' in request.resource.data) || (request.resource.data.usd is int && request.resource.data.usd > 0 && request.resource.data.usd <= 100000000))
+        && (request.resource.data.preco > 0 || request.resource.data.get('usd', 0) > 0)
+        && (request.resource.data.preco > 0 || !(request.resource.data.pix || request.resource.data.credito));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || ehContaKgm());
     }
 
