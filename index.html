@@ -2115,8 +2115,22 @@ async function metalNegocia(t,sinal){
   const cent=usd?Math.round(total/metalDolar()*100):0; // mesma proporção do preço em reais
   if(!confirm(desc+' por '+(usd?usdTxt(cent)+' ('+brl(total)+', dólar a '+brl(metalDolar())+')':brl(total))+'?')) return;
   if(sinal<0 && q>metalQtd(t)) return toast('Você não tem essa quantidade.');
-  (db.metalMov=db.metalMov||[]).push({id:'mt'+novoIdMov(), t, q:sinal*q, ts:Date.now()});
-  if(usd){ usdLanca(cent,desc); desenha(); } else mov(desc,-sinal*total);
+  if(sinal<0) (db.metalMov=db.metalMov||[]).push({id:'mt'+novoIdMov(), t, q:-q, ts:Date.now()});
+  if(sinal>0){
+    // quem vende é a @KGM: os reais seguem em Pix para ela, como na compra de dólar
+    if(mtOcupado) return; mtOcupado=true;
+    try{
+      if(!fs||!usuario) return toast('Entre na sua conta para comprar.');
+      const k=await fs.collection('chaves').doc('@kgm').get();
+      if(!k.exists) return toast('A KGM não está disponível para vender agora.');
+      if(k.data().uid!==usuario.uid){ // a própria conta KGM não paga a si mesma
+        await fs.collection('pix').add({para_uid:k.data().uid, para_chave:'@kgm', de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:total, motivo:desc.slice(0,140), recebido:false, para_conta:'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()});
+      }
+      (db.metalMov=db.metalMov||[]).push({id:'mt'+novoIdMov(), t, q, ts:Date.now()});
+      mov(desc+' da KGM', -total);
+    }catch(e){ return toast('Não foi possível comprar. Confira a internet e tente de novo.'); }
+    finally{ mtOcupado=false; }
+  } else if(usd){ usdLanca(cent,desc); desenha(); } else mov(desc,total);
   $('mtN-'+t).value=1; toast(desc+'.');
 }
 // Pix de ouro e diamante (coleção pixMetal)
