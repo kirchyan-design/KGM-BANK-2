@@ -8125,45 +8125,6 @@ window.addEventListener('hashchange',mkHash); mkHash();
   }catch(e){}
 })();
 </script>
-<!-- Layout novo exclusivo do @lyam (logo e cartões não mudam) -->
-<style>
-html[data-lyam][data-layout]{--bg:#050b16;--card:#0d182b;--line:#1d3050;--mut:#93a4bf;--pix:#1668ff;--olive:#1668ff;--olive2:#35c4ff;--gold2:#35c4ff;--p-line:#1d3050;--p-glass:rgba(5,11,22,.94);--p-r:18px}
-html[data-lyam][data-layout] body{background:radial-gradient(90% 45% at 100% 0,#0c2550 0,transparent 70%),#050b16 fixed;color:#fff}
-html[data-lyam][data-layout] header.top{background:var(--p-glass)}
-html[data-lyam][data-layout] .ola h2{font-size:24px;font-weight:750}
-html[data-lyam][data-layout] .card,html[data-lyam][data-layout] .cr-t,html[data-lyam][data-layout] .mv-card,html[data-lyam][data-layout] .hr-card{background:#0d182b;border:1px solid #1d3050;border-radius:18px;box-shadow:none}
-html[data-lyam][data-layout] .sec-cab h2,html[data-lyam][data-layout] .card h2{font-size:17px}
-html[data-lyam][data-layout] button.link{color:#35c4ff}
-html[data-lyam][data-layout] .hero.saldo-card{background:#0f1b30;border:1px solid #24395e;border-left:5px solid #1668ff;border-radius:20px;box-shadow:none;padding:22px 18px;min-height:132px}
-html[data-lyam][data-layout] .hero.saldo-card::before,html[data-lyam][data-layout] .hero.saldo-card::after{display:none}
-html[data-lyam][data-layout] .hero .saldo{font-size:34px}
-html[data-lyam][data-layout] .hero .lbl{text-transform:none;letter-spacing:0;font-size:15px}
-html[data-lyam][data-layout] .sc-ic{display:none}
-html[data-lyam][data-layout] .sc-olho{color:#35c4ff;align-self:flex-start}
-html[data-lyam][data-layout] #acoesRapidas{gap:10px}
-html[data-lyam][data-layout] #tab-inicio .ac-t{background:#111f37;border:1px solid #1d3050;border-radius:18px;padding:12px 3px;color:#fff}
-html[data-lyam][data-layout] .ac-i{width:40px;height:40px;background:none;border:0;box-shadow:none}
-html[data-lyam][data-layout] .ac-i svg{stroke:#35c4ff}
-html[data-lyam][data-layout] :is(.card,.sheet,section,.box)>button:where(:not([class]),.full):not(.sec),html[data-lyam][data-layout] button.full:not(.sec){background:#1668ff;border-color:#1668ff;color:#fff;border-radius:12px}
-html[data-lyam][data-layout] button.sec{background:#0f1b30;border-color:#1d3050}
-html[data-lyam][data-layout] input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),html[data-lyam][data-layout] select,html[data-lyam][data-layout] textarea{background:#0b1526;border-color:#1d3050;border-radius:12px}
-html[data-lyam][data-layout] .seg button{border-radius:999px}
-html[data-lyam][data-layout] .seg button.on,html[data-lyam][data-layout] #tab-cartao .seg button.on{background:#1668ff;color:#fff;box-shadow:none}
-html[data-lyam][data-layout] nav{left:0;right:0;bottom:0;max-width:none;border-radius:0;border:0;border-top:1px solid #1d3050;background:#070e1c;box-shadow:none;padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
-html[data-lyam][data-layout] nav button.on{background:none;box-shadow:none;color:#35c4ff}
-html[data-lyam][data-layout] nav button.on svg{stroke:#35c4ff}
-</style>
-<script>
-(function(){
-  function aplica(){
-    var on = ehCofre(), h = document.documentElement;
-    if(on === h.hasAttribute('data-lyam')) return;
-    h.toggleAttribute('data-lyam', on);
-    var t = document.getElementById('b-invest').lastChild;
-    t.textContent = on ? 'Investir' : 'Investimentos';
-  }
-  aplica(); setInterval(aplica, 600); // acompanha login, saída e troca de conta
-})();
-</script>
+<script src="lyam.js?v=3"></script>
 </body>
 </html>

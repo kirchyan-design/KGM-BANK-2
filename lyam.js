@@ -73,3 +73,51 @@ function tick(){
 }
 tick(); setInterval(tick,500);
 })();
+
+/* Inventário holográfico do cofre: só aparece com o cofre aberto. */
+(()=>{
+const st=document.createElement('style'); st.textContent=`
+#invBt,#inv button{font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:#7ff6ff;background:rgba(0,229,255,.09);border:1px solid #00e5ff;cursor:pointer}
+#invBt{width:100%;padding:15px;margin:0 0 12px;box-shadow:0 0 18px rgba(0,229,255,.35),inset 0 0 14px rgba(0,229,255,.2)}
+#inv{position:fixed;inset:0;z-index:40;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));color:#dffcff;font-family:ui-monospace,Menlo,monospace;background:linear-gradient(rgba(0,229,255,.07) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,rgba(0,229,255,.07) 1px,transparent 1px) 0 0/28px 100%,radial-gradient(100% 50% at 50% 0,#0a2c4d,#02060e 75%)}
+#inv h2{margin:14px 0 2px;font-size:22px;letter-spacing:.18em;text-shadow:0 0 12px #00e5ff}
+#inv small{color:#6fb6c4}
+#inv .it{display:grid;grid-template-columns:66px 1fr auto;gap:12px;align-items:center;margin-top:12px;padding:10px 14px 10px 10px;background:linear-gradient(100deg,rgba(0,229,255,.16),rgba(124,77,255,.1));border-left:3px solid #00e5ff;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));animation:invIn .5s both}
+#inv .ho{position:relative;width:66px;height:66px;display:grid;place-items:center}
+#inv .ho::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#00e5ff;border-bottom-color:#b388ff;animation:invGira 3s linear infinite}
+#inv .ho img{max-width:48px;max-height:48px;filter:drop-shadow(0 0 7px #00e5ff)}
+#inv .nm{min-width:0;overflow-wrap:anywhere;font-weight:700}
+#inv .qt{font-size:17px;font-weight:800;color:#7ff6ff;text-shadow:0 0 10px #00e5ff;text-align:right}
+@keyframes invIn{from{opacity:0;transform:translateX(40px)}}@keyframes invGira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#inv *,#inv .ho::before{animation:none!important}}`;
+document.head.appendChild(st);
+let painel=null, urls=[], abrindo=false;
+function fecha(){ if(painel) painel.remove(); painel=null; urls.forEach(URL.revokeObjectURL); urls=[]; }
+async function abre(){
+  if(abrindo||!cfAberto) return; abrindo=true;
+  let arqs=[], falhou=false;
+  try{ arqs=(await cofreBanco('readonly',s=>s.getAll())).filter(x=>x.uid===usuario.uid); }catch(e){ falhou=true; }
+  abrindo=false; if(!cfAberto) return; fecha();
+  const itens=[];
+  if(cofreTotal('brl')>0) itens.push([CF_MACO.brl,'Real guardado',brl(cofreTotal('brl')/100)]);
+  if(cofreTotal('usd')>0) itens.push([CF_MACO.usd,'Dólar guardado',usdTxt(cofreTotal('usd'))]);
+  for(const [t,n] of [['ouro','Ouro KGM'],['dia','Diamante KGM']]) if(metalQtd(t)>0) itens.push([metalFoto(t),n,'×'+metalQtd(t)]);
+  const grupos=new Map();
+  for(const a of arqs){ const n=a.nome.replace(/\.png$/i,''), g=grupos.get(n)||{blob:a.blob,q:0}; g.q++; grupos.set(n,g); }
+  for(const [n,g] of grupos){ const u=URL.createObjectURL(g.blob); urls.push(u); itens.push([u,n,'×'+g.q]); }
+  painel=document.createElement('div'); painel.id='inv'; painel.setAttribute('role','dialog'); painel.setAttribute('aria-label','Inventário do cofre');
+  painel.innerHTML='<button type="button" style="padding:8px 14px">‹ Voltar</button><h2>INVENTÁRIO</h2><small></small>';
+  painel.querySelector('button').onclick=fecha;
+  painel.querySelector('small').textContent='● Cofre aberto · '+itens.length+' produto(s)'+(falhou?' · não foi possível ler as imagens PNG':'')+(itens.length?'':' · vazio');
+  itens.forEach(([src,nome,qtd],k)=>{
+    const d=document.createElement('div'); d.className='it'; d.style.animationDelay=Math.min(k,10)*80+'ms';
+    d.innerHTML='<span class="ho"><img alt=""></span><span class="nm"></span><span class="qt"></span>';
+    d.querySelector('img').src=src; d.querySelector('.nm').textContent=nome; d.querySelector('.qt').textContent=qtd;
+    painel.appendChild(d);
+  });
+  document.body.appendChild(painel);
+}
+const bt=document.createElement('button'); bt.type='button'; bt.id='invBt'; bt.textContent='◈ Ver inventário do cofre'; bt.onclick=abre;
+document.getElementById('cfDentro').prepend(bt);
+setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hidden)) fecha(); },300);
+})();
