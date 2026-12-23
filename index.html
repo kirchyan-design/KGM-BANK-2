@@ -8139,6 +8139,9 @@ const css=`|body{background:radial-gradient(90% 45% at 100% 0,#0c2550,transparen
 |.ly-head h1{font-size:21px;margin:0}|.ly-head small{color:#93a4bf;font-size:12px}
 |.ly-head button:last-child{font-size:15px;background:#111f37;border-radius:14px;height:34px}
 |.ly-top{display:flex;justify-content:space-between;align-items:center}|.ly-top img{width:64px;height:64px}
+|.ly-acoes{display:flex;gap:10px}
+|.ly-acoes svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+|.ly-acoes .sino{display:grid;place-items:center}
 |.ly-top button{width:46px;height:46px;border-radius:50%;border:2px solid #1668ff;background:#111f37;color:#fff;font-weight:700;padding:0;margin:0}
 |.ly-box{background:#0f1b30;border:1px solid #24395e;border-radius:20px;padding:18px;margin:12px 0}
 |.ly-saldo{border-left:5px solid #1668ff;cursor:pointer}|.ly-saldo b{display:block;font-size:34px;margin:10px 0 4px}
@@ -8162,12 +8165,15 @@ const tile=(a,i,n)=>`<button type="button" ${a}><i aria-hidden="true">${i}</i>${
 let home, mais;
 function monta(){
   document.head.appendChild(st);
-  home=el('',`<div class="ly-top"><img alt="KGM Bank"><button type="button" data-go="config" aria-label="Perfil">Y</button></div>
+  home=el('',`<div class="ly-top"><img alt="KGM Bank"><div class="ly-acoes"><button type="button" data-go="config" aria-label="Perfil">Y</button></div></div>
 <h2 id="lyOla"></h2><small>Que bom ter você de volta.</small>
 <div class="ly-box ly-saldo" role="button" tabindex="0" data-olho>Seu saldo disponível<b id="lySaldo"></b><small>Dinheiro virtual simulado · toque para ocultar</small></div>
 <div class="ly-grid">${tile('data-go="pix"','◇','Pix')}${tile('data-go="cartao"','▣','Cartões')}${tile('data-go="invest"','↗','Investir')}${tile('data-ext','▤','Extrato')}</div>
 <div class="ly-box"><b>Meu patrimônio</b><p>Dólar: <span id="lyUsd"></span></p><button type="button" class="link" data-go="cofre">Ouro e diamante no cofre ›</button></div>`);
   home.id='lyHome'; home.querySelector('img').src=Q('.marca-top img').src;
+  // o topo padrão fica escondido neste layout: repete aqui os botões Atualizar e Notificações
+  const acoes=home.querySelector('.ly-acoes');
+  acoes.prepend(...['btnAtualiza','sino'].map(id=>{ const b=Q('#'+id).cloneNode(true); b.id='ly-'+id; b.type='button'; const i=b.querySelector('i'); if(i) i.id='lySinoPonto'; return b; }));
   Q('#tab-inicio').prepend(home);
   mais=el('',''); mais.id='lyMais'; mais.hidden=true; document.body.appendChild(mais);
 }
@@ -8195,6 +8201,7 @@ function tick(){
   }
   if(!on) return;
   for(const n in T){ const s=Q('#tab-'+n); if(s&&!s.querySelector(':scope>.ly-head')) s.prepend(head(...T[n])); }
+  const ponto=Q('#lySinoPonto'); if(ponto) ponto.hidden=Q('#sinoPonto').hidden;
   Q('#lyOla').textContent='Olá, '+((usuario.displayName||'').trim());
   Q('#lySaldo').textContent=Q('#saldo').textContent;
   Q('#lyUsd').textContent=(Q('#lySaldo').textContent.includes('•')?'••••':usdTxt(usdCent()));
@@ -8212,12 +8219,12 @@ const st=document.createElement('style'); st.textContent=`
 #inv{position:fixed;inset:0;z-index:40;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));color:#dffcff;font-family:ui-monospace,Menlo,monospace;background:linear-gradient(rgba(0,229,255,.07) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,rgba(0,229,255,.07) 1px,transparent 1px) 0 0/28px 100%,radial-gradient(100% 50% at 50% 0,#0a2c4d,#02060e 75%)}
 #inv h2{margin:14px 0 2px;font-size:22px;letter-spacing:.18em;text-shadow:0 0 12px #00e5ff}
 #inv small{color:#6fb6c4}
-#inv .it{display:grid;grid-template-columns:66px 1fr auto;gap:12px;align-items:center;margin-top:12px;padding:10px 14px 10px 10px;background:linear-gradient(100deg,rgba(0,229,255,.16),rgba(124,77,255,.1));border-left:3px solid #00e5ff;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));animation:invIn .5s both}
-#inv .ho{position:relative;width:66px;height:66px;display:grid;place-items:center}
+#inv .it{display:grid;grid-template-columns:66px minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:center;margin-top:12px;padding:10px 14px 10px 10px;background:linear-gradient(100deg,rgba(0,229,255,.16),rgba(124,77,255,.1));border-left:3px solid #00e5ff;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));animation:invIn .5s both}
+#inv .ho{grid-row:span 2;position:relative;width:66px;height:66px;display:grid;place-items:center}
 #inv .ho::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#00e5ff;border-bottom-color:#b388ff;animation:invGira 3s linear infinite}
 #inv .ho img{max-width:48px;max-height:48px;filter:drop-shadow(0 0 7px #00e5ff)}
-#inv .nm{min-width:0;overflow-wrap:anywhere;font-weight:700}
-#inv .qt{font-size:17px;font-weight:800;color:#7ff6ff;text-shadow:0 0 10px #00e5ff;text-align:right}
+#inv .nm{align-self:end;min-width:0;overflow-wrap:anywhere;font-weight:700}
+#inv .qt{font-size:17px;font-weight:800;color:#7ff6ff;text-shadow:0 0 10px #00e5ff;align-self:start;min-width:0;overflow-wrap:anywhere}
 @keyframes invIn{from{opacity:0;transform:translateX(40px)}}@keyframes invGira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#inv *,#inv .ho::before{animation:none!important}}`;
 document.head.appendChild(st);
