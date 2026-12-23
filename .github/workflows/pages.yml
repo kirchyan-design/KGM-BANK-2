@@ -24,7 +24,7 @@ jobs:
           cp skin-*.webp _site/ 2>/dev/null || true
           cp intro-kgm.mp4 _site/
           cp sorteio-maison-bloom.jpg _site/ 2>/dev/null || true
-          mkdir -p _site/site && cp site/index.html _site/site/
+          mkdir -p _site/site && cp site/*.html _site/site/
           BUILD="$(date -u +%Y%m%d.%H%M)-${GITHUB_SHA::7}"
           sed -i "s/__BUILD__/${BUILD}/g" _site/index.html
           echo "{\"build\":\"${BUILD}\"}" > _site/version.json
