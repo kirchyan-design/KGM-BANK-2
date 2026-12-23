@@ -1056,7 +1056,7 @@ html.intro-on #intro{display:flex}
       <button class="sec full" style="margin-top:8px" onclick="baixaCel('duplo')">Baixar os dois juntos (PNG)</button>
     </div>
   </section>
-  <section id="tab-market" hidden>
+  <section data-mkaba="comprar" id="tab-market" hidden>
     <style>
       #tab-market .card:not([hidden]),#mkForm:not([hidden]){display:flex;flex-direction:column;gap:12px}
       #tab-market .card>*,#mkForm>*{margin:0}
@@ -1113,6 +1113,10 @@ html.intro-on #intro{display:flex}
       <button type="button" id="mkFundoRem" hidden onclick="mkFundoRemove()">Remover imagem de fundo</button>
       <input type="file" id="mkFundoIn" accept="image/*" hidden onchange="mkFundoEscolhe(this)">
       <button type="button" id="mkTodos" hidden onclick="mkAbre('')">Ver todas as lojas</button></div>
+    <div class="mk-abas" role="group" aria-label="Seções do Marketplace">
+      <button type="button" data-a="comprar" class="on" onclick="mkAba('comprar')">Comprar</button>
+      <button type="button" data-a="compras" onclick="mkAba('compras')">Minhas compras</button>
+      <button type="button" data-a="vender" onclick="mkAba('vender')">Vender</button></div>
     <div class="card" id="mkVender"><h2>Vender (empresas)</h2>
       <input id="mkArroba" placeholder="@ da sua empresa" autocapitalize="none">
       <button type="button" onclick="mkAtiva()">Abrir minha página</button>
@@ -1131,6 +1135,7 @@ html.intro-on #intro{display:flex}
         <p class="msg" id="mkUsdInfo" hidden>O pagamento em dólar cai no saldo em dólar da sua empresa (aba Empresa), e você pode converter em reais quando quiser. Se vender só em dólar, deixe o preço em reais em branco e desmarque Pix e Crédito.</p>
         <button type="button" onclick="mkPublica()">Publicar produto</button>
       </div></div>
+    <p class="mk-nada" id="mkSemVender">Para vender, toque em “Ver todas as lojas” e abra a sua página.</p>
     <div class="card" id="mkPagar" hidden><h2>Limite de produtos atingido</h2>
       <p class="msg" id="mkPagarTxt"></p>
       <div id="mkPagarAcoes" style="display:flex;flex-direction:column;gap:12px">
@@ -1146,13 +1151,14 @@ html.intro-on #intro{display:flex}
       <input id="mkSlotsBusca" type="search" placeholder="Buscar loja (@)" autocomplete="off" autocapitalize="none" oninput="mkSlotsRender()">
       <div id="mkSlotsLista"></div></div>
     <div class="card" id="mkMinhas" hidden><h2>Minhas compras</h2><div id="mkMinhasLista"></div></div>
-    <div class="card mk-lojas" id="mkLojas" hidden><small>Lojas</small><div class="mk-chips" id="mkLojasChips"></div></div>
+    <p class="mk-nada" id="mkSemCompras">Você ainda não tem compras para mostrar aqui.</p>
     <div class="mk-tools" id="mkTools" hidden>
       <div class="mk-linha"><input id="mkBusca" type="search" placeholder="Buscar produto ou loja" autocomplete="off" oninput="mkBuscaMuda()">
         <select id="mkOrdem" onchange="mkOrdemMuda()" aria-label="Ordenar"><option value="novos">Mais recentes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="az">Nome A–Z</option></select></div>
       <div class="mk-chips" id="mkFiltros"></div>
       <small class="msg" id="mkContagem"></small>
     </div>
+    <div class="card mk-lojas" id="mkLojas" hidden><small>Lojas</small><div class="mk-chips" id="mkLojasChips"></div></div>
     <div id="mkLista"></div>
   </section>
 
@@ -6404,6 +6410,23 @@ desenhaNovidades();
 #mkLista .mk-corpo button:not(.mk-loja),#mkLista .mk-corpo select{font-size:.8rem;padding:9px 8px;border-radius:12px}
 #mkLista .mk-corpo small{font-size:.68rem;line-height:1.3}
 .mk-sk .mk-bar{height:200px;border-radius:20px}
+/* Marketplace organizado: abas e produtos separados por loja */
+#tab-market[data-mkaba="comprar"] #mkVender,#tab-market[data-mkaba="comprar"] #mkPagar,#tab-market[data-mkaba="comprar"] #mkPedidos,#tab-market[data-mkaba="comprar"] #mkSlots,#tab-market[data-mkaba="comprar"] #mkMinhas,#tab-market[data-mkaba="comprar"] #mkSemCompras,#tab-market[data-mkaba="comprar"] #mkSemVender{display:none!important}
+#tab-market[data-mkaba="compras"] #mkVender,#tab-market[data-mkaba="compras"] #mkPagar,#tab-market[data-mkaba="compras"] #mkPedidos,#tab-market[data-mkaba="compras"] #mkSlots,#tab-market[data-mkaba="compras"] #mkTools,#tab-market[data-mkaba="compras"] #mkLojas,#tab-market[data-mkaba="compras"] #mkLista,#tab-market[data-mkaba="compras"] #mkSemVender{display:none!important}
+#tab-market[data-mkaba="vender"] #mkMinhas,#tab-market[data-mkaba="vender"] #mkTools,#tab-market[data-mkaba="vender"] #mkLojas,#tab-market[data-mkaba="vender"] #mkLista,#tab-market[data-mkaba="vender"] #mkSemCompras{display:none!important}
+#mkVender:not([hidden])~#mkSemVender,#mkMinhas:not([hidden])~#mkSemCompras{display:none!important}
+.mk-nada{text-align:center;color:var(--mut);padding:28px 12px}
+#tab-market .mk-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px}
+#tab-market .mk-abas button{margin:0;padding:10px 4px;font-size:.85rem;border:0;border-radius:10px;background:transparent;color:var(--ink)}
+#tab-market .mk-abas button.on{background:var(--olive);color:#fff;font-weight:700}
+#mkLista .mk-grupo{grid-column:1/-1;min-width:0;padding-bottom:12px}
+#mkLista .mk-gtopo{display:flex;align-items:center;gap:10px;padding:0 0 10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+#mkLista .mk-gtopo .mk-av{width:40px;height:40px;font-size:1rem;flex:none}
+#mkLista .mk-gtopo div{flex:1;min-width:0}#mkLista .mk-gtopo h3{margin:0;font-size:1rem;overflow-wrap:anywhere}#mkLista .mk-gtopo small{color:var(--mut)}
+#tab-market .mk-gtopo button{width:auto;margin:0;padding:8px 14px;font-size:.8rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px}
+#mkLista .mk-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:900px){#mkLista .mk-grade{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+#mkLista .mk-grupo .mk-loja{display:none}
 
 /* ===================== LAYOUT PRO (novo) — só vale com html[data-layout="pro"]; o clássico não é tocado ===================== */
 .di-sec,.pro-vm{display:none}
@@ -7404,6 +7427,10 @@ async function mkFundoRemove(){
   try{ await fs.collection('marketLojas').doc(mkMinha).update({fundo:''}); aplicaFundoLoja(''); $('mkFundoRem').hidden=true; toast('Imagem de fundo removida.'); }
   catch(err){ toast('Não foi possível remover. '+erroFs(err)); }
 }
+function mkAba(a){
+  $('tab-market').dataset.mkaba=a;
+  document.querySelectorAll('#tab-market .mk-abas button').forEach(b=>{ const on=b.dataset.a===a; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+}
 let mkItens=[], mkFiltro='todos', mkBusca_='', mkOrdem_='novos';
 const mkSemAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const mkChave=p=>p.preco>0?p.preco:(p.usd||0)/100*((COT&&COT.q&&COT.q.USD&&COT.q.USD.bid)||5); // preço comparável em reais (só para ordenar)
@@ -7443,7 +7470,18 @@ function mkRender(){
   l.sort(ord);
   $('mkContagem').textContent=l.length+' produto'+(l.length===1?'':'s')+(mkLoja?' nesta loja':'')+(mkBusca_||mkFiltro!=='todos'?' encontrado'+(l.length===1?'':'s'):'');
   if(!l.length){ const v=mkEl('div'); v.className='mk-vazio card'; v.append(mkEl('b','Nada encontrado'),mkEl('span','Tente outra busca ou limpe os filtros.')); lista.append(v); return; }
-  l.forEach(({id,p})=>lista.appendChild(mkCartao(id,p)));
+  if(mkLoja){ l.forEach(({id,p})=>lista.appendChild(mkCartao(id,p))); return; }
+  const grupos=new Map(); l.forEach(x=>{ if(!grupos.has(x.p.loja)) grupos.set(x.p.loja,[]); grupos.get(x.p.loja).push(x); });
+  grupos.forEach((prods,loja)=>{
+    const sec=mkEl('section'); sec.className='mk-grupo';
+    const top=mkEl('div'); top.className='mk-gtopo';
+    const av=mkEl('span',String(loja).replace(/^@/,'').charAt(0)); av.className='mk-av';
+    const nm=mkEl('div'); nm.append(mkEl('h3',String(loja)),mkEl('small',prods.length+' produto'+(prods.length===1?'':'s')));
+    const ver=mkEl('button','Ver loja'); ver.type='button'; ver.onclick=()=>{ mkAbre(loja); window.scrollTo(0,0); };
+    top.append(av,nm,ver);
+    const g=mkEl('div'); g.className='mk-grade'; prods.forEach(({id,p})=>g.appendChild(mkCartao(id,p)));
+    sec.append(top,g); lista.append(sec);
+  });
 }
 function mkCartao(id,p){
   const c=mkEl('div'), qtd=p.qtd||1, arq=!!p.qtd; c.className='card';
