@@ -140,8 +140,7 @@ textarea{resize:vertical}
     <div class="card" id="empCard" style="display:none"><h2>Conta da empresa</h2><div id="emp"></div></div>
     <div class="card" id="chavesCard"><h2>Chaves Pix</h2><div id="chaves"></div></div>
     <div class="card full" id="mk"><h2>KGM Marketplace</h2>
-<p>Compre, ou publique e gerencie os produtos da sua loja.</p>
-<iframe src="../?site=market" title="KGM Marketplace" loading="lazy" allow="clipboard-write" style="width:100%;height:82vh;border:1px solid var(--line);border-radius:14px;background:var(--bg)"></iframe></div>
+<p>As lojas KGM, cada uma com sua vitrine.</p><a class="btn fill" href="marketplace.html">Abrir o Marketplace</a></div>
     <div class="card full" id="lojaCard"><h2>Loja KGM</h2>
       <div class="novo" id="lojaNovo" style="display:none">
         <h3>Cadastrar produto (só @KGM)</h3>
@@ -711,25 +710,6 @@ textarea{resize:vertical}
   $('eye').addEventListener('click',function(){ oculto=!oculto; desenhaSaldo(); });
   $('q').addEventListener('input',desenhaMov);
   $('ver').addEventListener('click',function(){ var s=$('s'); var v=s.type==='password'; s.type=v?'text':'password'; this.textContent=v?'Ocultar':'Mostrar'; });
-})();
-</script>
-<script>
-(function(){
-  var f=document.querySelector('iframe[title="KGM Marketplace"]');
-  try{ sessionStorage.setItem('kgm_intro_vista','1'); }catch(e){}
-  var iv;
-  function prepara(){
-    clearInterval(iv);
-    iv=setInterval(function(){
-      try{
-        var w=f.contentWindow, d=w.document;
-        if(!d.head || w.location.search.indexOf('site=market')<0) return;
-        if(!d.getElementById('soMk')){ var st=d.createElement('style'); st.id='soMk'; st.textContent='main>header.top,body nav,#intro{display:none!important}'; d.head.appendChild(st); }
-        if(w.eval("typeof usuario!=='undefined'&&!!usuario&&!!fs")){ w.eval("irPara('market'); mkAbre('')"); clearInterval(iv); }
-      }catch(e){}
-    },500);
-  }
-  f.addEventListener('load',prepara); prepara();
 })();
 </script>
 </body>

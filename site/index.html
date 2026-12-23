@@ -166,7 +166,7 @@ footer a:hover{color:var(--gold2)}
       <div><h3>Envie de presente</h3><p>Compre e mande para outro usuário pelo @. Ele encontra o PNG em Meus presentes.</p></div>
       <div><h3>Abra sua loja</h3><p>Cadastre o @ da empresa e publique até 10 produtos. Depois, há pacotes extras.</p></div>
     </div>
-    <a class="btn" href="conta.html#mk">Ver os produtos</a>
+    <a class="btn" href="marketplace.html">Ver os produtos</a>
   </div>
 </div></section>
 
@@ -209,7 +209,7 @@ footer a:hover{color:var(--gold2)}
 })();
 </script>
 <script>
-document.getElementById('buscaLoja').addEventListener('submit',function(e){e.preventDefault();location.href='../#loja-'+document.getElementById('arroba').value.trim().replace(/^@/,'').toLowerCase();});
+document.getElementById('buscaLoja').addEventListener('submit',function(e){e.preventDefault();location.href='marketplace.html#'+document.getElementById('arroba').value.trim().replace(/^@/,'').toLowerCase();});
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
