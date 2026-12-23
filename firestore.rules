@@ -422,5 +422,25 @@ service cloud.firestore {
         && request.auth.uid in resource.data.membros
         && (resource.data.status == 'pendente' || resource.data.saldo == 0);
     }
+
+    // Pix de ouro e diamante KGM
+    match /pixMetal/{id} {
+      allow create: if request.auth != null && !bloqueada()
+        && request.resource.data.de_uid == request.auth.uid
+        && request.resource.data.para_uid != request.auth.uid
+        && request.resource.data.recebido == false
+        && request.resource.data.item in ['ouro', 'dia']
+        && request.resource.data.qtd is int && request.resource.data.qtd > 0;
+      allow read: if request.auth != null
+        && (resource.data.para_uid == request.auth.uid || resource.data.de_uid == request.auth.uid);
+      allow update: if request.auth != null && resource.data.para_uid == request.auth.uid
+        && resource.data.recebido == false && request.resource.data.recebido == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recebido']);
+    }
+
+    // KGM Store: achar o e-mail de um @ de empresa antes do login
+    match /chaves/{chave} {
+      allow get: if resource != null && resource.data.get('conta', '') == 'empresa';
+    }
   }
 }
