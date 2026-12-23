@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png">
-<script>try{ var TC={royal:'#050505',atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||t0==='natal') t0='royal'; if(!localStorage.getItem('kgm_tema_royal')){ if(t0==='atlantico') t0='royal'; localStorage.setItem('kgm_tema_royal','1'); localStorage.setItem('kgm_tema_v2',t0); } if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
+<script>try{ var TC={royal:'#050505',atlantico:'#123B3C',vinho:'#1C0B11',dourado:'#000000',oceano:'#07131F',esmeralda:'#06150F',violeta:'#120A1E',rosa:'#1E0A14',laranja:'#1A0E05'}; var t0=localStorage.getItem('kgm_tema_v2'); if(!t0||t0==='normal'||t0==='natal') t0='royal'; if(TC[t0]){ document.documentElement.setAttribute('data-tema',t0); var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute('content',TC[t0]); } }catch(e){}</script>
 <script>try{ if(localStorage.getItem('kgm_intro')!=='0' && !sessionStorage.getItem('kgm_intro_vista')) document.documentElement.classList.add('intro-on'); }catch(e){ document.documentElement.classList.add('intro-on'); }</script>
 <script>try{ document.documentElement.setAttribute('data-layout', localStorage.getItem('kgm_layout')==='classico'?'classico':'pro'); }catch(e){ document.documentElement.setAttribute('data-layout','pro'); }</script>
 <title>KGM Bank</title>
@@ -1116,7 +1116,9 @@ html.intro-on #intro{display:flex}
     <div class="mk-abas" role="group" aria-label="Seções do Marketplace">
       <button type="button" data-a="comprar" class="on" onclick="mkAba('comprar')">Comprar</button>
       <button type="button" data-a="compras" onclick="mkAba('compras')">Minhas compras</button>
+      <button type="button" data-a="carrinho" id="mkAbaCar" onclick="mkAba('carrinho')">Carrinho</button>
       <button type="button" data-a="vender" onclick="mkAba('vender')">Vender</button></div>
+    <div class="card" id="mkCarrinho"><h2>Carrinho</h2><div id="mkCarLista"></div></div>
     <div class="card" id="mkVender"><h2>Vender (empresas)</h2>
       <input id="mkArroba" placeholder="@ da sua empresa" autocapitalize="none">
       <button type="button" onclick="mkAtiva()">Abrir minha página</button>
@@ -1228,6 +1230,10 @@ html.intro-on #intro{display:flex}
         <button class="sec" id="tema-rosa" onclick="escolheTema('rosa')">🌸 Rosa</button>
         <button class="sec" id="tema-laranja" onclick="escolheTema('laranja')">🟠 Pôr do sol</button>
       </div>
+    </div>
+    <div class="card"><h2>Balão do cofre</h2>
+      <div class="msg" style="margin-top:0">Atalho flutuante no canto da tela. O Cofre continua no menu mesmo com o balão desativado.</div>
+      <button class="sec full2" id="btnBalao" onclick="alternaBalao()">Desativar balão do cofre</button>
     </div>
     <div class="card"><h2>Introdução</h2>
       <button class="sec full2" id="btnIntro" onclick="alternaIntro()">🎬 Desativar introdução</button>
@@ -1428,6 +1434,7 @@ html.intro-on #intro{display:flex}
   </section>
 </main>
 <nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-invest" onclick="aba('invest')"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20V9"/></svg>Investimentos</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Pix</button><button id="b-cartao" onclick="aba('cartao')"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button><button id="b-mais" onclick="abreMenuLat()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
+<button type="button" id="cofreFab" hidden aria-label="Abrir o Cofre" onclick="irPara('cofre')"><span aria-hidden="true">🔒</span>Cofre</button>
 <button type="button" class="kay-fab" id="kayFab" hidden aria-label="Falar com o Kay, a IA do KGM Bank" onclick="irPara('ia')"><img class="kay-img" src="kay.png" alt="" width="62" height="64"></button>
 <div id="drawerBg" class="dbg" hidden onclick="fechaMenuLat()"></div>
 <div id="stView" class="st-view" hidden><div class="st-prog" id="stProg"></div><div class="st-head"><b id="stQuem"></b><span><button id="stDel" hidden onclick="stApaga()">Apagar</button><button onclick="stFecha()">✕</button></span></div><img id="stImg" alt=""><p id="stTxt"></p><div class="st-t1" onclick="stNav(-1)"></div><div class="st-t2" onclick="stNav(1)"></div><div class="st-acoes" id="stAcoes"></div><div class="st-pn" id="stPn" hidden></div></div>
@@ -1730,12 +1737,15 @@ function setTema(t){
 }
 
 // a escolha fica no aparelho e também na conta, para voltar mesmo se a atualização limpar o aparelho
-function escolheTema(t){ setTema(t); if(usuario){ db.tema={t, ts:Date.now()}; salvar(); } }
+const temaTs = () => { try{ return Number(localStorage.getItem('kgm_tema_ts'))||0; }catch(e){ return 0; } };
+const marcaTemaTs = v => { try{ localStorage.setItem('kgm_tema_ts', v); }catch(e){} };
+function escolheTema(t){ const ts=Date.now(); setTema(t); marcaTemaTs(ts); if(usuario){ db.tema={t, ts}; salvar(); } } // vale sempre a escolha mais recente
 function temaDaConta(){
   if(!usuario) return;
   const atual=document.documentElement.getAttribute('data-tema');
-  if(db.tema){ if(db.tema.t!==atual) setTema(db.tema.t); }
-  else if(atual && atual!=='royal'){ db.tema={t:atual, ts:0}; salvar(); }
+  const meu=temaTs();
+  if(db.tema && (db.tema.ts>meu || (!meu && db.tema.t!==atual))){ setTema(db.tema.t); marcaTemaTs(db.tema.ts); }
+  else if(atual && (meu ? !db.tema || meu>db.tema.ts : !db.tema && atual!=='royal')){ db.tema={t:atual, ts:meu}; salvar(); }
 }
 function alternaTema(){ const ordem=['royal','atlantico','vinho','dourado','oceano','esmeralda','violeta','rosa','laranja']; const a=document.documentElement.getAttribute('data-tema')||'royal'; escolheTema(ordem[(ordem.indexOf(a)+1)%ordem.length]); } // o botão do menu passa por todos os temas
 (function(){ let t='royal'; try{ t=localStorage.getItem('kgm_tema_v2')||'royal'; if(t==='normal'||t==='natal') t='royal'; }catch(e){} setTema(t); })();
@@ -1933,7 +1943,7 @@ function aba(n){
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
   if(n==='online' && (!ehKgm() || !ONLINE_ATIVO)) n='inicio';
   if(n==='sorteio' && !sorteioVisivel()) n='inicio';
-  if(n==='cofre' && !ehCofre()) n='inicio';
+  if(n==='cofre' && !usuario) n='inicio';
   ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','meuspres','quadro','loja','saldos','online','market','sorteio','ia','cofre'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(n==='meuspres') desenhaMeusPres();
@@ -1956,12 +1966,19 @@ function aba(n){
   if(n==='cofre'){ cofreEntra(); setTimeout(()=>window.scrollTo(0,0)); } else cofreTranca();
   if(n!=='ia'){ try{ if(iaOuvindo&&iaRec) iaRec.stop(); if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} }
   sorteioMenu();
+  balaoCofre();
 }
-// ---- Cofre: só para o @lyam ----
+// ---- Cofre: para todos os usuários ----
 const ehCofre = () => !!(usuario && (usuario.displayName||'').trim().toLowerCase()==='lyam');
 let cfDig='', cfPrimeira='', cfErros=0, cfAte=0, cfAberto=false, cfT=0, cfUrls=[];
 const cofreTotal = m => (db.cofreMov||[]).reduce((t,x)=>t+(x.m===m?x.c:0),0); // centavos
 async function cofreHash(p){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(usuario.uid+':'+p)); return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''); }
+const balaoLigado = () => { try{ return localStorage.getItem('kgm_cofre_balao')!=='0'; }catch(e){ return true; } };
+function balaoCofre(){
+  $('cofreFab').hidden = !usuario || !balaoLigado() || !$('tab-cofre').hidden || !$('tab-ia').hidden;
+  $('btnBalao').textContent = balaoLigado() ? 'Desativar balão do cofre' : 'Ativar balão do cofre';
+}
+function alternaBalao(){ try{ localStorage.setItem('kgm_cofre_balao', balaoLigado()?'0':'1'); }catch(e){} balaoCofre(); }
 function cofreTranca(){
   clearTimeout(cfT); cfAberto=false; cfDig=''; cfPrimeira='';
   $('cfPalco').className='cf-palco'; $('cfDentro').hidden=true; $('cfTeclado').hidden=false;
@@ -1983,7 +2000,7 @@ function cofreVisor(){
   $('cfPontos').textContent='●'.repeat(cfDig.length); $('cfEsq').hidden=!db.cofrePin;
 }
 async function cofreTecla(k){
-  if(!ehCofre()||cfAberto) return;
+  if(!usuario||cfAberto) return;
   const m=$('cfMsg');
   if(/^\d$/.test(k) && cfDig.length<4) cofreBrilho(k);
   if(k==='⌫') cfDig=cfDig.slice(0,-1);
@@ -2028,7 +2045,7 @@ function cofreDesenha(){
   cofreLista().catch(()=>toast('Não foi possível ler as imagens.'));
 }
 function cofreMove(sinal){
-  if(!ehCofre()||!cfAberto) return;
+  if(!usuario||!cfAberto) return;
   const m=$('cfMoeda').value; let t=$('cfValor').value.trim(); if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.');
   const c=Math.round(Number(t)*100);
   if(!(c>0)) return toast('Digite um valor válido.');
@@ -2051,7 +2068,7 @@ function cofreBanco(modo,fn){
 }
 async function cofreAdd(inp){
   const arqs=Array.from(inp.files); inp.value='';
-  if(!ehCofre()||!cfAberto) return;
+  if(!usuario||!cfAberto) return;
   let entrou=0;
   try{
     for(const f of arqs){
@@ -2267,7 +2284,7 @@ function desenhaExtrato(){
   const q=semAcento(($('buscaMov')||{}).value||''), lista=db.mov.map((m,k)=>[m,k]).filter(([m])=>!q||achaMov(m,q));
   $('extrato').innerHTML = lista.length ? lista.map(([m,i])=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i})">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">'+(q ? 'Nenhuma transação encontrada para essa busca.' : 'Nenhuma movimentação ainda.')+'</p>';
 }
-function desenha(){ temaDaConta(); metaisDesenha();
+function desenha(){ temaDaConta(); balaoCofre(); metaisDesenha();
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
   atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa(); desenhaFolha();
@@ -2332,7 +2349,7 @@ function trocaFoto(inp){
   img.src=url;
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function abreMenuLat(){ $('diCofre').hidden=!ehCofre(); desenhaContas(); $('drawerBg').hidden=false; $('drawer').classList.add('on'); }
+function abreMenuLat(){ $('diCofre').hidden=!usuario; desenhaContas(); $('drawerBg').hidden=false; $('drawer').classList.add('on'); }
 function fechaMenuLat(){ $('drawerBg').hidden=true; $('drawer').classList.remove('on'); }
 function irPara(n){ fechaMenuLat(); aba(n); window.scrollTo(0,0); }
 function atualizaPerfil(){
@@ -5075,6 +5092,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && tSync){
 window.addEventListener('pagehide',()=>{ if(tSync){ clearTimeout(tSync); tSync=null; enviaNuvem(); } });
 
 function iniciaApp(user){
+  cofreTranca(); setTimeout(()=>{ if(!$('tab-cofre').hidden) aba('inicio'); else balaoCofre(); });
   cancelaSync(true);
   CHAVE_DB = user ? 'kgm_'+user.uid : 'kgm';
   if (user && localStorage.getItem(CHAVE_DB)===null && localStorage.getItem('kgm')!==null) { // leva os dados de antes do login para a primeira conta
@@ -6416,7 +6434,14 @@ desenhaNovidades();
 #tab-market[data-mkaba="vender"] #mkMinhas,#tab-market[data-mkaba="vender"] #mkTools,#tab-market[data-mkaba="vender"] #mkLojas,#tab-market[data-mkaba="vender"] #mkLista,#tab-market[data-mkaba="vender"] #mkSemCompras{display:none!important}
 #mkVender:not([hidden])~#mkSemVender,#mkMinhas:not([hidden])~#mkSemCompras{display:none!important}
 .mk-nada{text-align:center;color:var(--mut);padding:28px 12px}
-#tab-market .mk-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px}
+#tab-market[data-mkaba="carrinho"]>:not(style):not(.mk-hero):not(.mk-abas):not(#mkCarrinho),#tab-market:not([data-mkaba="carrinho"]) #mkCarrinho{display:none!important}
+#tab-market .mk-car{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+#tab-market .mk-car small{display:block}
+#tab-market .mk-car button{margin:0}
+#cofreFab{position:fixed;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;width:62px;height:62px;margin:0;padding:0;border-radius:50%;border:1px solid var(--gold2);background:var(--card);color:var(--gold2);display:grid;place-content:center;font-size:.7rem;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+#cofreFab span{font-size:1.4rem}
+#cofreFab[hidden]{display:none}
+#tab-market .mk-abas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin-bottom:14px;border:1px solid var(--line);border-radius:14px}
 #tab-market .mk-abas button{margin:0;padding:10px 4px;font-size:.85rem;border:0;border-radius:10px;background:transparent;color:var(--ink)}
 #tab-market .mk-abas button.on{background:var(--olive);color:#fff;font-weight:700}
 #mkLista .mk-grupo{grid-column:1/-1;min-width:0;padding-bottom:12px}
@@ -7429,6 +7454,7 @@ async function mkFundoRemove(){
 }
 function mkAba(a){
   $('tab-market').dataset.mkaba=a;
+  if(a==='carrinho') mkCarRender(); else mkCarConta();
   document.querySelectorAll('#tab-market .mk-abas button').forEach(b=>{ const on=b.dataset.a===a; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
 }
 let mkItens=[], mkFiltro='todos', mkBusca_='', mkOrdem_='novos';
@@ -7520,6 +7546,10 @@ function mkCartao(id,p){
       const s=mkEl('select'); for(let i=1;i<=12;i++){ const o=mkEl('option',i+'x de '+brl(arred2(p.preco/i))); o.value=i; s.append(o); }
       co.append(s); botao('Comprar no crédito',()=>mkCompra(id,Number(s.value),true),!p.pix?false:true);
     }
+  }
+  if(usuario.uid!==p.uid && !pago && !esgotado && (p.pix||p.credito)){
+    const na=mkCarIds().includes(id);
+    botao(na?'No carrinho · ver':'Adicionar ao carrinho',()=>{ if(!mkCarIds().includes(id)){ mkCarSalva([...mkCarIds(),id]); toast('Adicionado ao carrinho.'); mkRender(); } else { mkAba('carrinho'); window.scrollTo(0,0); } },true);
   }
   if(usuario.uid!==p.uid && !esgotado && (p.pix||p.credito||p.usd>0)) co.append(mkFormPresente(id,p));
   c.append(cx,co);
@@ -7633,7 +7663,61 @@ async function mkPublica(){
   }
   finally{ mkOcupado=false; info.textContent=MK_DICA; }
 }
-async function mkCompra(id,n,cred){
+// ---- Carrinho: fica no aparelho, separado por conta ----
+const mkCarChave = () => 'kgm_carrinho_'+(usuario?usuario.uid:'');
+function mkCarIds(){ try{ return JSON.parse(localStorage.getItem(mkCarChave()))||[]; }catch(e){ return []; } }
+function mkCarSalva(ids){ try{ localStorage.setItem(mkCarChave(), JSON.stringify(ids)); }catch(e){ toast('Não foi possível salvar o carrinho.'); } mkCarConta(); }
+function mkCarConta(){ const n=mkCarIds().length; $('mkAbaCar').textContent='Carrinho'+(n?' ('+n+')':''); }
+let mkCarVez=0, mkCarPagando=false;
+async function mkCarRender(){
+  mkCarConta();
+  const box=$('mkCarLista'), vez=++mkCarVez; box.textContent='';
+  if(!usuario||!fs) return box.append(mkEl('p','Entre na sua conta para usar o carrinho.'));
+  if(!mkCarIds().length) return box.append(mkEl('p','Seu carrinho está vazio. Toque em “Adicionar ao carrinho” em um produto.'));
+  box.append(mkEl('p','Carregando…'));
+  try{
+    await mkCarregaCompras();
+    const docs=await Promise.all(mkCarIds().map(id=>fs.collection('marketProdutos').doc(id).get()));
+    if(vez!==mkCarVez) return;
+    const itens=[];
+    docs.forEach(d=>{ const p=d.exists&&d.data(); if(p && !mkCompras[d.id] && !(typeof p.estoque==='number'&&p.estoque<=0)) itens.push({id:d.id,p}); });
+    if(itens.length<docs.length){ mkCarSalva(itens.map(x=>x.id)); toast('Itens indisponíveis ou já comprados saíram do carrinho.'); }
+    box.textContent='';
+    if(!itens.length) return box.append(mkEl('p','Seu carrinho está vazio.'));
+    const total=arred2(itens.reduce((t,x)=>t+arred2(x.p.preco),0));
+    itens.forEach(({id,p})=>{
+      const l=mkEl('div'); l.className='mk-car'; const t=mkEl('div'); t.append(mkEl('b',p.nome),mkEl('small',p.loja+' · '+brl(p.preco)));
+      const x=mkEl('button','Remover'); x.type='button'; x.className='sec'; x.onclick=()=>{ if(mkCarPagando) return; mkCarSalva(mkCarIds().filter(i=>i!==id)); mkCarRender(); };
+      l.append(t,x); box.append(l);
+    });
+    box.append(mkEl('h3','Total: '+brl(total)));
+    const botao=(t,fn)=>{ const b=mkEl('button',t); b.type='button'; b.className='full'; b.onclick=fn; box.append(b); };
+    if(itens.every(x=>x.p.pix)) botao('Pagar tudo no Pix',()=>mkCarPaga(itens,1,false));
+    if(itens.every(x=>x.p.credito)){
+      const s=mkEl('select'); for(let i=1;i<=12;i++){ const o=mkEl('option',i+'x de '+brl(arred2(total/i))); o.value=i; s.append(o); }
+      box.append(s); botao('Pagar tudo no crédito',()=>mkCarPaga(itens,Number(s.value),true));
+    }
+    if(!itens.every(x=>x.p.pix) && !itens.every(x=>x.p.credito)) box.append(mkEl('p','Os itens não têm uma forma de pagamento em comum. Remova algum para pagar juntos.'));
+  }catch(err){ if(vez===mkCarVez){ box.textContent=''; box.append(mkEl('p','Não foi possível abrir o carrinho. Verifique a internet e tente de novo.')); } }
+}
+async function mkCarPaga(itens,n,cred){
+  if(mkCarPagando) return;
+  const total=arred2(itens.reduce((t,x)=>t+arred2(x.p.preco),0));
+  if(!cred && total>db.saldo) return toast('Saldo insuficiente.');
+  if(cred && (!db.credito||db.credito.bloq)) return toast('Crie ou desbloqueie o cartão de crédito na aba Cartões.');
+  if(cred && total>arred2(limiteCredito()-usadoCredito())) return toast('Acima do limite disponível.');
+  if(!confirm('Pagar '+itens.length+' item(ns), total '+brl(total)+(cred?' no crédito em '+n+'x (parcelas semanais)':' no Pix')+'?\n\n'+itens.map(x=>x.p.nome+' ('+x.p.loja+'): '+brl(x.p.preco)).join('\n'))) return;
+  mkCarPagando=true; let ok=0;
+  try{
+    for(const {id,p} of itens){
+      if(await mkCompra(id,n,cred,arred2(p.preco))){ ok++; mkCarSalva(mkCarIds().filter(i=>i!==id)); }
+    }
+  }finally{ mkCarPagando=false; }
+  toast(ok===itens.length?'Compra do carrinho concluída.':ok+' de '+itens.length+' itens pagos. Os outros continuam no carrinho.');
+  await mkAbre(mkLoja); mkCarRender();
+}
+
+async function mkCompra(id,n,cred,noCarrinho){
   if(mkOcupado) return; mkOcupado=true;
   try{
     const d=await fs.collection('marketProdutos').doc(id).get({source:'server'});
@@ -7645,11 +7729,12 @@ async function mkCompra(id,n,cred){
       if(!db.credito||db.credito.bloq) return toast('Crie ou desbloqueie o cartão de crédito na aba Cartões.'),false;
       return v<=arred2(limiteCredito()-usadoCredito()) || (toast('Acima do limite disponível.'),false);
     };
+    if(noCarrinho!==undefined && v!==noCarrinho) return toast('O preço de '+p.nome+' mudou. Confira o carrinho.');
     if(!pode()) return;
     const k=await fs.collection('chaves').doc(p.loja).get();
     if(!k.exists||k.data().uid!==p.uid) return toast('Loja indisponível.');
     const pf=await perfilDoAlvo(p.uid);
-    if(!(await confirmaPixDestino({empresa:true, arroba:p.loja, email:k.data().email||'', foto:pf.foto, chave:p.loja, valor:v, motivo, titulo:'Confirmar compra', ok:'Pagar', forma:cred?'Cartão de crédito · '+n+'x de '+brl(arred2(v/n))+' (parcelas semanais), sem juros':'Pix (saldo da conta)'}))) return;
+    if(noCarrinho===undefined && !(await confirmaPixDestino({empresa:true, arroba:p.loja, email:k.data().email||'', foto:pf.foto, chave:p.loja, valor:v, motivo, titulo:'Confirmar compra', ok:'Pagar', forma:cred?'Cartão de crédito · '+n+'x de '+brl(arred2(v/n))+' (parcelas semanais), sem juros':'Pix (saldo da conta)'}))) return;
     if(!pode()) return;
     const dados={produto:id, para_uid:p.uid, para_chave:p.loja, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:usuario.displayName||'', valor:v, motivo, recebido:false, para_conta:'empresa', criado:firebase.firestore.FieldValue.serverTimestamp()};
     if(cred) Object.assign(dados,{forma:'credito', n, freq:'semanal'});
@@ -7667,7 +7752,8 @@ async function mkCompra(id,n,cred){
       salvar(); desenha();
     } else mov('Compra no Marketplace: '+p.nome, -v, motivo, comp);
     toast('Compra feita. Pagamento enviado para '+p.loja+'.'+(liberou?' Download liberado!':' Abra o Marketplace de novo para liberar o download.'));
-    if(liberou) mkAbre(mkLoja);
+    if(liberou && noCarrinho===undefined) mkAbre(mkLoja);
+    return true;
   }catch(err){ mkErro(err); }
   finally{ mkOcupado=false; }
 }
