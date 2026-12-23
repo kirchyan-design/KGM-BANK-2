@@ -713,5 +713,24 @@ textarea{resize:vertical}
   $('ver').addEventListener('click',function(){ var s=$('s'); var v=s.type==='password'; s.type=v?'text':'password'; this.textContent=v?'Ocultar':'Mostrar'; });
 })();
 </script>
+<script>
+(function(){
+  var f=document.querySelector('iframe[title="KGM Marketplace"]');
+  try{ sessionStorage.setItem('kgm_intro_vista','1'); }catch(e){}
+  var iv;
+  function prepara(){
+    clearInterval(iv);
+    iv=setInterval(function(){
+      try{
+        var w=f.contentWindow, d=w.document;
+        if(!d.head || w.location.search.indexOf('site=market')<0) return;
+        if(!d.getElementById('soMk')){ var st=d.createElement('style'); st.id='soMk'; st.textContent='main>header.top,body nav,#intro{display:none!important}'; d.head.appendChild(st); }
+        if(w.eval("typeof usuario!=='undefined'&&!!usuario&&!!fs")){ w.eval("irPara('market'); mkAbre('')"); clearInterval(iv); }
+      }catch(e){}
+    },500);
+  }
+  f.addEventListener('load',prepara); prepara();
+})();
+</script>
 </body>
 </html>
