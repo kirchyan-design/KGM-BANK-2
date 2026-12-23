@@ -2987,7 +2987,7 @@ function pagarCartao(){
   if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
-  if(c.lim>0 && gastoCartaoHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
+  if(!ehIlimitado() && c.lim>0 && gastoCartaoHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
   if(!confirm('Pagar '+brl(v)+' em '+nome+' no débito?')) return;
   db.saldo-=v; db.mov.unshift({desc:'Compra no débito · '+nome, v:-v, data:hora(), cartao:true, ts:Date.now()});
   salvar(); desenha(); $('cpDesc').value=''; $('cpVal').value=''; toast('Pagamento no débito aprovado.');
@@ -5394,7 +5394,7 @@ function lojaPagAtualiza(){
   if(!db.credito){ info.textContent='Você ainda não tem cartão de crédito. Crie em Cartões.'; return; }
   if(db.credito.bloq){ info.textContent='Cartão bloqueado. Desbloqueie em Cartões para comprar.'; return; }
   const disp=Math.max(0,arred2(limiteCredito()-usadoCredito()));
-  info.textContent=n+'x de '+brl(arred2(p.preco/n))+' sem juros · limite disponível: '+brl(disp);
+  info.textContent=n+'x de '+brl(arred2(p.preco/n))+' sem juros · limite disponível: '+(ehIlimitado()?'Ilimitado':brl(disp));
 }
 function escolheFormaLoja(p){ // devolve {forma:'saldo'} ou {forma:'credito', n, freq}; null se cancelar
   lojaPagProd=p;
