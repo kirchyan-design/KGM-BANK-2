@@ -8174,5 +8174,47 @@ document.getElementById('cfDentro').prepend(bt);
 setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hidden)) fecha(); },300);
 })();
 </script>
+<script>
+/* Mensagem de Natal: uma vez por dia para cada usuário, até 25/12/2026 23:59 (Brasília) */
+(function(){
+  const FIM=Date.parse('2026-12-25T23:59:59-03:00');
+  const vistos={};
+  function mostrar(){
+    const d=document.createElement('div'); d.id='natal';
+    d.innerHTML=`<style>
+#natal{position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;padding:20px;box-sizing:border-box;background:rgba(2,8,20,.88)}
+#natal .c{position:relative;margin:auto;max-width:360px;width:100%;box-sizing:border-box;padding:28px 22px 22px;text-align:center;border-radius:26px;border:2px solid #e8c468;background:linear-gradient(160deg,#8e1220,#4a0a18 48%,#0b3b2a);color:#fff7e6;box-shadow:0 0 45px rgba(232,196,104,.45);font-family:system-ui,sans-serif;line-height:1.55}
+#natal .a{font-size:64px;line-height:1.1}
+#natal h2{margin:8px 0 12px;font:700 32px Georgia,serif;color:#ffdf8a;text-shadow:0 0 14px rgba(255,210,110,.6)}
+#natal p{margin:0 0 12px;font-size:15px}
+#natal b{color:#ffdf8a}
+#natal button{margin-top:6px;width:100%;padding:14px;border:0;border-radius:30px;font-weight:800;font-size:16px;color:#4a0a18;background:linear-gradient(90deg,#ffe7a3,#d9a93f)}
+#natal i{position:fixed;top:-20px;font-style:normal;color:#fff;opacity:.8;pointer-events:none;animation:neve linear infinite}
+@keyframes neve{to{transform:translate(30px,110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#natal i{display:none}}
+</style>
+<div class="c" role="dialog" aria-modal="true" aria-label="Mensagem de Natal">
+<div class="a">🎄</div><h2>Feliz Natal!</h2>
+<p>Que esta noite seja cheia de <b>luz, amor e paz</b>, e que a alegria do Natal alcance você e todos que moram no seu coração.</p>
+<p>Obrigado por fazer parte da nossa história. Que o novo ano traga saúde, conquistas e muitos sonhos realizados. ✨</p>
+<p><b>Com carinho, KGM Bank</b> 🎁</p>
+<button type="button">Feliz Natal! 🎅</button></div>`;
+    for(let n=0;n<28;n++){ const f=document.createElement('i'); f.textContent='❄'; f.style.cssText=`left:${Math.random()*100}%;font-size:${10+Math.random()*14}px;animation-duration:${5+Math.random()*7}s;animation-delay:-${Math.random()*10}s`; d.appendChild(f); }
+    d.querySelector('button').onclick=()=>d.remove();
+    document.body.appendChild(d);
+  }
+  setInterval(()=>{
+    if(Date.now()>FIM){ const d=document.getElementById('natal'); if(d) d.remove(); return; }
+    let u=null; try{ u=usuario; }catch(e){}
+    if(!u||document.getElementById('natal')) return;
+    const dia=new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+    const chave='kgmNatal:'+u.uid;
+    let visto=vistos[chave]; try{ visto=visto||localStorage.getItem(chave); }catch(e){}
+    if(visto===dia) return;
+    vistos[chave]=dia; try{ localStorage.setItem(chave,dia); }catch(e){}
+    mostrar();
+  },1500);
+})();
+</script>
 </body>
 </html>
