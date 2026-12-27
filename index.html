@@ -8329,21 +8329,5 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
   },1500);
 })();
 </script>
-<script>
-/* Aviso para todos: reformulação da KGM (aparece a cada abertura do app) */
-(function(){
-  const o=document.createElement('div');
-  o.style.cssText='position:fixed;inset:0;z-index:2147483600;display:flex;overflow:auto;padding:20px;box-sizing:border-box;background:rgba(0,0,0,.9);font-family:system-ui,sans-serif';
-  o.innerHTML=`<div role="dialog" aria-modal="true" style="margin:auto;max-width:360px;padding:24px 20px;border-radius:22px;border:2px solid #e8c468;background:#101c33;color:#fff;text-align:center;line-height:1.55;font-size:15px">
-<div style="font-size:46px">📢</div>
-<p>Olá usuário, em breve a KGM passará por uma reformulação gigante, app será totalmente reformulado, o nosso link mudará em breve e a KGM terá nova administração.</p>
-<p>Porém não se preocupem em relação a atendimento e propostas irão continuar com a total excelência.<br>Aproveitem a MEGA da virada KGM para ganhar 250bi.</p>
-<p style="color:#ffdf8a;font-weight:700">NINGUÉM absolutamente ninguém perderá sua conta, a KGM só terá nova administração.</p>
-<p><b>ATENCIOSAMENTE: KGM BANK</b></p>
-<button type="button" style="width:100%;padding:13px;border:0;border-radius:24px;font-weight:800;background:#e8c468;color:#241a00">Entendi</button></div>`;
-  o.querySelector('button').onclick=()=>o.remove();
-  document.body.appendChild(o);
-})();
-</script>
 </body>
 </html>
