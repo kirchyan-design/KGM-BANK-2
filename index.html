@@ -8329,18 +8329,5 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
   },1500);
 })();
 </script>
-<script>
-/* Aviso de encerramento: aparece ao abrir o app até 00h de 28/12/2026 (Brasília) */
-(function(){
-  const FIM=Date.parse('2026-12-28T00:00:00-03:00');
-  if(Date.now()>=FIM) return;
-  const o=document.createElement('div');
-  o.style.cssText='position:fixed;inset:0;z-index:2147483600;display:flex;padding:24px;box-sizing:border-box;background:rgba(0,0,0,.9);font-family:system-ui,sans-serif';
-  o.innerHTML='<div role="alertdialog" style="margin:auto;max-width:340px;padding:26px 22px;border-radius:22px;border:2px solid #e8c468;background:#101c33;color:#fff;text-align:center;line-height:1.5"><div style="font-size:52px">🕛</div><h2 style="color:#ffdf8a;margin:8px 0">Aviso importante</h2><p>Hoje, às <b>00h</b>, a <b>KGM BANK</b> encerrará as atividades.</p><button type="button" style="width:100%;padding:13px;border:0;border-radius:24px;font-weight:800;background:#e8c468;color:#241a00">Entendi</button></div>';
-  o.querySelector('button').onclick=()=>o.remove();
-  document.body.appendChild(o);
-  setTimeout(()=>o.remove(),FIM-Date.now());
-})();
-</script>
 </body>
 </html>
