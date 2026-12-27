@@ -6216,7 +6216,7 @@ function stEscolhe(inp){
       const im=new Image(); await new Promise(r=>{im.onload=r;im.src=d;}); const c=document.createElement('canvas'),k=Math.sqrt(ST_MAX/d.length)*0.9;
       c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); d=c.toDataURL('image/jpeg',0.6);
     }
-    await fs.collection('stories').add({uid:sUid(), nome:usuario.displayName||'', foto:d, texto:txt, ts:Date.now()}); toast('Story publicado por 24 horas!');
+    await fs.collection('stories').add({uid:sUid(), nome:usuario.displayName||'', foto:d, texto:txt, ts:Date.now()}); toast('Story publicado por 24 horas!'); if(window.promoParticipa) await window.promoParticipa(d);
   }).catch(e=>toast('Não foi possível publicar o story. '+erroFs(e)));
 }
 function stAbre(g){ stAtual={g,i:0}; protegeStory(true); $('stView').hidden=false; stMostra(); }
@@ -8235,6 +8235,88 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
     if(visto===dia) return;
     vistos[chave]=dia; try{ localStorage.setItem(chave,dia); }catch(e){}
     mostrar();
+  },1500);
+})();
+</script>
+<script>
+/* Promoção Diamante KGM: 24h de fotos + 24h de votação (votam os donos de empresa) */
+(function(){
+  const H24=864e5; let cfg=null, cands=[], votos=[], subs=[], dono=null, inicio=0;
+  const eu=()=>{ try{ return usuario; }catch(e){ return null; } };
+  const temEmpresa=()=>{ try{ return ehEmpresarial()||!!(db.empresa&&db.empresa.nome); }catch(e){ return false; } };
+  const fase=()=>!cfg?'':Date.now()<cfg.fim?'fotos':Date.now()<cfg.fimVot?'voto':Date.now()<cfg.fimVot+H24?'fim':'';
+  const falta=t=>{ const m=Math.max(0,Math.ceil((t-Date.now())/6e4)); return Math.floor(m/60)+'h '+(m%60)+'min'; };
+  function el(tag,txt,css){ const e=document.createElement(tag); if(txt) e.textContent=txt; if(css) e.style.cssText=css; return e; }
+  const BT='display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:22px;font-weight:800;background:#e8c468;color:#241a00';
+  function botao(txt,f){ const b=el('button',txt,BT); b.type='button'; b.onclick=f; return b; }
+  const erro=e=>toast('Não deu certo ('+((e&&e.code)||'sem conexão')+'). Confira se o firestore.rules novo foi publicado.');
+
+  window.promoParticipa=async function(foto){
+    const u=eu(); if(!u||fase()!=='fotos'||temEmpresa()||cands.some(c=>c.uid===u.uid)) return;
+    if(!confirm('SORTEIO MEGA DA VIRADA KGM (250 bilhões): esta foto mostra o Diamante KGM?\nOK = entrar na votação (só uma foto por pessoa).')) return;
+    try{ await fs.collection('promoFotos').doc(u.uid).set({uid:u.uid, nome:u.displayName||'', foto, promo:cfg.ini}); toast('Você está na votação!'); }catch(e){ erro(e); }
+  };
+  async function iniciar(){
+    if(!confirm('Iniciar agora? 24h de fotos e depois 24h de votação.')) return;
+    const ini=Date.now();
+    try{ await fs.collection('promo').doc('atual').set({ini, fim:ini+H24, fimVot:ini+2*H24}); }catch(e){ erro(e); }
+  }
+  function aviso(chave,titulo,texto){
+    try{ if(localStorage.getItem(chave)) return; localStorage.setItem(chave,'1'); }catch(e){ if(window[chave]) return; window[chave]=1; }
+    const o=el('div','','position:fixed;inset:0;z-index:2147483000;display:flex;padding:24px;background:rgba(0,0,0,.85)');
+    const c=el('div','','margin:auto;max-width:340px;padding:24px;border-radius:22px;text-align:center;background:#101c33;color:#fff;border:2px solid #e8c468;line-height:1.5');
+    c.append(el('h2','💎 '+titulo), el('p',texto), botao('Entendi',()=>o.remove())); o.append(c); document.body.append(o);
+  }
+  function desenha(){
+    const u=eu(), ref=document.getElementById('storiesBar'); if(!u||!ref) return;
+    let box=document.getElementById('promoBox');
+    if(!box){ box=el('div','','margin:12px 0;padding:14px;border-radius:18px;border:2px solid #e8c468;background:#101c33;color:#fff'); box.id='promoBox'; ref.parentNode.insertBefore(box,ref); }
+    const f=fase(), kgm=ehKgm(), emp=temEmpresa(), nodes=[];
+    const ativa=f&&!(f==='fotos'&&emp);
+    if(ativa){
+      nodes.push(el('h3',f==='fotos'?'💎 SORTEIO MEGA DA VIRADA KGM: 250 bilhões':f==='voto'?'🗳️ SORTEIO MEGA DA VIRADA KGM: votação':'🏆 Resultado do SORTEIO MEGA DA VIRADA KGM'));
+      nodes.push(el('p',f==='fotos'?'Poste um story aqui no app com o Diamante KGM. Termina em '+falta(cfg.fim)+'.':f==='voto'?(emp?'Escolha uma foto.':'Os donos de empresas estão votando.')+' Termina em '+falta(cfg.fimVot)+'.':'Votação encerrada.'));
+      const total=c=>votos.filter(v=>v.para===c.uid).length, max=Math.max(0,...cands.map(total));
+      const meu=votos.find(v=>v.id===u.uid);
+      cands.slice().sort((a,b)=>f==='fim'?total(b)-total(a):a.nome.localeCompare(b.nome)).forEach(c=>{
+        const d=el('div','','margin-top:10px;text-align:center');
+        const img=el('img','','width:100%;max-height:260px;object-fit:contain;border-radius:12px'); img.src=c.foto; img.alt='Foto de @'+c.nome;
+        d.append(el('b',(f==='fim'&&max&&total(c)===max?'🏆 ':'')+'@'+c.nome+(f==='fim'?' · '+total(c)+' voto(s)':'')), img);
+        if(f==='voto'&&emp&&c.uid!==u.uid){
+          if(meu){ if(meu.para===c.uid) d.append(el('p','✅ Seu voto')); }
+          else d.append(botao('Votar em @'+c.nome,async()=>{ if(!confirm('Votar em @'+c.nome+'? O voto não pode ser trocado.')) return;
+            try{ await fs.collection('promoVotos').doc(u.uid).set({para:c.uid, promo:cfg.ini}); }catch(e){ erro(e); } }));
+        }
+        nodes.push(d);
+      });
+      if(!cands.length) nodes.push(el('p','Ainda não há participantes.'));
+    }
+    if(kgm&&(!f||f==='fim')) nodes.push(botao('Iniciar SORTEIO MEGA DA VIRADA KGM',iniciar));
+    box.hidden=!nodes.length; box.replaceChildren(...nodes);
+    if(Date.now()-inicio<5000) return; // espera os dados da conta carregarem
+    if(f==='fotos'&&!emp) aviso('kgmPromo:'+u.uid+':'+cfg.ini,'SORTEIO MEGA DA VIRADA KGM','Poste um story no app com a sua foto mais bonita com o Diamante KGM. Só vale um. A mais votada ganha 250 bilhões!');
+    if(f==='voto'&&emp) aviso('kgmVoto:'+u.uid+':'+cfg.ini,'SORTEIO MEGA DA VIRADA KGM','Hora de votar! Você tem 24 horas para escolher o story mais bonito. A votação está na tela inicial.');
+  }
+  let assinatura='';
+  function ouvirDados(){
+    const nova=cfg?cfg.ini+fase()+dono:''; if(nova===assinatura) return; assinatura=nova;
+    subs.forEach(s=>s()); subs=[]; cands=[]; votos=[]; if(!fase()) return;
+    subs.push(fs.collection('promoFotos').where('promo','==',cfg.ini).onSnapshot(s=>{ cands=s.docs.map(d=>d.data()); desenha(); },()=>{}));
+    const col=fs.collection('promoVotos'), pega=d=>({id:d.id,...d.data()});
+    subs.push(fase()==='fim'||ehKgm()
+      ? col.where('promo','==',cfg.ini).onSnapshot(s=>{ votos=s.docs.map(pega); desenha(); },()=>{})
+      : col.doc(dono).onSnapshot(d=>{ votos=d.exists&&d.data().promo===cfg.ini?[pega(d)]:[]; desenha(); },()=>{}));
+  }
+  let unsub=null, antes='';
+  setInterval(()=>{
+    const u=eu(), id=u?u.uid:null;
+    if(id!==dono){ dono=id; inicio=Date.now(); if(unsub) unsub(); unsub=null; cfg=null; antes=''; assinatura='x'; ouvirDados();
+      if(id) unsub=fs.collection('promo').doc('atual').onSnapshot(d=>{ cfg=d.exists?d.data():null; },()=>{});
+      else{ const b=document.getElementById('promoBox'); if(b) b.remove(); } }
+    if(!id) return;
+    ouvirDados();
+    const agora=[fase(),temEmpresa(),Math.floor(Date.now()/6e4),Date.now()-inicio<5000,cfg&&cfg.ini].join();
+    if(agora!==antes){ antes=agora; desenha(); }
   },1500);
 })();
 </script>

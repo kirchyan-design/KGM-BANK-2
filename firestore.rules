@@ -192,6 +192,33 @@ service cloud.firestore {
     }
 
     // Rede KGM: stories de 24h (cada um mostrado por 20 s no app).
+    // ===== Promoção Diamante KGM =====
+    match /promo/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if ehContaKgm();
+    }
+    match /promoFotos/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && !bloqueada() && uid == request.auth.uid
+        && request.resource.data.uid == uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+        && request.resource.data.foto is string && request.resource.data.foto.size() <= 300000
+        && request.resource.data.promo == get(/databases/$(database)/documents/promo/atual).data.ini
+        && request.time.toMillis() < get(/databases/$(database)/documents/promo/atual).data.fim
+        && (resource == null || resource.data.promo != request.resource.data.promo);
+    }
+    match /promoVotos/{uid} {
+      allow read: if request.auth != null && (uid == request.auth.uid || ehContaKgm()
+        || request.time.toMillis() >= get(/databases/$(database)/documents/promo/atual).data.fimVot);
+      allow create, update: if request.auth != null && !bloqueada() && uid == request.auth.uid
+        && request.resource.data.para != uid
+        && exists(/databases/$(database)/documents/promoFotos/$(request.resource.data.para))
+        && request.resource.data.promo == get(/databases/$(database)/documents/promo/atual).data.ini
+        && request.time.toMillis() >= get(/databases/$(database)/documents/promo/atual).data.fim
+        && request.time.toMillis() < get(/databases/$(database)/documents/promo/atual).data.fimVot
+        && (resource == null || resource.data.promo != request.resource.data.promo);
+    }
+
     match /stories/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
