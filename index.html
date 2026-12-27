@@ -7310,17 +7310,24 @@ let mkSlotsDados=[];
 async function mkSlotsCarrega(){
   const c=$('mkSlots'); if(!c) return;
   if(!ehKgm()){ c.hidden=true; return; }
+  c.hidden=false;
   try{
     const q=await fs.collection('marketLojas').get();
     if(mkLoja!=='') return;
-    // recontagem: corrige lojas cujo contador não bate com os produtos que existem de verdade
+    mkSlotsDados=q.docs.map(d=>{ const x=d.data(); return {loja:d.id, usados:x.usados||0, limite:x.limite||MK_LIMITE_INICIAL}; });
+    mkSlotsRender();
+    mkReconta(q.docs);
+  }catch(e){ const p=mkEl('p','Não foi possível carregar as lojas ('+((e&&e.code)||'sem conexão')+'). Feche e abra o Marketplace.'); p.className='msg'; $('mkSlotsLista').replaceChildren(p); }
+}
+// recontagem (em segundo plano): corrige lojas cujo contador não bate com os produtos que existem de verdade
+async function mkReconta(docs){
+  try{
     const pq=await fs.collection('marketProdutos').get({source:'server'}), reais={};
     pq.forEach(d=>{ const k=d.data().loja; reais[k]=(reais[k]||0)+1; });
-    mkSlotsDados=await Promise.all(q.docs.map(async d=>{ const x=d.data(); let usados=x.usados||0; const n=reais[d.id]||0;
-      if(n!==usados){ try{ await d.ref.update({usados:n}); usados=n; }catch(e){} }
-      return {loja:d.id, usados, limite:x.limite||MK_LIMITE_INICIAL}; }));
-    c.hidden=false; mkSlotsRender();
-  }catch(e){ c.hidden=true; }
+    for(const d of docs){ const x=mkSlotsDados.find(i=>i.loja===d.id), n=reais[d.id]||0;
+      if(x && x.usados!==n){ try{ await d.ref.update({usados:n}); x.usados=n; }catch(e){ console.warn('recontagem',d.id,e); } } }
+    mkSlotsRender();
+  }catch(e){ console.warn('recontagem',e); }
 }
 function mkSlotsRender(){
   const lista=$('mkSlotsLista'); if(!lista) return; lista.textContent='';
@@ -7344,7 +7351,7 @@ async function mkLiberaSlots(loja){
     const novo=(l.data().limite||MK_LIMITE_INICIAL)+n;
     await lr.update({limite:novo});
     toast('Liberado: +'+n+' produtos para '+loja+'. Novo limite: '+novo+'.');
-  }catch(err){ mkErro(err); }
+  }catch(err){ toast('Não liberou ('+((err&&err.code)||'erro')+'). Confira se o firestore.rules novo foi publicado.'); }
   finally{ mkOcupado=false; }
   mkAbre('');
 }
