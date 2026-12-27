@@ -7295,6 +7295,16 @@ async function mkLibera(loja){ // só o @KGM: confirma que recebeu o Pix de R$ 5
   finally{ mkOcupado=false; }
   mkAbre('');
 }
+// Remove o produto e devolve o espaço da loja na mesma gravação.
+async function mkApagaProduto(id,loja){
+  const pr=fs.collection('marketProdutos').doc(id), lr=fs.collection('marketLojas').doc(String(loja));
+  const l=await lr.get({source:'server'});
+  if(l.exists && (l.data().usados||0)>0){
+    try{ const b=fs.batch(); b.delete(pr); b.update(lr,{usados:firebase.firestore.FieldValue.increment(-1), ultimoRemovido:id}); await b.commit(); return; }
+    catch(e){ if(!e||e.code!=='permission-denied') throw e; } // regras antigas: remove assim mesmo; o @KGM acerta a contagem depois
+  }
+  await pr.delete();
+}
 // @KGM libera mais espaço (slots) de produtos em qualquer loja, na quantidade que quiser, sem pagamento.
 let mkSlotsDados=[];
 async function mkSlotsCarrega(){
@@ -7303,7 +7313,12 @@ async function mkSlotsCarrega(){
   try{
     const q=await fs.collection('marketLojas').get();
     if(mkLoja!=='') return;
-    mkSlotsDados=q.docs.map(d=>{ const x=d.data(); return {loja:d.id, usados:x.usados||0, limite:x.limite||MK_LIMITE_INICIAL}; });
+    // recontagem: corrige lojas cujo contador não bate com os produtos que existem de verdade
+    const pq=await fs.collection('marketProdutos').get({source:'server'}), reais={};
+    pq.forEach(d=>{ const k=d.data().loja; reais[k]=(reais[k]||0)+1; });
+    mkSlotsDados=await Promise.all(q.docs.map(async d=>{ const x=d.data(); let usados=x.usados||0; const n=reais[d.id]||0;
+      if(n!==usados){ try{ await d.ref.update({usados:n}); usados=n; }catch(e){} }
+      return {loja:d.id, usados, limite:x.limite||MK_LIMITE_INICIAL}; }));
     c.hidden=false; mkSlotsRender();
   }catch(e){ c.hidden=true; }
 }
@@ -7538,7 +7553,7 @@ function mkCartao(id,p){
     const n=Number(String(v).trim()); if(!(Number.isInteger(n)&&n>=1&&n<=100000)) return toast('Digite um número inteiro de 1 a 100000.');
     try{ await fs.collection('marketProdutos').doc(id).update({estoque:n}); toast('Estoque atualizado: '+n+' unidade'+(n>1?'s':'')+'.'); mkAbre(mkLoja); }catch(err){ mkErro(err); }
   },true);
-  if(usuario.uid===p.uid || ehKgm()) botao('Remover produto',async()=>{ if(!confirm('Remover este produto? Quem já comprou continua podendo baixar os PNGs em "Minhas compras".')) return; try{ await fs.collection('marketProdutos').doc(id).delete(); mkItens=mkItens.filter(x=>x.id!==id); mkRender(); }catch(err){ mkErro(err); } },true);
+  if(usuario.uid===p.uid || ehKgm()) botao('Remover produto',async()=>{ if(!confirm('Remover este produto? Quem já comprou continua podendo baixar os PNGs em "Minhas compras".')) return; try{ await mkApagaProduto(id,p.loja); mkItens=mkItens.filter(x=>x.id!==id); mkRender(); }catch(err){ mkErro(err); } },true);
   if(usuario.uid!==p.uid && !pago && !esgotado){
     if(p.usd>0){ botao('Comprar em dólar · '+usdTxt(p.usd),()=>mkCompraUsd(id),!!(p.pix||p.credito)); co.append(mkEl('small','Seu saldo em dólar: '+usdTxt(usdCent()))); }
     if(p.pix) botao('Comprar no Pix',()=>mkCompra(id,1,false));

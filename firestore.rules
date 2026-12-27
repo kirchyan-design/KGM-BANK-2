@@ -242,6 +242,19 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados'])
         && request.resource.data.usados == resource.data.get('usados', 0) + 1
         && request.resource.data.usados <= resource.data.get('limite', 10);
+      // Remover produto devolve 1 espaço: só junto com a exclusão de um produto desta loja.
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados', 'ultimoRemovido'])
+        && request.resource.data.usados == resource.data.get('usados', 0) - 1
+        && request.resource.data.usados >= 0
+        && get(/databases/$(database)/documents/marketProdutos/$(request.resource.data.ultimoRemovido)).data.loja == loja
+        && !existsAfter(/databases/$(database)/documents/marketProdutos/$(request.resource.data.ultimoRemovido));
+      // O @KGM corrige a contagem de produtos cadastrados de qualquer loja.
+      allow update: if ehContaKgm()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados', 'ultimoRemovido'])
+        && request.resource.data.usados is int
+        && request.resource.data.usados >= 0 && request.resource.data.usados <= 100000;
       // O dono da loja troca ou remove a imagem de fundo da página (campo "fundo", até 250 mil caracteres). Só esse campo pode mudar.
       allow update: if request.auth != null && !bloqueada()
         && resource.data.uid == request.auth.uid
