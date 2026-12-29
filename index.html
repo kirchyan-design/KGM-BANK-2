@@ -8277,6 +8277,16 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
     const b=botao('Entendi',()=>o.remove()); b.style.maxWidth='360px'; b.style.flex='none';
     o.append(img,b); document.body.append(o);
   }
+  async function baixaStory(img,c){
+    let url=c.foto;
+    try{
+      await img.decode();
+      const cv=document.createElement('canvas'); cv.width=img.naturalWidth; cv.height=img.naturalHeight; cv.getContext('2d').drawImage(img,0,0);
+      url=cv.toDataURL('image/png');
+      const r=await entregaArquivo(url.split(',')[1], 'story-'+(c.nome||c.uid).replace(/[^\w.-]/g,'_')+'.png', 'image/png', {item:'o story', titulo:'Story de @'+c.nome, dialogo:'Salvar ou enviar a imagem'});
+      if(r!=='ok') mostraImagem(url,'Segure o dedo sobre a imagem para salvar, ou tire um print.');
+    }catch(e){ if(!e||e.name!=='AbortError') mostraImagem(url,'Segure o dedo sobre a imagem para salvar, ou tire um print.'); }
+  }
   function desenha(){
     const u=eu(), ref=document.getElementById('storiesBar'); if(!u||!ref) return;
     let box=document.getElementById('promoBox');
@@ -8297,9 +8307,7 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
           else d.append(botao('Votar em @'+c.nome,async()=>{ if(!confirm('Votar em @'+c.nome+'? O voto não pode ser trocado.')) return;
             try{ await fs.collection('promoVotos').doc(u.uid).set({para:c.uid, promo:cfg.ini}); }catch(e){ erro(e); } }));
         }
-        if(kgm){ const a=el('a','⬇️ Baixar story',BT+';box-sizing:border-box;text-decoration:none;text-align:center');
-          const tipo=(/^data:image\/(\w+)/.exec(c.foto)||[])[1]||'jpeg';
-          a.href=c.foto; a.download='story-'+(c.nome||c.uid).replace(/[^\w.-]/g,'_')+'.'+tipo.replace('jpeg','jpg'); d.append(a); }
+        if(kgm) d.append(botao('⬇️ Baixar story (PNG)',()=>baixaStory(img,c)));
         nodes.push(d);
       });
       if(!cands.length) nodes.push(el('p','Ainda não há participantes.'));
