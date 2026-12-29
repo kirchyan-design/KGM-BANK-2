@@ -7360,6 +7360,16 @@ function mkSlotsRender(){
     const b=mkEl('button','Liberar mais espaço'); b.type='button'; b.onclick=()=>mkLiberaSlots(x.loja); c.append(b); lista.append(c);
   });
 }
+// Na página de cada loja, o @KGM libera espaço quando quiser (aparece em qualquer aba do Marketplace)
+function mkLiberaAqui(loja){
+  let c=$('mkLiberaAqui'); if(c) c.remove();
+  if(!loja||!ehKgm()) return;
+  c=mkEl('div'); c.id='mkLiberaAqui'; c.className='card';
+  const q=mkEl('input'); q.type='number'; q.min=1; q.max=1000; q.value=10; q.setAttribute('aria-label','Quantos espaços liberar');
+  const b=mkEl('button','Liberar espaço para @'+loja); b.type='button'; b.onclick=()=>{ $('mkSlotsQtd').value=q.value; mkLiberaSlots(loja); };
+  c.append(mkEl('h2','Liberar espaço (só @KGM)'), q, b);
+  $('mkTodos').after(c);
+}
 async function mkLiberaSlots(loja){
   if(!ehKgm()||mkOcupado) return;
   const n=Number($('mkSlotsQtd').value);
@@ -7431,7 +7441,7 @@ async function mkAbre(loja){
     await mkCarregaCompras();
     const q=await (loja?col.where('loja','==',loja):col.orderBy('ts','desc').limit(40)).get();
     if(mkLoja!==loja) return;
-    $('mkMsg').textContent=''; mkItens=q.docs.map(d=>({id:d.id,p:d.data()})); mkRender(); if(!loja) mkSlotsCarrega();
+    $('mkMsg').textContent=''; mkItens=q.docs.map(d=>({id:d.id,p:d.data()})); mkRender(); if(!loja) mkSlotsCarrega(); mkLiberaAqui(loja);
     const cs=Object.values(mkCompras).sort((a,b)=>(b.ts||0)-(a.ts||0)), ml=$('mkMinhasLista'); ml.textContent='';
     if(!loja && cs.length){ cs.forEach(x=>{ const c=mkEl('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px'; c.append(mkEl('strong',x.nome+' · '+x.loja)); if(x.presente) c.append(mkEl('small','🎁 Presente de '+(x.de_nome?'@'+x.de_nome:'outro usuário'))); mkBotoesBaixar(c,x.produto,x.nome,x.qtd||1,x.arq!==false); ml.append(c); }); $('mkMinhas').hidden=false; }
     if(!loja && ehKgm()){ // pedidos de +10 produtos aguardando a confirmação do pagamento
