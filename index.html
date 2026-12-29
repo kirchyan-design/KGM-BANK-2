@@ -1138,8 +1138,8 @@ html.intro-on #intro{display:flex}
         <button type="button" onclick="mkPublica()">Publicar produto</button>
       </div></div>
     <p class="mk-nada" id="mkSemVender">Para vender, toque em “Ver todas as lojas” e abra a sua página.</p>
-    <div class="card" id="mkPagar" hidden><h2>Limite de produtos atingido</h2>
-      <p class="msg" id="mkPagarTxt"></p>
+    <div class="card" id="mkPagar" hidden><h2>Comprar slots</h2>
+      <p class="msg" id="mkPagarTxt" style="white-space:pre-line;overflow-wrap:anywhere"></p>
       <div id="mkPagarAcoes" style="display:flex;flex-direction:column;gap:12px">
         <input id="mkPagoNome" placeholder="Nome de quem fez o Pix (ajuda a confirmar)" maxlength="60">
         <button type="button" onclick="mkCopiaPix()">Copiar Pix copia e cola (R$ 5,00)</button>
@@ -7442,10 +7442,11 @@ async function mkAbre(loja){
     }
     if(loja){ const l=await fs.collection('marketLojas').doc(loja).get(); if(mkLoja===loja) aplicaFundoLoja(l.exists?(l.data().fundo||''):''); if(l.exists&&l.data().uid===uid){ mkMinha=loja; $('mkFundoBtn').hidden=false; $('mkFundoRem').hidden=!(l.data().fundo); $('mkLink').hidden=false; $('mkVender').hidden=false; $('mkForm').hidden=false; $('mkArroba').value=loja;
       const us=l.data().usados||0, li=l.data().limite||MK_LIMITE_INICIAL; $('mkCota').textContent='Produtos cadastrados: '+us+' de '+li+(us>=li?' · limite atingido':'');
-      if(us>=li){
+      { // a compra de slots fica sempre disponível para o dono da loja
         let ped=null; try{ const pd=await fs.collection('marketPedidos').doc(loja).get(); if(pd.exists) ped=pd.data(); }catch(e){}
         const aguarda=!!(ped&&ped.status==='pendente');
-        $('mkPagarTxt').textContent=aguarda?'Pedido enviado. Assim que o pagamento de R$ 5,00 for confirmado, +'+MK_PACOTE+' produtos são liberados.':'Você já cadastrou '+li+' produtos. Para cadastrar mais '+MK_PACOTE+', pague R$ 5,00 por Pix (dinheiro real) e toque em "Já paguei".';
+        $('mkPagarTxt').textContent=aguarda?'Pedido enviado. Assim que o pagamento de R$ 5,00 for confirmado, +'+MK_PACOTE+' espaços são liberados.'
+          :(us>=li?'Sua loja atingiu o limite.\n':'')+'10 espaços (slots) custam R$ 5,00, pagos em dinheiro real. Você pode comprar mesmo sem ter lotado os espaços.\n\nChave Pix disponível:\n'+MK_PIX_REAL+'\n\n⚠️ Ao fazer o Pix, coloque a identificação do seu @ (@'+loja+') no comprovante. Depois toque em "Já paguei".';
         $('mkPagarAcoes').hidden=aguarda; $('mkPagar').hidden=false;
       } } }
   }catch(err){ $('mkMsg').textContent=''; mkErro(err); }
