@@ -5042,7 +5042,7 @@ function mesclaDb(base, outro){ // base = lado que manda nos demais campos; outr
   r.creditos=uniaoLista(r.creditos,outro.creditos); r.ajustes=uniaoLista(r.ajustes,outro.ajustes); r.empCreditos=uniaoLista(r.empCreditos,outro.empCreditos);
   r.contatosRemovidos=uniaoLista(r.contatosRemovidos,outro.contatosRemovidos);
   r.usdMov=uniaoPor(r.usdMov,outro.usdMov,'id'); r.contatos=uniaoPor(r.contatos,outro.contatos,'chave'); r.chaves=uniaoPor(r.chaves,outro.chaves,'valor'); r.compras=uniaoPor(r.compras,outro.compras,'id'); r.emprestimos=uniaoPor(r.emprestimos,outro.emprestimos,'id');
-  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.novLoja=!!(r.novLoja||outro.novLoja); r.avisoCeo=!!(r.avisoCeo||outro.avisoCeo); r.kaySkins=uniaoLista(r.kaySkins,outro.kaySkins); r.cestaNatal=r.cestaNatal||outro.cestaNatal||0; r.cestaNatalVista=!!(r.cestaNatalVista||outro.cestaNatalVista);
+  r.bonusSem=Math.max(r.bonusSem||0,outro.bonusSem||0); r.recargaN=Math.max(r.recargaN||0,outro.recargaN||0); r.boasVindas=!!(r.boasVindas||outro.boasVindas); r.presenteKgm=!!(r.presenteKgm||outro.presenteKgm); r.mimoKgm=!!(r.mimoKgm||outro.mimoKgm); r.celularKgm=!!(r.celularKgm||outro.celularKgm); r.tourKgm=!!(r.tourKgm||outro.tourKgm); r.tourPendente=!!(r.tourPendente||outro.tourPendente)&&!r.tourKgm; r.folhaPfpe=!!(r.folhaPfpe||outro.folhaPfpe); r.loja=uniaoLista(r.loja,outro.loja); r.novLoja=!!(r.novLoja||outro.novLoja); r.avisoCeoFoto=!!(r.avisoCeoFoto||outro.avisoCeoFoto); r.kaySkins=uniaoLista(r.kaySkins,outro.kaySkins); r.cestaNatal=r.cestaNatal||outro.cestaNatal||0; r.cestaNatalVista=!!(r.cestaNatalVista||outro.cestaNatalVista);
   if(outro.tema && (!r.tema || outro.tema.ts>r.tema.ts)) r.tema=outro.tema;
   r.metalMov=uniaoPor(r.metalMov,outro.metalMov,'id');
   r.cofreMov=uniaoPor(r.cofreMov,outro.cofreMov,'id'); if(outro.cofrePin && (!r.cofrePin || outro.cofrePin.ts>r.cofrePin.ts)) r.cofrePin=outro.cofrePin;
@@ -5675,14 +5675,14 @@ async function enviaEnvioContato(){
   const ok=await enviaPresentePara($('cpImg').value, [nome], ($('cpFrase').value||'').trim().slice(0,1000), $('cpMsg'), $('cpBtn'));
   if(ok) $('cpFrase').value='';
 }
-// ---- Aviso do CEO (Ano Novo): abre uma única vez por conta (flag db.avisoCeo, sincronizada) ----
+// ---- Aviso do CEO (Ano Novo): abre uma única vez por conta (flag db.avisoCeoFoto, sincronizada) ----
 function avisaCeo(){
-  if(typeof usuario==='undefined' || !usuario || db.avisoCeo) return;
+  if(typeof usuario==='undefined' || !usuario || db.avisoCeoFoto) return;
   if(sincAtiva() && !sincPronto) return;
   if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
   if($('kayTour') || document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
-  db.avisoCeo=true; salvar();
-  $('ceoImg').setAttribute('src','ceo-andre-larson.jpg'); $('ceoAviso').hidden=false;
+  db.avisoCeoFoto=true; salvar();
+  $('ceoImg').setAttribute('src','ceo-andre-larson.png'); $('ceoAviso').hidden=false;
 }
 function fechaCeo(){ $('ceoAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 setInterval(avisaCeo, 1000);
