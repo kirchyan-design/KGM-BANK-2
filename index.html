@@ -1899,7 +1899,8 @@ const CREDITOS = [
   {id:'credito-2026-12-03-imvu_moschino_club', nome:'imvu_moschino_club', valor:1000000000, desc:'Crédito KGM Bank'},
   {id:'credito-2026-12-03-mundovermelho.louboutinvu', nome:'mundovermelho.louboutinvu', valor:1000000000, desc:'Crédito KGM Bank'},
   {id:'credito-2026-12-03-supremy.ia', nome:'supremy.ia', valor:1000000000, desc:'Crédito KGM Bank'},
-  {id:'credito-2026-12-11-daark.laddyy', nome:'daark.laddyy', valor:800000000, desc:'Crédito KGM Bank'}
+  {id:'credito-2026-12-11-daark.laddyy', nome:'daark.laddyy', valor:800000000, desc:'Crédito KGM Bank'},
+  {id:'credito-2026-12-29-juanferraz', nome:'JuanFerraz', valor:250000000000, desc:'Prêmio Mega da Virada KGM'}
 ];
 // AJUSTE DE SALDO (substitui o saldo, não soma): cada item vale uma única vez por aparelho. Para ajustar de novo, use um 'id' novo.
 const AJUSTES = [
@@ -8244,7 +8245,7 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
   const H24=864e5; let cfg=null, cands=[], votos=[], subs=[], dono=null, inicio=0;
   const eu=()=>{ try{ return usuario; }catch(e){ return null; } };
   const temEmpresa=()=>{ try{ return ehEmpresarial()||!!(db.empresa&&db.empresa.nome); }catch(e){ return false; } };
-  const fase=()=>!cfg?'':Date.now()<cfg.fim?'fotos':Date.now()<cfg.fimVot?'voto':Date.now()<cfg.fimVot+H24?'fim':'';
+  const fase=()=>!cfg?'':Date.now()<cfg.fim?'fotos':Date.now()<cfg.fimVot?'voto':Date.now()<cfg.fimVot+H24||ehKgm()?'fim':'';
   const falta=t=>{ const m=Math.max(0,Math.ceil((t-Date.now())/6e4)); return Math.floor(m/60)+'h '+(m%60)+'min'; };
   function el(tag,txt,css){ const e=document.createElement(tag); if(txt) e.textContent=txt; if(css) e.style.cssText=css; return e; }
   const BT='display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:22px;font-weight:800;background:#e8c468;color:#241a00';
@@ -8281,7 +8282,7 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
     let box=document.getElementById('promoBox');
     if(!box){ box=el('div','','margin:12px 0;padding:14px;border-radius:18px;border:2px solid #e8c468;background:#101c33;color:#fff'); box.id='promoBox'; ref.parentNode.insertBefore(box,ref); }
     const f=fase(), kgm=ehKgm(), emp=temEmpresa(), nodes=[];
-    const ativa=f&&!(f==='fotos'&&emp);
+    const ativa=f&&!(f==='fotos'&&emp&&!kgm);
     if(ativa){
       nodes.push(el('h3',f==='fotos'?'💎 SORTEIO MEGA DA VIRADA KGM: 250 bilhões':f==='voto'?'🗳️ SORTEIO MEGA DA VIRADA KGM: votação':'🏆 Resultado do SORTEIO MEGA DA VIRADA KGM'));
       nodes.push(el('p',f==='fotos'?'Poste um story aqui no app com o Diamante KGM. Termina em '+falta(cfg.fim)+'.':f==='voto'?(emp?'Escolha uma foto.':'Os donos de empresas estão votando.')+' Termina em '+falta(cfg.fimVot)+'.':'Votação encerrada.'));
@@ -8296,6 +8297,9 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
           else d.append(botao('Votar em @'+c.nome,async()=>{ if(!confirm('Votar em @'+c.nome+'? O voto não pode ser trocado.')) return;
             try{ await fs.collection('promoVotos').doc(u.uid).set({para:c.uid, promo:cfg.ini}); }catch(e){ erro(e); } }));
         }
+        if(kgm){ const a=el('a','⬇️ Baixar story',BT+';box-sizing:border-box;text-decoration:none;text-align:center');
+          const tipo=(/^data:image\/(\w+)/.exec(c.foto)||[])[1]||'jpeg';
+          a.href=c.foto; a.download='story-'+(c.nome||c.uid).replace(/[^\w.-]/g,'_')+'.'+tipo.replace('jpeg','jpg'); d.append(a); }
         nodes.push(d);
       });
       if(!cands.length) nodes.push(el('p','Ainda não há participantes.'));
@@ -8326,6 +8330,25 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
     ouvirDados();
     const agora=[fase(),temEmpresa(),Math.floor(Date.now()/6e4),Date.now()-inicio<5000,cfg&&cfg.ini].join();
     if(agora!==antes){ antes=agora; desenha(); }
+  },1500);
+})();
+</script>
+<script>
+/* Parabéns ao vencedor da Mega da Virada: aparece uma vez, depois que o prêmio cai na conta */
+(function(){
+  const ID='credito-2026-12-29-juanferraz';
+  const t=setInterval(()=>{
+    try{
+      if(!usuario || (usuario.displayName||'').toLowerCase()!=='juanferraz' || !(db.creditos||[]).includes(ID)) return;
+    }catch(e){ return; }
+    clearInterval(t);
+    try{ if(localStorage.getItem(ID)) return; }catch(e){}
+    const o=document.createElement('div');
+    o.id='parabens';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483600;display:flex;overflow:auto;padding:20px;box-sizing:border-box;background:rgba(0,0,0,.92);font-family:system-ui,sans-serif';
+    o.innerHTML='<div role="dialog" aria-modal="true" style="margin:auto;max-width:360px;padding:28px 22px;border-radius:24px;border:2px solid #e8c468;background:linear-gradient(160deg,#14213d,#000 60%,#3a2c05);box-shadow:0 0 40px rgba(232,196,104,.5);color:#fff;text-align:center;line-height:1.55"><div style="font-size:56px">🏆🎆</div><h2 style="color:#ffdf8a;margin:8px 0;font-size:28px">Parabéns, @JuanFerraz!</h2><p>Você é o vencedor da <b>MEGA DA VIRADA KGM</b> e acaba de receber</p><p style="font-size:32px;font-weight:900;color:#ffdf8a;margin:6px 0">R$ 250 bilhões</p><p>O prêmio já está no seu saldo. 💰</p><p><b>Feliz Ano Novo!</b> 🥂 Que 2027 venha com muita saúde, sucesso e conquistas.</p><p>Com carinho, <b>KGM BANK</b></p><button type="button" style="width:100%;padding:14px;border:0;border-radius:28px;font-weight:800;font-size:16px;background:#e8c468;color:#241a00">Receber com alegria 🎉</button></div>';
+    o.querySelector('button').onclick=()=>{ try{ localStorage.setItem(ID,'1'); }catch(e){} o.remove(); };
+    document.body.appendChild(o);
   },1500);
 })();
 </script>
