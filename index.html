@@ -1143,7 +1143,7 @@ html.intro-on #intro{display:flex}
       <div id="mkPagarAcoes" style="display:flex;flex-direction:column;gap:12px">
         <input id="mkPagoNome" placeholder="Nome de quem fez o Pix (ajuda a confirmar)" maxlength="60">
         <button type="button" onclick="mkCopiaPix()">Copiar Pix copia e cola (R$ 5,00)</button>
-        <button type="button" class="sec" onclick="mkCopiaChave()">Copiar só a chave Pix aleatória</button>
+        <button type="button" class="sec" onclick="mkCopiaChave()">Copiar só a chave Pix</button>
         <button type="button" onclick="mkPedido()">Já paguei, liberar +10 produtos</button>
       </div></div>
     <div class="card" id="mkPedidos" hidden><h2>Pedidos de +10 produtos</h2><div id="mkPedidosLista"></div></div>
@@ -1151,7 +1151,10 @@ html.intro-on #intro{display:flex}
       <p class="msg">Só o @KGM vê isto. Escolha quantos produtos a mais a loja poderá cadastrar e toque em "Liberar" na loja desejada. Não precisa de pagamento.</p>
       <input id="mkSlotsQtd" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" placeholder="Quantos produtos liberar (1 a 1000)">
       <input id="mkSlotsBusca" type="search" placeholder="Buscar loja (@)" autocomplete="off" autocapitalize="none" oninput="mkSlotsRender()">
-      <div id="mkSlotsLista"></div></div>
+      <div id="mkSlotsLista"></div>
+      <h2>Chave Pix do Marketplace</h2>
+      <input id="mkChaveNova" maxlength="77" autocomplete="off" autocapitalize="none" placeholder="Nova chave Pix">
+      <button type="button" onclick="mkTrocaChave()">Trocar chave Pix</button></div>
     <div class="card" id="mkMinhas" hidden><h2>Minhas compras</h2><div id="mkMinhasLista"></div></div>
     <p class="mk-nada" id="mkSemCompras">Você ainda não tem compras para mostrar aqui.</p>
     <div class="mk-tools" id="mkTools" hidden>
@@ -7265,7 +7268,23 @@ async function sorteioBaixa(){ // só o @KGM baixa a lista, em JPG
 // ===== KGM Marketplace =====
 let mkLoja='', mkMinha='', mkOcupado=false, mkCompras={};
 // Limite de produtos por empresa: 10 grátis; cada pacote de +10 custa R$ 5,00 (Pix em dinheiro real, chave aleatória abaixo).
-const MK_PIX_REAL='7d70d37d-7bf7-454b-8ad4-fbf94dd8c49d', MK_PACOTE=10, MK_VALOR_PACOTE=5, MK_LIMITE_INICIAL=10;
+let MK_PIX_REAL='7d70d37d-7bf7-454b-8ad4-fbf94dd8c49d', MK_PACOTE=10, MK_VALOR_PACOTE=5, MK_LIMITE_INICIAL=10;
+// Chave Pix do Marketplace: o @KGM troca no app; fica em promo/chavePix (só o @KGM grava, pelas regras)
+(function(){
+  let dono=null, parar=null;
+  setInterval(()=>{ let u=null; try{ u=usuario; }catch(e){ return; }
+    const id=u?u.uid:null; if(id===dono) return; dono=id; if(parar) parar(); parar=null;
+    if(id) parar=fs.collection('promo').doc('chavePix').onSnapshot(d=>{ if(d.exists&&d.data().chave) MK_PIX_REAL=d.data().chave; const c=document.getElementById('mkChaveNova'); if(c) c.placeholder='Atual: '+MK_PIX_REAL; },()=>{ dono=null; });
+  },1500);
+})();
+async function mkTrocaChave(){
+  if(!ehKgm()) return;
+  const campo=document.getElementById('mkChaveNova'), chave=campo.value.trim();
+  if(!chave||chave.length>77||/\s/.test(chave)) return toast('Digite uma chave Pix válida, sem espaços.');
+  if(!confirm('Trocar a chave Pix para:\n'+chave+'\n\nOs pagamentos das lojas passam a ir para ela.')) return;
+  try{ await fs.collection('promo').doc('chavePix').set({chave}); campo.value=''; toast('Chave Pix trocada.'); }
+  catch(e){ toast('Não trocou ('+((e&&e.code)||'sem conexão')+'). Confira as regras no Firebase.'); }
+}
 function mkCrc16(t){ let c=0xFFFF; for(let i=0;i<t.length;i++){ c^=t.charCodeAt(i)<<8; for(let j=0;j<8;j++) c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF; } return c.toString(16).toUpperCase().padStart(4,'0'); }
 function mkPixPayload(valor,txid){ // Pix "copia e cola" estático com valor fixo (padrão BR Code do Banco Central)
   const f=(i,v)=>i+String(v.length).padStart(2,'0')+v;
