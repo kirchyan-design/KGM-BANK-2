@@ -8139,7 +8139,7 @@ window.addEventListener('hashchange',mkHash); mkHash();
   if(!(nativo||standalone||celular)) return; // computador: o voltar do navegador continua normal
   const JANELA=800; // dois "voltar" dentro desse tempo (ms) fecham o app
   const ABAS=['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','loja','saldos','online','market','sorteio','ia'];
-  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',natalAviso:'fechaNatal',ceoAviso:'fechaCeo',quadroAviso:'fechaQuadro',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk',kayNomeOv:'kayNomeFecha',kayApOv:'kayApFecha'};
+  const FECHA={notifBox:'fechaNotificacoes',novidades:'fechaNovidades',lojaEnvio:'fechaEnvioLoja',ctPres:'fechaEnvioContato',novLojaAviso:'fechaNovLoja',fotoMenu:'fechaMenu',rfMenu:'fechaRF',imgMenu:'fechaImg',compMenu:'fechaComp',mimoAviso:'fechaMimo',natalAviso:'fechaNatal',ceoAviso:'fechaCeo',manutAviso:'fechaManutAviso',quadroAviso:'fechaQuadro',tourAviso:'fechaTour',celAviso:'fechaCel',presKgmAviso:'fechaPresKgm',presenteAviso:'fechaPresente',updAviso:'fechaAvisoApk',kayNomeOv:'kayNomeFecha',kayApOv:'kayApFecha'};
   let pilha=[], restaurando=false, ultimo=0, saindo=false;
   const abaVisivel=()=>{ for(const x of ABAS){ const e=document.getElementById('tab-'+x); if(e&&!e.hidden) return x; } return ''; };
 
@@ -8412,6 +8412,56 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
     o.querySelector('button').onclick=()=>{ try{ localStorage.setItem(ID,'1'); }catch(e){} o.remove(); };
     document.body.appendChild(o);
   },1500);
+})();
+</script>
+<!-- Manutenção: aviso até 31/12 23:59 e app fora do ar por 24h (horário de Brasília). Só @KGM e @Larson entram. -->
+<div class="upd-ov" id="manutAviso" hidden role="alertdialog" aria-modal="true" aria-labelledby="manutAvTit">
+  <div class="upd-box pres-box">
+    <div class="pres-ico">🛠️</div>
+    <h2 id="manutAvTit">Aviso de manutenção</h2>
+    <p class="pres-msg">O app ficará <b>fora do ar para manutenção</b> no dia <b>31/12 às 23:59</b>, por <b>24 horas</b>.</p>
+    <p class="pres-msg">Voltamos no dia 01/01 às 23:59 (horário de Brasília). Se precisar fazer um Pix ou pagamento, faça antes.</p>
+    <div class="upd-btns"><button onclick="fechaManutAviso()">Entendi</button></div>
+  </div>
+</div>
+<div id="manut" hidden role="alertdialog" aria-modal="true" aria-labelledby="manutTit" style="position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#0b0b0b;color:#fff;display:flex;padding:24px;box-sizing:border-box;text-align:center">
+  <div style="margin:auto;max-width:340px">
+    <img src="logo.png" alt="KGM Bank" width="150" height="150">
+    <h2 id="manutTit" style="color:#c9a24b;margin:18px 0 10px">App em manutenção</h2>
+    <p>Estamos fora do ar para melhorias.<br>Voltamos no dia <b>01/01 às 23:59</b> (horário de Brasília).</p>
+    <p>Obrigado pela compreensão!</p>
+    <button type="button" id="manutBt" style="margin-top:28px;background:none;border:1px solid #555;color:#aaa;border-radius:20px;padding:10px 18px;font-size:13px"></button>
+  </div>
+</div>
+<script>
+(function(){
+  const INICIO=Date.parse('2026-12-31T23:59:00-03:00'), FIM=INICIO+24*60*60*1000;
+  const LIBERADOS=['kgm','larson'];
+  const tela=document.getElementById('manut'), bt=document.getElementById('manutBt'), aviso=document.getElementById('manutAviso');
+  let equipe=false, vistoDia='';
+  const conta=()=>(typeof usuario!=='undefined' && usuario) || null;
+  window.fechaManutAviso=()=>{ aviso.hidden=true; };
+  // usa a hora do servidor quando houver internet, para o relógio do aparelho não liberar o app
+  let ajuste=0;
+  if(location.protocol.startsWith('http')) fetch('manifest.json?hora='+Date.now(),{method:'HEAD',cache:'no-store'})
+    .then(r=>{ const h=Date.parse(r.headers.get('date')); if(h) ajuste=h-Date.now(); }).catch(()=>{});
+  function confere(){
+    const agora=Date.now()+ajuste, u=conta();
+    // aviso: uma vez a cada abertura do app (e de novo se virar o dia com ele aberto)
+    const dia=new Date(agora-3*60*60*1000).toISOString().slice(0,10);
+    if(agora>=INICIO) aviso.hidden=true;
+    else if((dia==='2026-12-30'||dia==='2026-12-31') && vistoDia!==dia){ vistoDia=dia; aviso.hidden=false; }
+    const liberado=!!u && LIBERADOS.includes(String(u.displayName||'').toLowerCase());
+    if(u) equipe=false;
+    const bloqueia=agora>=INICIO && agora<FIM && !liberado && !(equipe && !u);
+    if(bloqueia){
+      bt.textContent=u?'Sair e entrar com outra conta':'Acesso da equipe';
+      const v=document.getElementById('introVideo'); if(v && !v.paused) v.pause();
+    }
+    tela.hidden=!bloqueia; tela.style.display=bloqueia?'flex':'none';
+  }
+  bt.onclick=()=>{ if(conta()){ equipe=true; auth.signOut(); } else { equipe=true; const i=document.getElementById('intro'); if(i) i.style.display='none'; confere(); } };
+  confere(); setInterval(confere,1000);
 })();
 </script>
 </body>
