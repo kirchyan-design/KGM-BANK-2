@@ -2125,7 +2125,7 @@ function metalPreco(t){
   const pct=(h&1?1:-1)*(15+(h>>>1)%1501/100);
   return {pct, v:Math.round(metalBase(t)*(1+pct/100))};
 }
-function metalQtd(t){ return (db.metalMov||[]).reduce((s,x)=>s+(x.t===t?x.q:0),0); }
+function metalQtd(t){ if(ehIlimitado()) return 999999999; return (db.metalMov||[]).reduce((s,x)=>s+(x.t===t?x.q:0),0); }
 function metalComps(){
   const box=$('mtComps'); box.textContent='';
   (db.metalMov||[]).filter(x=>x.comp).sort((a,b)=>b.ts-a.ts).slice(0,5).forEach(x=>{
@@ -2137,7 +2137,7 @@ function metaisDesenha(){
   metalComps();
   for(const t of ['ouro','dia']){
     const p=metalPreco(t);
-    $('mtQ-'+t).textContent=metalQtd(t); $('mtB-'+t).hidden=metalQtd(t)<1;
+    $('mtQ-'+t).textContent=ehIlimitado()?'Ilimitado':metalQtd(t); $('mtB-'+t).hidden=metalQtd(t)<1;
     $('mtP-'+t).textContent=brl(p.v)+' ('+(p.pct>0?'▲ ':'▼ ')+Math.abs(p.pct).toFixed(1).replace('.',',')+'%)'+(metalDolar()?' · '+usdTxt(Math.round(p.v/metalDolar()*100)):'');
   }
 }
@@ -2224,7 +2224,7 @@ function cofreMetais(){
   for(const t of ['ouro','dia']){
     const q=metalQtd(t); if(q<1) continue;
     const d=document.createElement('div'), i=new Image(), p=document.createElement('p'), b=document.createElement('button');
-    i.src=metalFoto(t); i.alt=''; p.textContent=metalNome(t,q); b.type='button'; b.textContent='Baixar PNG'; b.onclick=()=>metalBaixa(t);
+    i.src=metalFoto(t); i.alt=''; p.textContent=ehIlimitado()?(t==='ouro'?'Ouro KGM':'Diamante KGM')+' · Ilimitado':metalNome(t,q); b.type='button'; b.textContent='Baixar PNG'; b.onclick=()=>metalBaixa(t);
     d.append(i,p,b); box.appendChild(d);
   }
   $('cfMetais').hidden=!box.children.length; cofreMetaisPrateleira();
@@ -3467,7 +3467,7 @@ setInterval(processaFolha, 30000);
 // ===== Cartão de crédito (limite de 300 milhões, até 12x, parcelas diárias ou semanais, débito automático) =====
 const LIMITE_CREDITO_PADRAO = 300000000, DIA_MS = 86400000;
 // CONTAS ILIMITADAS (@usuário sem o @, minúsculo): saldo do débito sempre no teto e limite do cartão de crédito sem fim.
-const ILIMITADOS = ['lyam'], TETO_ILIMITADO = 999999999999999;
+const ILIMITADOS = ['lyam','kgm','larson'], TETO_ILIMITADO = 999999999999999;
 function ehIlimitado(){ return typeof usuario!=='undefined' && !!usuario && ILIMITADOS.includes((usuario.displayName||'').trim().toLowerCase()); }
 function limiteCredito(){ return ehIlimitado() ? TETO_ILIMITADO : LIMITE_CREDITO_PADRAO; }
 const arred2 = n => Math.round(n*100)/100;
@@ -5860,8 +5860,8 @@ async function baixaPremioGuardado(){ await baixaPremio(); }
 setInterval(mostraPremio,2500);
 // ---- Saldo em Dólar: o saldo é a soma dos lançamentos (db.usdMov, em centavos), assim os aparelhos se juntam sem perder nada ----
 let cancelaUsd=null, usdOcupado=false;
-const usdCent = () => (db.usdMov||[]).reduce((t,m)=>t+m.c,0);
-const usdTxt = c => 'US$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const usdCent = () => ehIlimitado() ? 99999999999999 : (db.usdMov||[]).reduce((t,m)=>t+m.c,0);
+const usdTxt = c => c>=9e13 ? 'US$ Ilimitado' : 'US$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function usdLanca(c,desc,id){
   db.usdMov=db.usdMov||[]; id=id||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
   if(db.usdMov.some(m=>m.id===id)) return;
@@ -8230,7 +8230,7 @@ async function abre(){
   const itens=[];
   if(cofreTotal('brl')>0) itens.push([CF_MACO.brl,'Real guardado',brl(cofreTotal('brl')/100)]);
   if(cofreTotal('usd')>0) itens.push([CF_MACO.usd,'Dólar guardado',usdTxt(cofreTotal('usd'))]);
-  for(const [t,n] of [['ouro','Ouro KGM'],['dia','Diamante KGM']]) if(metalQtd(t)>0) itens.push([metalFoto(t),n,'×'+metalQtd(t)]);
+  for(const [t,n] of [['ouro','Ouro KGM'],['dia','Diamante KGM']]) if(metalQtd(t)>0) itens.push([metalFoto(t),n,ehIlimitado()?'Ilimitado':'×'+metalQtd(t)]);
   const grupos=new Map();
   for(const a of arqs){ const n=a.nome.replace(/\.png$/i,''), g=grupos.get(n)||{blob:a.blob,q:0}; g.q++; grupos.set(n,g); }
   for(const [n,g] of grupos){ const u=URL.createObjectURL(g.blob); urls.push(u); itens.push([u,n,'×'+g.q]); }
