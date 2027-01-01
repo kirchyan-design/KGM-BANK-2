@@ -1257,6 +1257,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
     </div>
   </section>
   <section id="tab-pix" hidden>
+    <div class="px-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="px-tit">Pix</h2><p class="px-sub">Rápido. Seguro. Sem burocracia.</p><div class="px-acoes"><button type="button" onclick="pxVai('dest')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10l7 3 3 8zM10 13l11-10"/></svg>Enviar<br>Pix</button><button type="button" onclick="aba('contatos')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 8h5M19.5 5.5v5"/></svg>Meus<br>Contatos</button><button type="button" onclick="pxVai('cardReceberPix')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg>Receber<br>Pix</button></div><button type="button" class="px-chaves" onclick="pxVai('cardReceberPix')"><i>🔑</i><span>Minhas chaves Pix<small>Gerar e ver suas chaves</small></span><em>›</em></button><div class="px-cab"><h3>Últimas transações</h3><button type="button" id="pxTodas" onclick="pxTudo=!pxTudo;pxDesenha()">Ver todas ›</button></div><div id="pxLista"></div>
     <div class="card">
       <h2>Enviar Pix</h2>
       <label id="lblCt">Contatos</label><div id="stripCt" class="strip" hidden></div>
@@ -2444,7 +2445,14 @@ function abreNotificacoes(){
   notifVisto=Date.now(); try{ localStorage.setItem('kgm_notif_ts',String(notifVisto)); }catch(e){} desenhaSino();
 }
 function fechaNotificacoes(){ $('notifBox').hidden=true; }
-function desenhaExtrato(){
+var pxTudo=false;
+function pxVai(id){ const e=$(id), c=e.closest('.card')||e; c.scrollIntoView({behavior:'smooth'}); if(e.tagName==='INPUT') e.focus({preventScroll:true}); }
+function pxDesenha(){
+  const l=db.mov.map((m,k)=>[m,k]).filter(([m])=>/pix/i.test(m.desc));
+  $('pxTodas').textContent=pxTudo?'Ver menos ‹':'Ver todas ›';
+  $('pxLista').innerHTML=l.length?l.slice(0,pxTudo?l.length:3).map(([m,i])=>`<div class="px-mov" ${m.comp?`onclick="abreComprovante(${i})"`:''}><i>${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}<small>${esc(m.data)}</small></div><b class="${m.v>0?'px-in':'px-out'}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join(''):'<p class="msg">Nenhum Pix ainda.</p>';
+}
+function desenhaExtrato(){ pxDesenha();
   const q=semAcento(($('buscaMov')||{}).value||''), lista=db.mov.map((m,k)=>[m,k]).filter(([m])=>!q||achaMov(m,q));
   $('extrato').innerHTML = lista.length ? lista.map(([m,i])=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i})">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">'+(q ? 'Nenhuma transação encontrada para essa busca.' : 'Nenhuma movimentação ainda.')+'</p>';
 }
@@ -8643,6 +8651,24 @@ body:has(#tab-invest:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
 #tab-invest .card :is(input:not([type=checkbox]),select){background:#090909;border:1px solid #4a3a18;color:#fff}
 #tab-invest .iv-cta{display:block;width:100%;margin:14px 0;padding:14px;background:#0a0a0a;border:1.5px solid #e0b354;color:#fff;box-shadow:0 0 14px -5px #e0b354}
 #tab-invest .iv-prod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tab-invest .iv-prod button{width:auto;margin:0;padding:12px 2px;background:linear-gradient(#18140c,#070707);border:1px solid #5c481d;color:#fff;font-size:12px}#tab-invest .iv-prod i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
+</style>
+<style id="pixLuxo">
+body:has(#tab-pix:not([hidden])){background:#050505}
+body:has(#tab-pix:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
+#tab-pix:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;--card:#0d0c0a;--line:#4a3a18}
+#tab-pix button{font-family:inherit;border-radius:14px}
+#tab-pix .px-top{display:flex;align-items:center;gap:10px;font:20px Georgia,serif}#tab-pix .px-top img{width:52px;height:52px;border-radius:50%;margin-left:auto}#tab-pix .px-top b{margin-right:auto;font-weight:400}
+#tab-pix .px-top button,#tab-pix .px-cab button{background:none;border:0;color:#fff;width:auto;margin:0;padding:0 6px}#tab-pix .px-top button{font-size:32px}
+#tab-pix .px-tit{text-align:center;font-size:64px;font-weight:300;margin:8px 0 0;color:#e8e8e8;text-shadow:0 2px 14px #ffffff40}#tab-pix .px-sub{text-align:center;color:#ccc;margin:0 0 18px}
+#tab-pix .px-acoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#tab-pix .px-acoes button,#tab-pix .px-chaves,#tab-pix .px-mov,#tab-pix .card{background:linear-gradient(145deg,#1a160e,#060606 60%);border:1px solid #5c481d;color:#fff;box-shadow:inset 0 1px 0 #ffffff14}
+#tab-pix .px-acoes button{width:auto;margin:0;padding:16px 2px;font-size:13px}#tab-pix .px-acoes svg{display:block;width:34px;height:34px;margin:0 auto 10px;fill:none;stroke:#e8bd62;stroke-width:1.6;stroke-linejoin:round}
+#tab-pix .px-chaves{display:flex;align-items:center;gap:14px;width:100%;margin:12px 0;padding:16px;text-align:left}#tab-pix .px-chaves i{font-size:34px;font-style:normal}#tab-pix .px-chaves small{display:block;color:#bbb}#tab-pix .px-chaves em{margin-left:auto;font-size:28px;color:#e8bd62;font-style:normal}
+#tab-pix .px-cab{display:flex;justify-content:space-between;align-items:center}#tab-pix .px-cab h3{font-size:16px;color:#fff}
+#tab-pix .px-mov{display:flex;align-items:center;gap:10px;border-radius:16px;padding:10px;margin-bottom:8px;font-size:13px}#tab-pix .px-mov>i{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid #8a6a20;display:grid;place-items:center;font-style:normal;color:#e8bd62}#tab-pix .px-mov div{flex:1;min-width:0;overflow-wrap:anywhere}#tab-pix .px-mov small{display:block;color:#999}#tab-pix .px-mov b{white-space:nowrap}#tab-pix .px-in{color:#3be04a}#tab-pix .px-out{color:#ff5a4d}
+#tab-pix .card{border-radius:18px;margin-top:12px}#tab-pix .card h2{color:#fff;font-size:18px}
+#tab-pix .card button{background:linear-gradient(#ffd879,#b97d14);border:1px solid #c9952f;color:#111;font-weight:700}
+#tab-pix .card input{background:#090909;border:1px solid #4a3a18;color:#fff}
 </style>
 </body>
 </html>
