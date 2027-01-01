@@ -759,7 +759,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
     
 <div class="hero saldo-card" id="hero" role="button" tabindex="0" onclick="alternaSaldo()" onkeydown="if(event.key==='Enter')alternaSaldo()" aria-label="Mostrar ou esconder o saldo"><span class="sc-ic"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h2"/></svg></span><div class="sc-txt"><span class="lbl">Seu saldo</span><div class="saldo" id="saldo"></div></div><span class="sc-olho" id="olho"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div id="contaLinha"></div></div>
     <div class="seg" id="moedaSeg"><button type="button" id="sgBrl" onclick="moedaSaldo('brl')">Real (R$)</button><button type="button" id="sgUsd" onclick="moedaSaldo('usd')">Dólar (US$)</button></div>
-<button type="button" class="full" id="usdAtalho" onclick="aba('invest')" hidden>Comprar, enviar ou vender dólar</button>
+<button type="button" class="full" id="usdAtalho" onclick="aba('invest');invVai('cardUsd')" hidden>Comprar, enviar ou vender dólar</button>
 
   <section id="tab-inicio">
     <div class="barra5"><button type="button" onclick="aba('pix')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z"/></svg>Pix</button><button type="button" onclick="aba('pix')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Transferir</button><button type="button" onclick="aba('cartao')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M6 15h4"/></svg>Cartões</button><button type="button" onclick="document.getElementById('b-invest').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Investimentos</button></div><div id="homeNova"><div class="pat-cab"><h2>💎 MEU PATRIMÔNIO</h2><button type="button" onclick="detalhesPat()">Ver detalhes ›</button></div><div class="pat"><button type="button" class="pm au" onclick="detalhesPat()"><img src="home-ouro.webp" alt=""><b>OURO KGM</b><span id="hpP-ouro"></span><small>Você tem: <strong id="hpQ-ouro">0</strong></small><em id="hpV-ouro"></em></button><button type="button" class="pm di-a" onclick="detalhesPat()"><img src="home-diamante.webp" alt=""><b>DIAMANTE KGM</b><span id="hpP-dia"></span><small>Você tem: <strong id="hpQ-dia">0</strong></small><em id="hpV-dia"></em></button></div></div><div class="banner"><b>KGM BANK</b><span>CONQUISTE MAIS</span><button type="button" onclick="aba('cartao')">Conheça nossos benefícios ›</button></div></div>
@@ -1356,7 +1356,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
   </section>
 
   <section id="tab-invest" hidden>
-    <div class="iv-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="iv-tit">Investimentos</h2><p class="iv-sub">Construindo um futuro ainda maior</p><div class="iv-hero"><small>Patrimônio investido</small><b id="ivTotal">R$ 0,00</b><em id="ivPct"></em><div class="iv-bar" aria-hidden="true"><i style="height:18%"></i><i style="height:26%"></i><i style="height:34%"></i><i style="height:30%"></i><i style="height:46%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:88%"></i></div></div><h3 class="iv-h">Sua carteira</h3><div class="iv-cart"><div class="iv-rosca" id="ivRosca"><div><b id="ivAloc">0%</b>Alocado</div></div><div id="ivLeg"></div></div><button type="button" class="iv-cta" onclick="invVai('ivProd')">Conheça nossos produtos ›</button><h3 class="iv-h" id="ivProd">Produtos de Investimento</h3><div class="iv-prod"><button type="button" onclick="invVai('invCdi')"><i>🪙</i>Renda Fixa</button><button type="button" onclick="invVai('invAcCot')"><i>🐂</i>Ações</button><button type="button" onclick="invVai('invCot')"><i>💱</i>Moedas</button><button type="button" onclick="invVai('cardCofrinho')"><i>🐷</i>Cofrinho</button><button type="button" onclick="invVai('cardUsd')"><i>💵</i>Dólar</button></div>
+    <div class="iv-top"><button type="button" aria-label="Voltar" onclick="if(invVolta())window.scrollTo(0,0);else aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="iv-tit">Investimentos</h2><p class="iv-sub">Construindo um futuro ainda maior</p><div class="iv-hero"><small>Patrimônio investido</small><b id="ivTotal">R$ 0,00</b><em id="ivPct"></em><div class="iv-bar" aria-hidden="true"><i style="height:18%"></i><i style="height:26%"></i><i style="height:34%"></i><i style="height:30%"></i><i style="height:46%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:88%"></i></div></div><h3 class="iv-h">Sua carteira</h3><div class="iv-cart"><div class="iv-rosca" id="ivRosca"><div><b id="ivAloc">0%</b>Alocado</div></div><div id="ivLeg"></div></div><button type="button" class="iv-cta" onclick="invVai('ivProd')">Conheça nossos produtos ›</button><h3 class="iv-h" id="ivProd">Produtos de Investimento</h3><div class="iv-prod"><button type="button" onclick="invVai('invCdi')"><i>🪙</i>Renda Fixa</button><button type="button" onclick="invVai('invAcCot')"><i>🐂</i>Ações</button><button type="button" onclick="invVai('invCot')"><i>💱</i>Moedas</button><button type="button" onclick="invVai('cardCofrinho')"><i>🐷</i>Cofrinho</button><button type="button" onclick="invVai('cardUsd')"><i>💵</i>Dólar</button></div>
     <div class="card" id="cardUsd"><h2>Saldo em Dólar</h2>
       <p style="font-size:26px;font-weight:700;margin:4px 0" id="usdSaldo">US$ 0,00</p>
       <p id="usdAviso">Para comprar, escolha Dólar americano em “Moedas” nesta página.</p>
@@ -2092,6 +2092,7 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block';
 
 function aba(n){
   if(n==='pix') pxTela(false);
+  if(n==='invest') invVolta();
   if(n!=='inicio') document.body.classList.remove('mt-aberto');
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
@@ -4446,7 +4447,11 @@ function desenhaInvest(){ desenhaUsd(); desenhaCof();
   $('invHora').textContent = COT.ts ? 'Cotações atualizadas às '+new Date(COT.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : 'Aguardando cotações…';
   tickInvest();
 }
-function invVai(id){ const e=$(id); (e.closest('.card')||e).scrollIntoView({behavior:'smooth'}); }
+function invVai(id){
+  if(id==='ivProd') return $(id).scrollIntoView({behavior:'smooth'});
+  invVolta(); $(id).closest('#tab-invest>.card').classList.add('iv-on'); $('tab-invest').classList.add('sub'); window.scrollTo(0,0);
+}
+function invVolta(){ const t=$('tab-invest'), sub=t.classList.contains('sub'); t.classList.remove('sub'); t.querySelectorAll('.iv-on').forEach(e=>e.classList.remove('iv-on')); return sub; }
 function ivDesenha(tot,p,I){
   const soma=(l,f)=>l.reduce((a,x)=>a+f(x),0), agora=Date.now();
   const g=[['Renda Fixa',soma(I.rf,x=>valorRF(x,agora)),'#f6d58a'],['Cofrinho',soma(invCof(),x=>valorCof(x,agora)),'#c9952f'],['Ações',soma(invAc(),h=>COT.ac[h.sym]?h.qtd*COT.ac[h.sym].preco:h.custo),'#8a6a2a'],['Moedas',soma(I.at,h=>COT.q[h.sym]?h.qtd*COT.q[h.sym].bid:h.custo),'#eee3c4']];
@@ -8728,6 +8733,9 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
 })();
 </script>
 <style id="investLuxo">
+#tab-invest>.card:is(#cardUsd,#cardCofrinho,:has(#invCdi),:has(#invAcCot),:has(#invCot)):not(.iv-on){display:none}
+#tab-invest.sub>:not(.iv-top):not(.iv-on){display:none}
+#tab-invest:not([hidden]){padding-bottom:140px}
 body:has(#tab-invest:not([hidden])){background:#050505}
 body:has(#tab-invest:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
 #tab-invest:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;--card:#0d0c0a;--line:#4a3a18;--pix:#c9952f;--olive:#8a6a20}
