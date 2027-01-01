@@ -1257,8 +1257,17 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
     </div>
   </section>
   <section id="tab-pix" hidden>
-    <div class="px-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="px-tit">Pix</h2><p class="px-sub">Rápido. Seguro. Sem burocracia.</p><div class="px-acoes"><button type="button" onclick="pxVai('dest')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10l7 3 3 8zM10 13l11-10"/></svg>Enviar<br>Pix</button><button type="button" onclick="aba('contatos')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 8h5M19.5 5.5v5"/></svg>Meus<br>Contatos</button><button type="button" onclick="pxVai('cardReceberPix')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg>Receber<br>Pix</button></div><button type="button" class="px-chaves" onclick="pxVai('cardReceberPix')"><i>🔑</i><span>Minhas chaves Pix<small>Gerar e ver suas chaves</small></span><em>›</em></button><div class="px-cab"><h3>Últimas transações</h3><button type="button" id="pxTodas" onclick="pxTudo=!pxTudo;pxDesenha()">Ver todas ›</button></div><div id="pxLista"></div>
-    <div class="card">
+<div id="pxMain"><div class="px-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="px-tit">Pix</h2><p class="px-sub">Rápido. Seguro. Sem burocracia.</p><div class="px-acoes"><button type="button" onclick="pxTela(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10l7 3 3 8zM10 13l11-10"/></svg>Enviar<br>Pix</button><button type="button" onclick="aba('contatos')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 8h5M19.5 5.5v5"/></svg>Meus<br>Contatos</button><button type="button" onclick="pxVai('cardReceberPix')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg>Receber<br>Pix</button></div><button type="button" class="px-chaves" onclick="pxVai('cardReceberPix')"><i>🔑</i><span>Minhas chaves Pix<small>Gerar e ver suas chaves</small></span><em>›</em></button><div class="px-cab"><h3>Últimas transações</h3><button type="button" id="pxTodas" onclick="pxTudo=!pxTudo;pxDesenha()">Ver todas ›</button></div><div id="pxLista"></div>
+    <div class="card" id="cardReceberPix">
+      <h2>Receber Pix</h2>
+      <p class="msg" style="margin-top:0">Gere uma chave aleatória e passe para quem vai te pagar. O valor cai no seu saldo.</p>
+      <div id="chavesPix"></div>
+      <button style="margin-top:12px;width:100%" onclick="gerarChaveRapida()">Gerar chave Pix</button>
+      <p class="msg" id="erroGerar"></p>
+    </div>
+  </div>
+<div id="pxEnviar" hidden><div class="px-top"><button type="button" aria-label="Voltar" onclick="pxTela(false)">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="px-h">Enviar Pix</h2><p class="px-sub">Escolha um contato ou digite a chave.</p><input id="pxBusca" type="search" placeholder="Buscar contato" autocomplete="off" oninput="pxContatos()"><h3 class="px-h3">⭐ Favoritos</h3><div id="pxFav"></div><h3 class="px-h3">Contatos</h3><div id="pxCt"></div>
+<div class="card">
       <h2>Enviar Pix</h2>
       <label id="lblCt">Contatos</label><div id="stripCt" class="strip" hidden></div>
       <label for="dest">Chave do destinatário</label><input id="dest" placeholder="@usuário, e-mail ou chave aleatória">
@@ -1267,13 +1276,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       <button style="margin-top:12px;width:100%" onclick="enviarPix()">Enviar Pix</button>
       <p class="msg" id="erroPix"></p>
     </div>
-    <div class="card" id="cardReceberPix">
-      <h2>Receber Pix</h2>
-      <p class="msg" style="margin-top:0">Gere uma chave aleatória e passe para quem vai te pagar. O valor cai no seu saldo.</p>
-      <div id="chavesPix"></div>
-      <button style="margin-top:12px;width:100%" onclick="gerarChaveRapida()">Gerar chave Pix</button>
-      <p class="msg" id="erroGerar"></p>
-    </div>
+    <button type="button" class="px-salva" onclick="pxSalvaChave()">☆ Salvar esta chave nos favoritos</button></div>
   </section>
   <section id="tab-config" hidden>
     <div class="card"><h2>Layout do aplicativo</h2>
@@ -2087,6 +2090,7 @@ function aplicaCreditos(){
 function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',3500); }
 
 function aba(n){
+  if(n==='pix') pxTela(false);
   if(n!=='inicio') document.body.classList.remove('mt-aberto');
   if(n==='funcionarios' && !ehFolha()) n='inicio';
   if(n==='saldos' && (!ehKgm() || !SALDOS_LISTA_ATIVO)) n='inicio';
@@ -2446,6 +2450,37 @@ function abreNotificacoes(){
 }
 function fechaNotificacoes(){ $('notifBox').hidden=true; }
 var pxTudo=false;
+function pxTela(enviar){ $('pxMain').hidden=enviar; $('pxEnviar').hidden=!enviar; if(enviar){ $('pxBusca').value=''; pxContatos(); } window.scrollTo(0,0); }
+function pxUsa(chave){ $('dest').value=chave; $('val').closest('.card').scrollIntoView({behavior:'smooth'}); $('val').focus({preventScroll:true}); }
+const pxIgual=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
+function pxFavorita(c){
+  const f=db.favoritos||(db.favoritos=[]), i=f.findIndex(x=>pxIgual(x.chave,c.chave));
+  if(i>=0) f.splice(i,1); else f.push({nome:c.nome,chave:c.chave});
+  salvar(); pxContatos(); toast(i>=0?'Removido dos favoritos.':'Adicionado aos favoritos.');
+}
+function pxSalvaChave(){
+  const chave=$('dest').value.trim();
+  if(!chave) return toast('Digite a chave do destinatário primeiro.');
+  if((db.favoritos||[]).some(x=>pxIgual(x.chave,chave))) return toast('Essa chave já está nos favoritos.');
+  const c=(db.contatos||[]).find(x=>pxIgual(x.chave,chave));
+  pxFavorita({nome:c?c.nome:chave,chave});
+}
+function pxContatos(){
+  const q=semAcento($('pxBusca').value.replace(/^@/,'')), fav=db.favoritos||[];
+  const monta=(id,lista,vazio)=>{
+    const box=$(id); box.textContent='';
+    const l=lista.filter(c=>!q||semAcento(c.nome+' '+c.chave).includes(q));
+    if(!l.length){ const p=document.createElement('p'); p.className='msg'; p.textContent=q?'Nada encontrado.':vazio; box.appendChild(p); }
+    l.forEach(c=>{
+      const on=fav.some(x=>pxIgual(x.chave,c.chave)), d=document.createElement('div'); d.className='px-mov';
+      d.innerHTML='<i>'+esc(String(c.nome).replace(/^@/,'').charAt(0).toUpperCase())+'</i><div role="button" tabindex="0">'+esc(c.nome)+'<small>'+esc(c.chave)+'</small></div><button type="button" class="px-star" aria-label="'+(on?'Remover dos favoritos':'Favoritar')+'">'+(on?'★':'☆')+'</button>';
+      d.children[1].onclick=()=>pxUsa(c.chave); d.children[2].onclick=()=>pxFavorita(c);
+      box.appendChild(d);
+    });
+  };
+  monta('pxFav',fav,'Toque na ☆ de um contato para favoritar.');
+  monta('pxCt',db.contatos||[],'Você ainda não tem contatos salvos.');
+}
 function pxVai(id){ const e=$(id), c=e.closest('.card')||e; c.scrollIntoView({behavior:'smooth'}); if(e.tagName==='INPUT') e.focus({preventScroll:true}); }
 function pxDesenha(){
   const l=db.mov.map((m,k)=>[m,k]).filter(([m])=>/pix/i.test(m.desc));
@@ -2573,7 +2608,7 @@ function desenhaContatos(){
 }
 function usarContato(i){
   const c=(db.contatos||[])[i]; if(!c) return;
-  fechaMenuLat(); aba('pix'); $('dest').value=c.chave; window.scrollTo(0,0); $('val').focus();
+  fechaMenuLat(); aba('pix'); pxTela(true); pxUsa(c.chave);
 }
 function removeContato(i){ const c=db.contatos[i]; if(c && confirm('Excluir o contato '+c.nome+'?')){ if(ehKgm()){ db.contatosRemovidos=db.contatosRemovidos||[]; db.contatosRemovidos.push(c.chave); } db.contatos.splice(i,1); salvar(); desenha(); sincContatos(); } }
 function fotoContato(inp){
@@ -2820,7 +2855,7 @@ function desenhaEmpKgm(){
   const l=empKgm.map((e,i)=>({e,i})).filter(({e})=>!q||e.arroba.toLowerCase().includes(q)||(e.email||'').includes(q)||(qd&&e.cnpj&&alfaNum(e.cnpj).toLowerCase().includes(qd)));
   $('listaEmpKgm').innerHTML = l.length ? l.map(({e,i})=>`<div class="row"><div class="avatar sm">${avatarCt({nome:e.arroba,uid:e.uid})}</div><div>${esc(e.arroba)}<small>${esc([e.cnpj?'CNPJ '+e.cnpj:'',e.email,e.uid&&empLibMapa[e.uid]?'Saldo desbloqueado':''].filter(Boolean).join(' · ')||'Empresa cadastrada')}</small></div><span class="emp-acoes">${e.uid?`<button class="sec mini" onclick="alternaEmpLib(${i})">${empLibMapa[e.uid]?'Bloquear saldo':'Desbloquear saldo'}</button>`:''}<button class="mini" onclick="usarEmpKgm(${i})">Enviar Pix</button></span></div>`).join('') : '<p class="msg">'+(empKgm.length?'Nenhuma empresa encontrada.':'Nenhuma empresa cadastrada ainda.')+'</p>';
 }
-function usarEmpKgm(i){ const e=empKgm[i]; if(!e) return; fechaMenuLat(); aba('pix'); $('dest').value=e.arroba; window.scrollTo(0,0); $('val').focus(); }
+function usarEmpKgm(i){ const e=empKgm[i]; if(!e) return; fechaMenuLat(); aba('pix'); pxTela(true); $('dest').value=e.arroba; window.scrollTo(0,0); $('val').focus(); }
 const ehKgm = () => !!(usuario && (usuario.displayName||'').trim().toLowerCase()===KGM_USUARIO);
 function iniciaContatosKgm(){
   iniciaEmpKgm(); iniciaEmpLib();
@@ -7262,7 +7297,7 @@ function iaResponde(txt){
   const px=iaPixPedido(txt);
   if(px){
     if(px.direto) return {r:'Confira e confirme o Pix de '+brl(px.valor)+' para '+px.dest+'.', pix:px};
-    irPara('pix');
+    irPara('pix'); pxTela(true);
     if(px.dest){ $('dest').value=px.dest; }
     if(px.valor>0) $('val').value=px.valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
     if(px.motivo) $('motivo').value=px.motivo;
@@ -8653,6 +8688,11 @@ body:has(#tab-invest:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
 #tab-invest .iv-prod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tab-invest .iv-prod button{width:auto;margin:0;padding:12px 2px;background:linear-gradient(#18140c,#070707);border:1px solid #5c481d;color:#fff;font-size:12px}#tab-invest .iv-prod i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
 </style>
 <style id="pixLuxo">
+#tab-pix #stripCt,#tab-pix #lblCt{display:none}
+#tab-pix .px-h{font-size:26px;margin:12px 0 0;color:#fff}#tab-pix .px-h+.px-sub{text-align:left}#tab-pix .px-h3{font-size:16px;margin:16px 0 8px;color:#fff}
+#tab-pix #pxBusca{width:100%;background:#090909;border:1px solid #4a3a18;color:#fff}
+#tab-pix .px-mov div[role=button]{cursor:pointer}#tab-pix .px-star{width:auto;margin:0;padding:4px 8px;background:none;border:0;color:#f4c24a;font-size:24px}
+#tab-pix .px-salva{width:100%;margin-top:10px;padding:13px;background:#0a0a0a;border:1px solid #c9952f;color:#f6d58a}
 body:has(#tab-pix:not([hidden])){background:#050505}
 body:has(#tab-pix:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
 #tab-pix:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;--card:#0d0c0a;--line:#4a3a18}
