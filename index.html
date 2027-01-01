@@ -1498,6 +1498,17 @@ body:has(#ola:not([hidden])) #tab-inicio>*{order:3}body:has(#ola:not([hidden])) 
 #tab-inicio>.barra5 svg{stroke:#d9c7a3;width:28px;height:28px}
 .banner{background-image:none;border-color:#55555c}.banner span{color:#d9c7a3}
 body:has(#ola:not([hidden])) nav{border-color:#55555c}body:has(#ola:not([hidden])) nav button.on{color:#d9c7a3}
+/* ajuste da tela de início: cabeçalho e cartão do saldo */
+body:has(#ola:not([hidden]))::before{-webkit-mask-image:linear-gradient(transparent 38%,#000 60%);mask-image:linear-gradient(transparent 38%,#000 60%)}
+body:has(#ola:not([hidden])) .home-top{gap:8px}
+body:has(#ola:not([hidden])) .marca-top{flex:1;overflow:hidden}
+body:has(#ola:not([hidden])) .selo{width:60px;height:60px;background:none}
+.selo img{object-fit:cover}
+.home-top .marca-top b{font-size:clamp(14px,4.6vw,21px);letter-spacing:.04em;min-width:0}
+.home-top .top-dir{flex:none;gap:8px}
+body:has(#ola:not([hidden])) #hero.saldo-card{flex-wrap:wrap;row-gap:0}
+body:has(#ola:not([hidden])) #contaLinha{flex:0 0 100%}
+#tab-inicio>.barra5 button{font-size:clamp(8px,2.5vw,11px);letter-spacing:-.2px;padding:4px 0}
 </style>
 <nav><button id="b-inicio" class="on" onclick="aba('inicio')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button><button id="b-invest" onclick="aba('invest')"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20V9"/></svg>Investimentos</button><button id="b-pix" onclick="aba('pix')"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Pix</button><button id="b-cartao" onclick="aba('cartao')"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button><button id="b-mais" onclick="abreMenuLat()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button></nav>
 <button type="button" id="cofreFab" hidden aria-label="Abrir o Cofre" onclick="irPara('cofre')"><span aria-hidden="true">🔒</span>Cofre</button>
