@@ -3159,16 +3159,30 @@ function grifaNome(tipo){
   c.grifa=!c.grifa; salvar();
   if(tipo==='deb') desenhaCartao(); else if(tipo==='corp') desenhaCorp(); else desenhaCredito();
 }
+let imgClassic=null;
+async function pintaModelo(cv,d){ // arte Classic com os dados do cliente; o cartão Diamond do Cofre mantém a arte própria
+  if(d.diamond) return desenhaCartaoCanvas(cv, await carregaModeloCartao(true), d);
+  if(!imgClassic) imgClassic=await new Promise((ok,erro)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=erro; im.src='cartao-modelo-classic.png'; });
+  cv.width=1600; cv.height=940;
+  const x=cv.getContext('2d'); x.clearRect(0,0,1600,940); x.drawImage(imgClassic,0,0,1600,940);
+  const txt=(t,px,py,tam,max)=>{ x.font='700 '+tam+'px monospace'; x.lineJoin='round'; x.lineWidth=tam/7; x.strokeStyle='rgba(255,255,255,.85)'; x.strokeText(t,px,py,max); x.fillStyle='#16181c'; x.fillText(t,px,py,max); };
+  const n=String(d.num).replace(/\D/g,'');
+  txt(d.mostra ? n.replace(/(.{4})(?=.)/g,'$1 ') : '•••• •••• •••• '+n.slice(-4), 110, 660, 88, 1380);
+  txt('VALIDADE '+d.val+'   CVV '+(d.mostra?d.cvv:'•••'), 110, 756, 48, 900);
+  txt(String(d.nome).toUpperCase(), 110, 850, 58, 1000);
+  txt(String(d.rot).toUpperCase(), 1230, 850, 52, 300);
+  if(d.bloq){ x.fillStyle='rgba(0,0,0,.6)'; x.fillRect(40,40,1520,860); x.fillStyle='#fff'; x.font='700 110px sans-serif'; x.textAlign='center'; x.fillText('BLOQUEADO',800,500); x.textAlign='start'; }
+}
 async function pintaCartaoTela(tipo){
   const cv=$('cv_'+tipo), d=dadosParaCartao(tipo,false); if(!cv||!d) return;
-  try{ desenhaCartaoCanvas(cv, await carregaModeloCartao(d.diamond), d); }catch(e){ cv.outerHTML='<div class="msg">Não foi possível carregar a imagem do cartão.</div>'; }
+  try{ await pintaModelo(cv, d); }catch(e){ cv.outerHTML='<div class="msg">Não foi possível carregar a imagem do cartão.</div>'; }
 }
 async function baixaCartao(tipo){ // baixa o PNG do cartão com todos os dados do cliente
   const d=dadosParaCartao(tipo,true); if(!d) return;
   let url=null;
   try{
     toast('Gerando imagem do cartão…');
-    const cv=document.createElement('canvas'); desenhaCartaoCanvas(cv, await carregaModeloCartao(d.diamond), d);
+    const cv=document.createElement('canvas'); await pintaModelo(cv, d);
     url=cv.toDataURL('image/png'); const nome='cartao-kgm-'+CARTAO_TIPOS[tipo].nome+'-'+d.num.slice(-4)+'.png';
     const r=await entregaArquivo(url.split(',')[1], nome, 'image/png', {item:'o cartão', titulo:'Cartão KGM Bank', dialogo:'Salvar ou enviar cartão'});
     if(r==='sem-plugin') mostraImagem(url, 'Este app ainda não tem o recurso de salvar arquivos. Instale o APK mais recente (Actions > Gerar APK). Por enquanto, segure o dedo sobre a imagem para salvar.');
