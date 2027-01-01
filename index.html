@@ -4957,7 +4957,7 @@ const LOGIN_SO_USUARIO_DONOS = ['nazlivuh']; // @ (sem o @) que, ao adicionar ou
 const MAX_SLOTS = 8; // sessões possíveis (quantas valem depende do limite de cada pessoa)
 let auths = Array(MAX_SLOTS).fill(null), fss = Array(MAX_SLOTS).fill(null), usuarios = Array(MAX_SLOTS).fill(undefined), ativo = 0, adicionando = false, slotAnterior = 0;
 try{ const sv=parseInt(localStorage.getItem('kgm_slot')); ativo = sv>=0 && sv<MAX_SLOTS ? sv : 0; }catch(e){}
-const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay', 'katsumi', 'nazlivuh']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
+const DONO_MULTI_NOMES = ['miah.00', 'willflix.00', 'zailahillay', 'katsumi', 'nazlivuh', 'kgm']; // @usuários (sem o @) que também podem usar duas contas, mesmo sem estar na lista de e-mails
 const ehDono = u => !!u && (DONO_MULTI.includes((u.email||'').toLowerCase()) || DONO_MULTI_NOMES.includes((u.displayName||'').toLowerCase()));
 const podeMulti = () => usuarios.some(ehDono);
 const LIMITE_CONTAS = {'zailahillay':3, 'katsumi':8}; // @usuário (sem o @) -> total de contas no aparelho; os demais donos têm 2
