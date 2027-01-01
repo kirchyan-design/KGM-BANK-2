@@ -923,7 +923,9 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       </div>
       <div class="card" id="credParc" hidden><h2>Minhas parcelas</h2><div id="credLista"></div></div>
     </div>
-    <div class="card" id="cartVitrine">
+    <div id="ctPlanos"></div>
+<div class="card" id="ctAdmin" hidden><h2>Ativar plano (banco)</h2><input id="plUser" placeholder="@ do cliente" autocapitalize="none" autocomplete="off"><select id="plTipo"><option value="prime">Prime</option><option value="gold">Gold</option><option value="diamond">Diamond</option><option value="classic">Classic (remover plano)</option></select><button type="button" class="full" style="width:100%" onclick="ativaPlano()">Confirmar pagamento / aplicar</button><p class="msg" id="plMsg"></p></div>
+<div class="card" id="cartVitrine">
       <div class="kv-top"><span class="kv-badge">Em breve · Novidades</span><h2>KGM Cards</h2><p class="kv-sub">Uma nova coleção de cartões está chegando ao KGM Bank. Dê uma espiada nos modelos.</p></div>
       <div class="kv-track" id="kvTrack" role="list">
         <button type="button" class="kv-item" role="listitem" onclick="kvAbre(0)" aria-label="Cartão Classic, em breve"><div class="kv-img"><img src="cartao-modelo-classic.png" width="800" height="470" loading="lazy" decoding="async" alt="Cartão KGM Bank Classic"></div><div class="kv-meta"><div><b>Classic</b><small>Essencial para o dia a dia</small></div><span class="kv-soon">Em breve</span></div></button>
@@ -1375,13 +1377,13 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       </div>
     </div>
     <div class="card" id="cardCofrinho"><h2>Cofrinho 🐷</h2>
-      <p class="msg" style="margin:0 0 6px">Guarde dinheiro e ele rende <b>5% ao dia</b> (juros compostos, rendendo até dentro do dia). Escolha quando o resgate fica liberado: todo dia, toda semana ou todo mês, e se quer resgatar na mão ou automaticamente.</p>
+      <p class="msg" style="margin:0 0 6px">Guarde dinheiro e ele rende <b>por dia, conforme seu plano</b> (juros compostos, rendendo até dentro do dia). Escolha quando o resgate fica liberado: todo dia, toda semana ou todo mês, e se quer resgatar na mão ou automaticamente.</p>
       <div class="inv-form cof-form"><input id="cofVal" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Valor a guardar (R$)"><select id="cofFreq" aria-label="Resgate"><option value="d">Resgate diário</option><option value="s">Resgate semanal</option><option value="m">Resgate mensal</option></select></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="cofAuto" style="width:auto"> Resgate automático dos rendimentos</label>
       <button class="full2" onclick="guardarCofrinho()">Guardar no cofrinho</button>
       <p class="msg" id="cofMsg"></p>
       <div id="cofLista"></div>
-      <p class="inv-nota">Rende 5% ao dia, em proporção ao tempo guardado. O botão "Resgatar" é liberado ao fim de cada período (1 dia, 7 dias ou 30 dias desde o último resgate) e permite tirar tudo, só o valor guardado ou só os rendimentos; o que sobrar continua rendendo. Com o resgate automático ligado, ao fim de cada período os rendimentos caem sozinhos na sua conta e o valor guardado continua rendendo. Se o app ficar fechado, o resgate automático acontece ao abrir. Produto simulado, sem imposto.</p>
+      <p class="inv-nota">Rende a taxa diária do seu plano, em proporção ao tempo guardado. O botão "Resgatar" é liberado ao fim de cada período (1 dia, 7 dias ou 30 dias desde o último resgate) e permite tirar tudo, só o valor guardado ou só os rendimentos; o que sobrar continua rendendo. Com o resgate automático ligado, ao fim de cada período os rendimentos caem sozinhos na sua conta e o valor guardado continua rendendo. Se o app ficar fechado, o resgate automático acontece ao abrir. Produto simulado, sem imposto.</p>
     </div>
     <div class="card"><h2>Renda fixa</h2>
       <div id="invCdi"></div>
@@ -3199,6 +3201,7 @@ function copiaCartao(){ if(!db.cartao) return; navigator.clipboard?.writeText(db
 function bloqueiaCartao(){ db.cartao.bloq=!db.cartao.bloq; salvar(); desenhaCartao(); toast(db.cartao.bloq?'Cartão bloqueado.':'Cartão desbloqueado.'); }
 function salvaLimite(){ const v=lerValor('cLim'); db.cartao.lim = v>0 ? v : 0; salvar(); desenhaCartao(); toast(v>0?'Limite diário salvo.':'Limite diário removido: vale só o saldo.'); }
 function desenhaCartao(){
+  desenhaPlanos();
   const box=$('cartaoBox'); if(!box) return;
   desenhaCartResumo();
   const emp=ehEmpresarial();
@@ -3260,6 +3263,7 @@ function pagarCartao(){
   if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
+  if(!ehIlimitado() && planoAtual().limite && gastoCartaoHoje()+v>planoAtual().limite) return e.textContent='Acima do limite do plano ('+brl(planoAtual().limite)+' por dia).';
   if(!ehIlimitado() && c.lim>0 && gastoCartaoHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
   if(!confirm('Pagar '+brl(v)+' em '+nome+' no débito?')) return;
   db.saldo-=v; db.mov.unshift({desc:'Compra no débito · '+nome, v:-v, data:hora(), cartao:true, ts:Date.now()});
@@ -3702,7 +3706,65 @@ const LIMITE_CREDITO_PADRAO = 300000000, DIA_MS = 86400000;
 // CONTAS ILIMITADAS (@usuário sem o @, minúsculo): saldo do débito sempre no teto e limite do cartão de crédito sem fim.
 const ILIMITADOS = ['lyam','kgm','larson'], TETO_ILIMITADO = 999999999999999;
 function ehIlimitado(){ return typeof usuario!=='undefined' && !!usuario && ILIMITADOS.includes((usuario.displayName||'').trim().toLowerCase()); }
-function limiteCredito(){ return ehIlimitado() ? TETO_ILIMITADO : LIMITE_CREDITO_PADRAO; }
+function limiteCredito(){ return ehIlimitado() ? TETO_ILIMITADO : (planoAtual().cred||LIMITE_CREDITO_PADRAO); }
+// ===== Planos de cartão. A adesão é paga em dinheiro real fora do app; só o @KGM ativa em planos/{uid}. =====
+const PLANOS={
+  classic:{nome:'Classic',adesao:0,mensal:0,limite:0,cred:0,cof:5,mods:0},
+  prime:{nome:'Prime',adesao:10,mensal:5,limite:25e9,cred:15e9,cof:15,mods:2},
+  gold:{nome:'Gold',adesao:15,mensal:10,limite:50e9,cred:25e9,cof:30,mods:4},
+  diamond:{nome:'Diamond',adesao:20,mensal:15,limite:0,cred:999999999999999,cof:30,mods:6}
+};
+const PLANO_DIAS=30, PLANO_TOLERANCIA=5, SALDO_VOLTA_CLASSIC=800e6;
+var planoDoc=null, unsubPlano=null, planoUid=null;
+const planoVence=()=>planoDoc?planoDoc.pagoEm+PLANO_DIAS*86400000:0;
+function planoId(){ return planoDoc&&PLANOS[planoDoc.plano]&&Date.now()<planoVence()+PLANO_TOLERANCIA*86400000 ? planoDoc.plano : 'classic'; }
+function planoAtual(){ return PLANOS[planoId()]; }
+function aplicaPlano(){
+  if(!usuario||!db||!(db.syncV>0)||planoUid!==usuario.uid) return;
+  let mudou=false; const agora=Date.now(), taxa=planoAtual().cof;
+  // troca de taxa vale daqui para a frente: fecha o rendimento já acumulado antes
+  invCof().forEach(it=>{ if((it.taxa||COF_TAXA_DIA)===taxa) return;
+    const fim=planoDoc&&planoId()==='classic'?Math.min(agora,planoVence()+PLANO_TOLERANCIA*86400000):agora;
+    if(it.aplic===undefined) it.aplic=it.valor;
+    it.valor=valorCof(it,Math.max(fim,it.ini)); it.baseEm=agora; it.taxa=taxa; mudou=true; });
+  if(planoDoc&&PLANOS[planoDoc.plano]&&planoId()==='classic'&&db.planoEncerrado!==planoDoc.pagoEm){
+    db.planoEncerrado=planoDoc.pagoEm; const dif=arred2(SALDO_VOLTA_CLASSIC-db.saldo); db.saldo=SALDO_VOLTA_CLASSIC;
+    db.mov.unshift({desc:'Plano vencido: conta voltou ao Classic',v:dif,data:new Date().toLocaleString('pt-BR')}); mudou=true;
+    toast('Seu plano venceu. A conta voltou ao Classic.');
+  }
+  if(mudou){ salvar(); desenha(); }
+}
+function escutaPlano(){
+  if(!fs||!usuario||planoUid===usuario.uid) return;
+  if(unsubPlano) unsubPlano(); planoDoc=null; planoUid=null; const uid=usuario.uid; let ouvindo=uid;
+  unsubPlano=fs.collection('planos').doc(uid).onSnapshot({includeMetadataChanges:true},d=>{
+    if(d.metadata.fromCache) return;
+    planoUid=ouvindo; planoDoc=d.exists?d.data():null; aplicaPlano(); desenhaPlanos(); desenhaCartao();
+  },()=>{ planoUid=null; });
+}
+setInterval(()=>{ escutaPlano(); aplicaPlano(); }, 5000);
+function desenhaPlanos(){
+  const b=$('ctPlanos'); if(!b) return;
+  const id=planoId(), lim=v=>v?brl(v):'Ilimitado';
+  const item=(k)=>{ const p=PLANOS[k];
+    const l=k==='classic'?['Grátis, com as funções básicas do app','Cofrinho '+p.cof+'% ao dia']
+      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Limite de '+lim(p.limite)+' por dia no débito',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred),'Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'].concat(k==='diamond'?['Até 2 pessoas para compartilhar o cartão']:[]);
+    return '<div class="card"><h2>Cartão '+p.nome+(k===id?' · seu plano':'')+'</h2><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(k!=='classic'&&k!==id?'<button type="button" class="full" style="width:100%" onclick="alert(\'Para aderir, entre em contato com o banco (@KGM). O pagamento é em dinheiro real e o plano é ativado pelo banco.\')">Quero o '+p.nome+'</button>':'')+'</div>'; };
+  b.innerHTML=(id!=='classic'?'<p class="msg">Plano vence em '+new Date(planoVence()).toLocaleDateString('pt-BR')+' (tolerância de '+PLANO_TOLERANCIA+' dias).</p>':'')+Object.keys(PLANOS).map(item).join('');
+  $('ctAdmin').hidden=!ehKgm();
+}
+async function ativaPlano(){
+  const m=$('plMsg'), chave=normChave($('plUser').value), plano=$('plTipo').value;
+  if(!ehKgm()||!chave) return m.textContent='Informe o @ do cliente.';
+  try{
+    const k=await fs.collection('chaves').doc(chave).get();
+    if(!k.exists||!k.data().uid) return m.textContent='Conta não encontrada.';
+    if(!confirm(plano==='classic'?'Remover o plano de '+chave+'?':'Confirmar pagamento e ativar '+PLANOS[plano].nome+' por 30 dias para '+chave+'?')) return;
+    const ref=fs.collection('planos').doc(k.data().uid);
+    await (plano==='classic'?ref.delete():ref.set({plano,pagoEm:Date.now()}));
+    m.textContent='Pronto.';
+  }catch(e){ m.textContent='Não foi possível salvar. Publique as regras do Firestore.'; }
+}
 const arred2 = n => Math.round(n*100)/100;
 // CASHBACK DO CRÉDITO: metade (50%) do valor usado no cartão de crédito volta na hora, como saldo em débito. Para mudar o percentual, edite CASHBACK_CREDITO (0.5 = 50%).
 const CASHBACK_CREDITO = 0.5;
@@ -4470,9 +4532,9 @@ function tickInvest(){
     const d=$('rfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-aplicDe(it)),4)+' · ≈ '+brl(v*fatorDia(it.taxa))+' por dia';
   });
   invCof().forEach((it,i)=>{
-    const v=valorCof(it,agora), ap=Math.min(aplicDe(it),v), lib=cofLiberaEm(it); tot+=v; apl+=ap; rend+=Math.max(0,v-ap); hoje+=v*COF_TAXA_DIA/100;
+    const v=valorCof(it,agora), ap=Math.min(aplicDe(it),v), lib=cofLiberaEm(it); tot+=v; apl+=ap; rend+=Math.max(0,v-ap); hoje+=v*(it.taxa||COF_TAXA_DIA)/100;
     const e=$('cfv'+i); if(e) e.textContent=brl(v);
-    const d=$('cfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-ap),4)+' · ≈ '+brl(v*COF_TAXA_DIA/100)+' por dia';
+    const d=$('cfd'+i); if(d) d.textContent='Rendeu '+brlx(Math.max(0,v-ap),4)+' · ≈ '+brl(v*(it.taxa||COF_TAXA_DIA)/100)+' por dia';
     const n=$('cfn'+i); if(n) n.textContent = agora>=lib ? 'Resgate liberado agora' : 'Próximo resgate: '+new Date(lib).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   });
   I.at.forEach((h,i)=>{
@@ -4712,12 +4774,12 @@ const COF_TAXA_DIA = 5, COF_TETO = 1e15; // COF_TETO: o cofrinho para de crescer
 const COF_FREQ = {d:{nome:'Diário', ms:MS_DIA}, s:{nome:'Semanal', ms:7*MS_DIA}, m:{nome:'Mensal', ms:30*MS_DIA}};
 const cofF = it => COF_FREQ[it.freq] || COF_FREQ.d;
 const invCof = () => { const I=inv(); return I.cof || (I.cof=[]); };
-const valorCof = (it, agora) => Math.min(COF_TETO, it.valor*Math.pow(1+COF_TAXA_DIA/100, Math.max(0,((agora||Date.now())-it.ini))/MS_DIA));
+const valorCof = (it, agora) => Math.min(COF_TETO, it.valor*Math.pow(1+(it.taxa||COF_TAXA_DIA)/100, Math.max(0,((agora||Date.now())-Math.max(it.ini,it.baseEm||0)))/MS_DIA));
 const cofLiberaEm = it => (it.ultResg||it.ini||it.id||0) + cofF(it).ms; // quando o resgate fica liberado
 function desenhaCof(){
   const el=$('cofLista'); if(!el) return;
   const L=invCof();
-  el.innerHTML = L.length ? L.map((it,i)=>'<div class="row cof-row"><div>Cofrinho · resgate '+esc(cofF(it).nome.toLowerCase())+'<small>'+(aplicDe(it)>0 ? 'Guardado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'</small><small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(COF_TAXA_DIA)+' ao dia</small><small id="cfd'+i+'"></small><small id="cfn'+i+'"></small></div><span class="cof-val"><b id="cfv'+i+'"></b><span class="cof-btns"><button class="sec mini" onclick="resgatarCof('+i+')">Resgatar</button><button class="sec mini" onclick="alternaAutoCof('+i+')">Automático: '+(it.auto?'ligado':'desligado')+'</button></span></span></div>').join('') : '<p class="msg">Seu cofrinho está vazio.</p>';
+  el.innerHTML = L.length ? L.map((it,i)=>'<div class="row cof-row"><div>Cofrinho · resgate '+esc(cofF(it).nome.toLowerCase())+'<small>'+(aplicDe(it)>0 ? 'Guardado '+brl(aplicDe(it)) : 'Só rendimento (já reaplicado)')+'</small><small>rendendo desde '+new Date(it.ini).toLocaleDateString('pt-BR')+' · '+pct(it.taxa||COF_TAXA_DIA)+' ao dia</small><small id="cfd'+i+'"></small><small id="cfn'+i+'"></small></div><span class="cof-val"><b id="cfv'+i+'"></b><span class="cof-btns"><button class="sec mini" onclick="resgatarCof('+i+')">Resgatar</button><button class="sec mini" onclick="alternaAutoCof('+i+')">Automático: '+(it.auto?'ligado':'desligado')+'</button></span></span></div>').join('') : '<p class="msg">Seu cofrinho está vazio.</p>';
   tickInvest();
 }
 function guardarCofrinho(){
@@ -4728,7 +4790,7 @@ function guardarCofrinho(){
   const agora=Date.now();
   invCof().push({id:agora, valor:v, aplic:v, ini:agora, ultResg:agora, freq:f, auto:!!auto});
   mov('Cofrinho: valor guardado (resgate '+COF_FREQ[f].nome.toLowerCase()+')', -v);
-  $('cofVal').value=''; m.textContent=''; toast('Guardado no cofrinho. Rendendo '+COF_TAXA_DIA+'% ao dia.');
+  $('cofVal').value=''; m.textContent=''; toast('Guardado no cofrinho. Rendendo '+planoAtual().cof+'% ao dia.');
 }
 let cofSel=-1;
 function resgatarCof(i){
@@ -8784,6 +8846,7 @@ body:has(#tab-pix:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){
 #tab-pix .card input{background:#090909;border:1px solid #4a3a18;color:#fff}
 </style>
 <style id="cartLuxo">
+#ctPlanos ul{padding-left:18px;line-height:1.7;font-size:14px}#ctAdmin :is(input,select){display:block;width:100%;margin-bottom:8px}
 body:has(#tab-cartao:not([hidden])){background:#050505}
 body:has(#tab-cartao:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
 #tab-cartao:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;--card:#0d0c0a;--line:#4a3a18}
