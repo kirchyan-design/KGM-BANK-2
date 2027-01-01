@@ -2464,6 +2464,25 @@ function pxSalvaChave(){
   const c=(db.contatos||[]).find(x=>pxIgual(x.chave,chave));
   pxFavorita({nome:c?c.nome:chave,chave});
 }
+const pxFotos={};
+function pxFoto(c){
+  const ct=(db.contatos||[]).find(x=>pxIgual(x.chave,c.chave))||c;
+  const f=(ct.uid&&perfisCt[ct.uid])||ct.foto||pxFotos[ct.chave];
+  if(f) return avatarCt({nome:ct.nome,foto:f});
+  pxBuscaFoto(ct);
+  return avatarCt({nome:String(ct.nome).replace(/^@/,'')||'?'});
+}
+async function pxBuscaFoto(c){ // contato sem foto carregada: procura o perfil pela chave
+  if(!fs||!usuario||c.chave in pxFotos) return;
+  pxFotos[c.chave]='';
+  try{
+    let uid=c.uid;
+    if(!uid){ const k=await fs.collection('chaves').doc(normChave(c.chave)).get(); uid=k.exists&&k.data().uid; }
+    if(!uid) return;
+    const p=await fs.collection('perfis').doc(uid).get();
+    if(p.exists&&p.data().foto){ pxFotos[c.chave]=p.data().foto; pxContatos(); }
+  }catch(e){ delete pxFotos[c.chave]; }
+}
 function pxContatos(){
   const q=semAcento($('pxBusca').value.replace(/^@/,'')), fav=db.favoritos||[];
   const monta=(id,lista,vazio)=>{
@@ -2472,7 +2491,7 @@ function pxContatos(){
     if(!l.length){ const p=document.createElement('p'); p.className='msg'; p.textContent=q?'Nada encontrado.':vazio; box.appendChild(p); }
     l.forEach(c=>{
       const on=fav.some(x=>pxIgual(x.chave,c.chave)), d=document.createElement('div'); d.className='px-mov';
-      d.innerHTML='<i>'+esc(String(c.nome).replace(/^@/,'').charAt(0).toUpperCase())+'</i><div role="button" tabindex="0">'+esc(c.nome)+'<small>'+esc(c.chave)+'</small></div><button type="button" class="px-star" aria-label="'+(on?'Remover dos favoritos':'Favoritar')+'">'+(on?'★':'☆')+'</button>';
+      d.innerHTML='<i>'+pxFoto(c)+'</i><div role="button" tabindex="0">'+esc(c.nome)+'<small>'+esc(c.chave)+'</small></div><button type="button" class="px-star" aria-label="'+(on?'Remover dos favoritos':'Favoritar')+'">'+(on?'★':'☆')+'</button>';
       d.children[1].onclick=()=>pxUsa(c.chave); d.children[2].onclick=()=>pxFavorita(c);
       box.appendChild(d);
     });
@@ -2482,7 +2501,7 @@ function pxContatos(){
   if(!lf.length){ const p=document.createElement('p'); p.className='msg'; p.textContent=q?'Nada encontrado.':'Toque na ☆ de um contato para favoritar.'; bf.appendChild(p); }
   lf.forEach(c=>{
     const b=document.createElement('button'); b.type='button'; b.className='px-foto'; b.setAttribute('aria-label','Enviar Pix para '+c.nome); b.title=c.nome;
-    b.innerHTML='<span class="avatar">'+avatarCt((db.contatos||[]).find(x=>pxIgual(x.chave,c.chave))||c)+'</span>';
+    b.innerHTML='<span class="avatar">'+pxFoto(c)+'</span>';
     b.onclick=()=>pxUsa(c.chave); bf.appendChild(b);
   });
   monta('pxCt',db.contatos||[],'Você ainda não tem contatos salvos.');
@@ -2602,6 +2621,7 @@ function saldoDoContato(c){
   return x ? '<small style="color:var(--ok,#2e9e5b);font-weight:700">Saldo: '+esc(brl(Number(x.saldo)||0))+'</small>' : '<small>Saldo: ainda não disponível</small>';
 }
 function desenhaContatos(){
+  if($('pxEnviar')&&!$('pxEnviar').hidden) pxContatos();
   const l=db.contatos||[];
   const daAba=l.map((c,i)=>[c,i]).filter(([c])=>ehCtEmpresa(c)===(ctAba==='emp'));
   const bx=$('buscaCt'); if(bx) bx.hidden=!daAba.length;
@@ -8694,6 +8714,7 @@ body:has(#tab-invest:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
 #tab-invest .iv-prod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tab-invest .iv-prod button{width:auto;margin:0;padding:12px 2px;background:linear-gradient(#18140c,#070707);border:1px solid #5c481d;color:#fff;font-size:12px}#tab-invest .iv-prod i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
 </style>
 <style id="pixLuxo">
+#tab-pix .px-mov>i{overflow:hidden}#tab-pix .px-mov>i img{width:100%;height:100%;object-fit:cover}
 #tab-pix #pxFav{display:flex;gap:12px;overflow-x:auto;padding:4px 2px}
 #tab-pix .px-foto{flex:none;width:62px;height:62px;margin:0;padding:2px;background:none;border:2px solid #e0b354;border-radius:50%}
 #tab-pix .px-foto .avatar{display:grid;place-items:center;width:100%;height:100%;margin:0;border-radius:50%;overflow:hidden;font-size:22px}#tab-pix .px-foto img{width:100%;height:100%;object-fit:cover}
