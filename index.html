@@ -1276,7 +1276,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       <button style="margin-top:12px;width:100%" onclick="enviarPix()">Enviar Pix</button>
       <p class="msg" id="erroPix"></p>
     </div>
-    <button type="button" class="px-salva" onclick="pxSalvaChave()">☆ Salvar esta chave nos favoritos</button></div>
+    <button type="button" class="px-salva" onclick="pxSalvaChave()">☆ Salvar ou remover esta chave dos favoritos</button></div>
   </section>
   <section id="tab-config" hidden>
     <div class="card"><h2>Layout do aplicativo</h2>
@@ -2461,7 +2461,6 @@ function pxFavorita(c){
 function pxSalvaChave(){
   const chave=$('dest').value.trim();
   if(!chave) return toast('Digite a chave do destinatário primeiro.');
-  if((db.favoritos||[]).some(x=>pxIgual(x.chave,chave))) return toast('Essa chave já está nos favoritos.');
   const c=(db.contatos||[]).find(x=>pxIgual(x.chave,chave));
   pxFavorita({nome:c?c.nome:chave,chave});
 }
@@ -2478,7 +2477,14 @@ function pxContatos(){
       box.appendChild(d);
     });
   };
-  monta('pxFav',fav,'Toque na ☆ de um contato para favoritar.');
+  const bf=$('pxFav'); bf.textContent='';
+  const lf=fav.filter(c=>!q||semAcento(c.nome+' '+c.chave).includes(q));
+  if(!lf.length){ const p=document.createElement('p'); p.className='msg'; p.textContent=q?'Nada encontrado.':'Toque na ☆ de um contato para favoritar.'; bf.appendChild(p); }
+  lf.forEach(c=>{
+    const b=document.createElement('button'); b.type='button'; b.className='px-foto'; b.setAttribute('aria-label','Enviar Pix para '+c.nome); b.title=c.nome;
+    b.innerHTML='<span class="avatar">'+avatarCt((db.contatos||[]).find(x=>pxIgual(x.chave,c.chave))||c)+'</span>';
+    b.onclick=()=>pxUsa(c.chave); bf.appendChild(b);
+  });
   monta('pxCt',db.contatos||[],'Você ainda não tem contatos salvos.');
 }
 function pxVai(id){ const e=$(id), c=e.closest('.card')||e; c.scrollIntoView({behavior:'smooth'}); if(e.tagName==='INPUT') e.focus({preventScroll:true}); }
@@ -8688,6 +8694,9 @@ body:has(#tab-invest:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
 #tab-invest .iv-prod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tab-invest .iv-prod button{width:auto;margin:0;padding:12px 2px;background:linear-gradient(#18140c,#070707);border:1px solid #5c481d;color:#fff;font-size:12px}#tab-invest .iv-prod i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
 </style>
 <style id="pixLuxo">
+#tab-pix #pxFav{display:flex;gap:12px;overflow-x:auto;padding:4px 2px}
+#tab-pix .px-foto{flex:none;width:62px;height:62px;margin:0;padding:2px;background:none;border:2px solid #e0b354;border-radius:50%}
+#tab-pix .px-foto .avatar{display:grid;place-items:center;width:100%;height:100%;margin:0;border-radius:50%;overflow:hidden;font-size:22px}#tab-pix .px-foto img{width:100%;height:100%;object-fit:cover}
 #tab-pix #stripCt,#tab-pix #lblCt{display:none}
 #tab-pix .px-h{font-size:26px;margin:12px 0 0;color:#fff}#tab-pix .px-h+.px-sub{text-align:left}#tab-pix .px-h3{font-size:16px;margin:16px 0 8px;color:#fff}
 #tab-pix #pxBusca{width:100%;background:#090909;border:1px solid #4a3a18;color:#fff}
