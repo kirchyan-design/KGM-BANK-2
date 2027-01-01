@@ -19,7 +19,12 @@ async function aparelhos(uid, exceto) {
   return out;
 }
 
+// Manutenção (horário de Brasília): nenhuma notificação é enviada neste período. Mesmas datas do index.html.
+const MANUT_INICIO = Date.parse('2026-12-31T23:59:00-03:00'), MANUT_FIM = MANUT_INICIO + 24 * 60 * 60 * 1000;
+const emManutencao = () => Date.now() >= MANUT_INICIO && Date.now() < MANUT_FIM;
+
 async function envia(lista, titulo, corpo, tipo) {
+  if (emManutencao()) { console.log('Em manutenção: notificação não enviada.'); return 0; }
   if (!lista.length) return 0;
   let ok = 0;
   for (let i = 0; i < lista.length; i += 500) {
