@@ -3263,7 +3263,6 @@ function pagarCartao(){
   if(!nome) return e.textContent='Informe o estabelecimento ou serviço.';
   if(!(v>0)) return e.textContent='Informe um valor maior que zero.';
   if(v>db.saldo) return e.textContent='Saldo insuficiente.';
-  if(!ehIlimitado() && planoAtual().limite && gastoCartaoHoje()+v>planoAtual().limite) return e.textContent='Acima do limite do plano ('+brl(planoAtual().limite)+' por dia).';
   if(!ehIlimitado() && c.lim>0 && gastoCartaoHoje()+v>c.lim) return e.textContent='Acima do limite diário do cartão ('+brl(c.lim)+').';
   if(!confirm('Pagar '+brl(v)+' em '+nome+' no débito?')) return;
   db.saldo-=v; db.mov.unshift({desc:'Compra no débito · '+nome, v:-v, data:hora(), cartao:true, ts:Date.now()});
@@ -3705,7 +3704,7 @@ setInterval(processaFolha, 30000);
 const LIMITE_CREDITO_PADRAO = 300000000, DIA_MS = 86400000;
 // CONTAS ILIMITADAS (@usuário sem o @, minúsculo): saldo do débito sempre no teto e limite do cartão de crédito sem fim.
 const ILIMITADOS = ['lyam','kgm','larson'], TETO_ILIMITADO = 999999999999999;
-function ehIlimitado(){ return typeof usuario!=='undefined' && !!usuario && ILIMITADOS.includes((usuario.displayName||'').trim().toLowerCase()); }
+function ehIlimitado(){ return typeof usuario!=='undefined' && !!usuario && (ILIMITADOS.includes((usuario.displayName||'').trim().toLowerCase()) || (!!planoDoc && planoId()==='diamond')); }
 function limiteCredito(){ return ehIlimitado() ? TETO_ILIMITADO : (planoAtual().cred||LIMITE_CREDITO_PADRAO); }
 // ===== Planos de cartão. A adesão é paga em dinheiro real fora do app; só o @KGM ativa em planos/{uid}. =====
 const PLANOS={
@@ -3732,6 +3731,12 @@ function aplicaPlano(){
     db.mov.unshift({desc:'Plano vencido: conta voltou ao Classic',v:dif,data:new Date().toLocaleString('pt-BR')}); mudou=true;
     toast('Seu plano venceu. A conta voltou ao Classic.');
   }
+  // cada pagamento confirmado repõe o valor da conta do plano (não soma com o saldo anterior)
+  const pl=planoAtual();
+  if(planoId()!=='classic'&&pl.limite&&db.planoCreditado!==planoDoc.pagoEm){
+    db.planoCreditado=planoDoc.pagoEm; const dif=arred2(pl.limite-db.saldo); db.saldo=pl.limite;
+    db.mov.unshift({desc:'Plano '+pl.nome+': valor da conta renovado',v:dif,data:new Date().toLocaleString('pt-BR')}); mudou=true;
+  }
   if(mudou){ salvar(); desenha(); }
 }
 function escutaPlano(){
@@ -3748,8 +3753,8 @@ function desenhaPlanos(){
   const id=planoId(), lim=v=>v?brl(v):'Ilimitado';
   const item=(k)=>{ const p=PLANOS[k];
     const l=k==='classic'?['Grátis, com as funções básicas do app','Cofrinho '+p.cof+'% ao dia']
-      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Limite de '+lim(p.limite)+' por dia no débito',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred),'Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'].concat(k==='diamond'?['Até 2 pessoas para compartilhar o cartão']:[]);
-    return '<div class="card"><h2>Cartão '+p.nome+(k===id?' · seu plano':'')+'</h2><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(k!=='classic'&&k!==id?'<p>Para aderir ao '+p.nome+', fale com a KGM no Instagram <b>@_kgm.bank</b> e informe seu usuário'+(usuario&&usuario.displayName?': <b>@'+esc(usuario.displayName.replace(/^@/,''))+'</b>':'')+'. O pagamento é em dinheiro real.</p><a class="pl-ig" href="https://instagram.com/_kgm.bank" target="_blank" rel="noopener">Aderir pelo Instagram</a>':'')+'</div>'; };
+      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Conta com '+lim(p.limite)+', renovada a cada mensalidade paga (não acumula)',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred),'Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'].concat(k==='diamond'?['Até 2 pessoas para compartilhar o cartão']:[]);
+    return '<div class="card"><img class="pl-img" src="cartao-modelo-'+k+'.png" alt="Cartão KGM '+p.nome+'" loading="lazy"><h2>Cartão '+p.nome+(k===id?' · seu plano':'')+'</h2><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(k!=='classic'&&k!==id?'<p>Para aderir ao '+p.nome+', fale com a KGM no Instagram <b>@_kgm.bank</b> e informe seu usuário'+(usuario&&usuario.displayName?': <b>@'+esc(usuario.displayName.replace(/^@/,''))+'</b>':'')+'. O pagamento é em dinheiro real.</p><a class="pl-ig" href="https://instagram.com/_kgm.bank" target="_blank" rel="noopener">Aderir pelo Instagram</a>':'')+'</div>'; };
   b.innerHTML=(id!=='classic'?'<p class="msg">Plano vence em '+new Date(planoVence()).toLocaleDateString('pt-BR')+' (tolerância de '+PLANO_TOLERANCIA+' dias).</p>':'')+Object.keys(PLANOS).map(item).join('');
   $('ctAdmin').hidden=!ehKgm();
 }
@@ -8846,6 +8851,8 @@ body:has(#tab-pix:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){
 #tab-pix .card input{background:#090909;border:1px solid #4a3a18;color:#fff}
 </style>
 <style id="cartLuxo">
+#tab-cartao #cartVitrine{display:none}
+#ctPlanos .pl-img{display:block;width:100%;height:auto;margin-bottom:10px}
 #ctPlanos .pl-ig{display:block;text-align:center;padding:13px;border-radius:14px;background:linear-gradient(#ffd879,#b97d14);color:#111;font-weight:700;text-decoration:none}
 #ctPlanos ul{padding-left:18px;line-height:1.7;font-size:14px}#ctAdmin :is(input,select){display:block;width:100%;margin-bottom:8px}
 body:has(#tab-cartao:not([hidden])){background:#050505}
