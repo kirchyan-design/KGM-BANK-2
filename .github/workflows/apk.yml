@@ -24,6 +24,7 @@ jobs:
         run: |
           mkdir www
           cp index.html sw.js manifest.json logo.png icon-*.png apple-touch-icon.png favicon.png www/
+          cp home-*.webp www/
           OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
           REPO="${GITHUB_REPOSITORY#*/}"
           echo "PAGES_URL=https://${OWNER}.github.io/${REPO}/" >> "$GITHUB_ENV"
