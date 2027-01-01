@@ -768,7 +768,7 @@ html.intro-on #intro{display:flex}
     <button type="button" class="cj-home" id="cjHome" hidden onclick="irPara('conjunta')"><span class="avatar sm" id="cjHomeAv"></span><span class="cj-txt"><b>MUDAR PARA CONTA CONJUNTA</b><small id="cjHomeSub"></small></span><span class="cj-seta">›</span></button>
     <button type="button" class="full" id="sorteioHome" hidden onclick="irPara('sorteio')">SORTEIO MAISON BLOOM — inscreva-se</button>
     <div id="acoesRapidas" role="list" aria-label="Atalhos"><button type="button" class="ac-t" onclick="aba('pix')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 3-3 3M15 6H8a4 4 0 0 0-4 4M12 21l-3-3 3-3M9 18h7a4 4 0 0 0 4-4"/></svg></span><span>Pix</span></button><button type="button" class="ac-t" onclick="aba('cartao')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg></span><span>Cartões</span></button><button type="button" class="ac-t" onclick="aba('invest')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg></span><span>Investir</span></button><button type="button" class="ac-t" id="acEmp" onclick="irPara('emprestimo')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.8-1.2-2.4-1.8-4.5-1.8-2.4 0-4 1.1-4 2.9 0 4 9 1.8 9 6 0 1.8-1.8 3-4.5 3-2.1 0-3.8-.7-4.8-2"/></svg></span><span>Empréstimo</span></button><button type="button" class="ac-t" onclick="irPara('market');mkAbre('')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></span><span>Marketplace</span></button><button type="button" class="ac-t" onclick="irPara('loja')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8zM9 8a3 3 0 0 1 6 0"/></svg></span><span>Loja KGM</span></button><button type="button" class="ac-t" onclick="irPara('ia')"><span class="ac-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8L18 16z"/></svg></span><span>Kay</span></button></div>
-    <div class="st-bar" id="storiesBar"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
+    <div class="st-bar" id="storiesBar" hidden style="display:none"></div><input type="file" id="stIn" accept="image/*" hidden onchange="stEscolhe(this)">
     <div id="homeResumo" hidden></div>
     <div id="painelMov">
     <p class="aviso-sim" role="note">ⓘ Dinheiro virtual simulado — nada aqui é real.</p>
@@ -6225,6 +6225,7 @@ function av(uid,nome){
 }
 // ----- stories -----
 function stEscuta(){
+  return; // stories removidos do app
   if(stUnsub||!fs||!usuario) return;
   stUnsub=fs.collection('stories').where('ts','>',Date.now()-DIA).orderBy('ts','asc').limit(200).onSnapshot(sn=>{
     const m={}; sn.docs.forEach(d=>{ const x=d.data(); x.id=d.id; (m[x.uid]=m[x.uid]||{uid:x.uid,nome:x.nome,its:[]}).its.push(x); });
@@ -6681,7 +6682,7 @@ var IA_FAQ=[
  {k:['empresa','cnpj','conta da empresa','@ da empresa','folha'],r:'Na aba Empresa você cadastra nome (que vira um @ único), CNPJ e contato, e cria chaves Pix de e-mail ou aleatória. Clientes pagam pelo @ no Pix ou no cartão de crédito. É possível transferir entre a conta da empresa e a pessoal, mas o saldo da empresa começa bloqueado até ser liberado pelo KGM.',a:[['Abrir Empresa','empresa']]},
  {k:['presente','mimo','celular kgm','caixa'],r:'Em Presentes KGM ficam os mimos do banco (a caixa e o celular KGM), com download em PNG.',a:[['Abrir Presentes','presentes']]},
  {k:['sorteio','maison bloom','maison','premios','instagram','inscricao','inscrever'],r:'SORTEIO MAISON BLOOM: inscreva-se na aba do sorteio com o seu @ do Instagram (uma inscrição por conta). As inscrições vão até as 23:59 do dia 15 de dezembro. Prêmios: 1 Kit Festa Completo, 2 Cestas de Café da Manhã, 1 Vale Presente, 1 Cesta de Chocolate e 1 Vale Café da Manhã com Acompanhante na Maison Bloom.',a:[['Abrir Sorteio','sorteio']]},
- {k:['story','stories'],r:'Os stories ficam no topo do Início. Toque em “+ Seu story” para postar (dura 24h e cada um passa por 20 s). Ao ver o story de outra pessoa dá para curtir, e o dono vê quem viu e quem curtiu.',a:[['Ir para o Início','inicio']]},
+ {k:['story','stories'],r:'Os stories foram removidos do app.',a:[['Ir para o Início','inicio']]},
  {k:['boas vindas','boas-vindas','deposito inicial','conta nova','recarga'],r:()=>(BOAS_VINDAS_ATIVA?'Toda conta nova recebe um depósito de boas-vindas de '+brl(BOAS_VINDAS)+', uma única vez, ao se cadastrar (aparece no extrato como “Depósito de boas-vindas KGM Bank”).':'No momento o depósito de boas-vindas para contas novas está desativado.'),a:[]},
  {k:['trocar email','e-mail da conta','mudar email','foto de perfil','trocar foto','tema','noturno','dourado','notificacao','notificacoes'],r:'Em Configurações você troca o tema (Normal, Noturno vinho, Preto e dourado, Natalino), a foto de perfil, o e-mail da conta (com a senha atual; você recebe um link de confirmação) e liga as notificações.',a:[['Abrir Configurações','config']]},
  {k:['esqueci a senha','esqueci minha senha','senha','recuperar senha'],r:'Na tela de login toque em “Esqueci minha senha” para receber o link de redefinição no e-mail da conta. Dentro do app não consigo ver nem alterar senhas.',a:[]},
@@ -6970,7 +6971,7 @@ async function pfInveste(p){
 }
 // ---- Tour guiado pelo Kay ----
 const TOUR=[ // [aba, título, explicação]
-  ['inicio','Bem-vindo ao KGM Bank!','Eu sou o Kay e vou mostrar o app. Aqui no Início ficam o saldo, o extrato e os stories. Tudo aqui é dinheiro virtual simulado.'],
+  ['inicio','Bem-vindo ao KGM Bank!','Eu sou o Kay e vou mostrar o app. Aqui no Início ficam o saldo e o extrato. Tudo aqui é dinheiro virtual simulado.'],
   ['pix','Pix','Envie e receba por @, e-mail ou chave e crie suas chaves. Pedindo a mim (“enviar 50 para @maria”), eu mostro a confirmação antes de o Pix sair.'],
   ['cartao','Cartões','Cartão virtual de débito, crédito com parcelas e cartão corporativo.'],
   ['invest','Investimentos','Renda fixa, moedas, criptomoedas, ouro e ações. Peça “perfil de investidor” e eu ajudo a escolher.'],
@@ -7103,7 +7104,7 @@ function iaResponde(txt){
   }
   if(/^(oi|ola|eai|e ai|opa|hey|bom dia|boa tarde|boa noite)\b/.test(n)) return {r:'Olá'+(nome?', @'+nome:'')+'! Como posso ajudar? Posso mostrar seu saldo, abrir uma tela, preencher um Pix ou explicar como o app funciona.'};
   if(/obrigad|valeu|thanks|brigad/.test(n)) return {r:'Por nada! Se precisar de mais alguma coisa, é só chamar.'};
-  if(/(o que|oq) (voce|vc) (faz|pode|sabe)|ajuda|help|comandos|o que posso/.test(n)) return {r:'Eu posso:\n• Mostrar seu saldo e as últimas movimentações\n• Abrir qualquer tela (“abrir cartões”, “ir para investimentos”)\n• Enviar Pix com sua confirmação (“enviar 200 para @joao”)\n• Explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa, stories e o sorteio\n\nSou pré-programado: respondo só o que fui ensinado sobre o KGM Bank.'};
+  if(/(o que|oq) (voce|vc) (faz|pode|sabe)|ajuda|help|comandos|o que posso/.test(n)) return {r:'Eu posso:\n• Mostrar seu saldo e as últimas movimentações\n• Abrir qualquer tela (“abrir cartões”, “ir para investimentos”)\n• Enviar Pix com sua confirmação (“enviar 200 para @joao”)\n• Explicar Pix, cartões, empréstimo, investimentos, Loja, Marketplace, conta conjunta, empresa e o sorteio\n\nSou pré-programado: respondo só o que fui ensinado sobre o KGM Bank.'};
   if(/quem (e|eh) (voce|vc)|seu nome|(voce|vc) (e|eh) (uma )?(ia|robo|humano|pessoa)/.test(n)) return {r:'Eu sou o Kay, o assistente pré-programado do KGM Bank. Não sou uma pessoa: respondo com informações e atalhos prontos.'};
   // 2) saldo e extrato
   if(/\bsaldo\b|quanto (eu )?(tenho|tem na conta|sobrou)/.test(n)) return {r:'Seu saldo é '+brl(db.saldo||0)+'.',a:[['Ver extrato','inicio']]};
