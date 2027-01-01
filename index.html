@@ -1351,6 +1351,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
   </section>
 
   <section id="tab-invest" hidden>
+    <div class="iv-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="iv-tit">Investimentos</h2><p class="iv-sub">Construindo um futuro ainda maior</p><div class="iv-hero"><small>Patrimônio investido</small><b id="ivTotal">R$ 0,00</b><em id="ivPct"></em><div class="iv-bar" aria-hidden="true"><i style="height:18%"></i><i style="height:26%"></i><i style="height:34%"></i><i style="height:30%"></i><i style="height:46%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:88%"></i></div></div><h3 class="iv-h">Sua carteira</h3><div class="iv-cart"><div class="iv-rosca" id="ivRosca"><div><b id="ivAloc">0%</b>Alocado</div></div><div id="ivLeg"></div></div><button type="button" class="iv-cta" onclick="invVai('ivProd')">Conheça nossos produtos ›</button><h3 class="iv-h" id="ivProd">Produtos de Investimento</h3><div class="iv-prod"><button type="button" onclick="invVai('invCdi')"><i>🪙</i>Renda Fixa</button><button type="button" onclick="invVai('invAcCot')"><i>🐂</i>Ações</button><button type="button" onclick="invVai('invCot')"><i>💱</i>Moedas</button><button type="button" onclick="invVai('cardCofrinho')"><i>🐷</i>Cofrinho</button><button type="button" onclick="invVai('cardUsd')"><i>💵</i>Dólar</button></div>
     <div class="card" id="cardUsd"><h2>Saldo em Dólar</h2>
       <p style="font-size:26px;font-weight:700;margin:4px 0" id="usdSaldo">US$ 0,00</p>
       <p id="usdAviso">Para comprar, escolha Dólar americano em “Moedas” nesta página.</p>
@@ -4341,6 +4342,16 @@ function desenhaInvest(){ desenhaUsd(); desenhaCof();
   $('invHora').textContent = COT.ts ? 'Cotações atualizadas às '+new Date(COT.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : 'Aguardando cotações…';
   tickInvest();
 }
+function invVai(id){ const e=$(id); (e.closest('.card')||e).scrollIntoView({behavior:'smooth'}); }
+function ivDesenha(tot,p,I){
+  const soma=(l,f)=>l.reduce((a,x)=>a+f(x),0), agora=Date.now();
+  const g=[['Renda Fixa',soma(I.rf,x=>valorRF(x,agora)),'#f6d58a'],['Cofrinho',soma(invCof(),x=>valorCof(x,agora)),'#c9952f'],['Ações',soma(invAc(),h=>COT.ac[h.sym]?h.qtd*COT.ac[h.sym].preco:h.custo),'#8a6a2a'],['Moedas',soma(I.at,h=>COT.q[h.sym]?h.qtd*COT.q[h.sym].bid:h.custo),'#eee3c4']];
+  $('ivTotal').textContent=brl(tot); $('ivPct').textContent='▲ '+pct(p)+' de rendimento';
+  let ini=0; const fatias=g.map(x=>{ const f=tot?x[1]/tot*100:0, r=x[2]+' '+ini+'% '+(ini+f)+'%'; ini+=f; return r; });
+  $('ivRosca').style.background=tot?'conic-gradient('+fatias.join()+')':'#3a3122';
+  $('ivAloc').textContent=tot?'100%':'0%';
+  $('ivLeg').innerHTML=g.map(x=>'<p><i style="background:'+x[2]+'"></i>'+x[0]+'<span>'+(tot?Math.round(x[1]/tot*100):0)+'%</span></p>').join('');
+}
 function tickInvest(){
   if(!$('invTotal')) return;
   const I=inv(), agora=Date.now(); let tot=0, apl=0, hoje=0, rend=0; // rend e hoje somam o ganho de cada aplicação (uma que cai não apaga o rendimento das outras)
@@ -4368,6 +4379,7 @@ function tickInvest(){
     const g=$('acg'+i); if(g){ g.textContent = a ? 'Resultado '+sinal(Math.max(0,v-h.custo),2)+' · hoje '+sinal(Math.max(0,dia),2) : 'Sem cotação agora'; g.className = a ? 'pos' : ''; }
   });
   $('invTotal').textContent=brl(tot);
+  ivDesenha(tot, apl ? rend/apl*100 : 0, I);
   const rd=$('invRend'); rd.textContent=sinal(rend,4); rd.className='pos';
   const hj=$('invHoje'); hj.textContent=sinal(hoje,2); hj.className='pos';
 }
@@ -8611,5 +8623,26 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
   confere(); setInterval(confere,1000);
 })();
 </script>
+<style id="investLuxo">
+body:has(#tab-invest:not([hidden])){background:#050505}
+body:has(#tab-invest:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
+#tab-invest:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;--card:#0d0c0a;--line:#4a3a18;--pix:#c9952f;--olive:#8a6a20}
+#tab-invest .iv-top{display:flex;align-items:center;gap:10px;font:20px Georgia,serif}#tab-invest .iv-top img{width:52px;height:52px;border-radius:50%;margin-left:auto}#tab-invest .iv-top b{margin-right:auto;font-weight:400}
+#tab-invest .iv-top button{background:none;border:0;color:#fff;font-size:32px;width:auto;margin:0;padding:0 6px}
+#tab-invest .iv-tit{margin:12px 0 0;font-size:26px}#tab-invest .iv-sub{margin:2px 0 12px;color:#bbb;font-size:13px}
+#tab-invest .card,#tab-invest .iv-hero{background:linear-gradient(150deg,#16130d,#060606 60%);border:1px solid #5c481d;border-radius:18px;color:#fff;box-shadow:inset 0 1px 0 #ffffff14}
+#tab-invest .card{margin-top:12px}#tab-invest .card h2,#tab-invest .iv-h{font-size:17px;color:#fff}
+#tab-invest .iv-hero{position:relative;padding:18px;overflow:hidden}#tab-invest .iv-hero>*:not(.iv-bar){display:block;position:relative;z-index:1}
+#tab-invest .iv-hero b{font-size:clamp(22px,7.5vw,32px);margin:6px 0}#tab-invest .iv-hero em{color:#3be04a;font-style:normal;font-size:14px}
+#tab-invest .iv-bar{position:absolute;right:12px;bottom:0;width:48%;height:75%;display:flex;align-items:flex-end;gap:7px;opacity:.5}#tab-invest .iv-bar i{flex:1;background:linear-gradient(#f6d58a,#6b4d12 60%,transparent);border-radius:3px 3px 0 0}
+#tab-invest .iv-cart{display:flex;align-items:center;gap:18px}#tab-invest .iv-rosca{width:124px;height:124px;border-radius:50%;flex:none;display:grid;place-items:center}
+#tab-invest .iv-rosca div{width:100px;height:100px;border-radius:50%;background:#070707;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px}#tab-invest .iv-rosca b{font-size:22px}
+#tab-invest #ivLeg{flex:1;font-size:13px}#tab-invest #ivLeg p{display:flex;align-items:center;gap:8px;margin:9px 0}#tab-invest #ivLeg i{width:11px;height:11px;border-radius:50%}#tab-invest #ivLeg span{margin-left:auto}
+#tab-invest button:not(.iv-top button){border-radius:14px}
+#tab-invest .card button{background:#0a0a0a;border:1px solid #c9952f;color:#f6d58a}#tab-invest .card button.full2,#tab-invest .card .inv-form button{background:linear-gradient(#ffd879,#b97d14);color:#111;font-weight:700}
+#tab-invest .card :is(input:not([type=checkbox]),select){background:#090909;border:1px solid #4a3a18;color:#fff}
+#tab-invest .iv-cta{display:block;width:100%;margin:14px 0;padding:14px;background:#0a0a0a;border:1.5px solid #e0b354;color:#fff;box-shadow:0 0 14px -5px #e0b354}
+#tab-invest .iv-prod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tab-invest .iv-prod button{width:auto;margin:0;padding:12px 2px;background:linear-gradient(#18140c,#070707);border:1px solid #5c481d;color:#fff;font-size:12px}#tab-invest .iv-prod i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
+</style>
 </body>
 </html>
