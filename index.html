@@ -838,6 +838,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
   </section>
 
   <section id="tab-cartao" hidden>
+<div class="ct-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="ct-tit">Meus Cartões</h2><p class="ct-sub">Controle total na palma da sua mão</p>
     <style>
       #cartResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-bottom:12px}
       .cr-t{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;padding:12px 12px 11px;background:linear-gradient(145deg,var(--card),rgba(0,0,0,.28))}
@@ -3201,6 +3202,7 @@ function desenhaCartao(){
     '<label for="cLim">Limite diário opcional (R$)</label><div style="display:flex;gap:8px"><input id="cLim" type="text" inputmode="decimal" data-money autocomplete="off" placeholder="Sem limite (vale o saldo)" value="'+(c.lim>0?fmtNum(c.lim):'')+'"><button onclick="salvaLimite()">Salvar</button></div>'+
     '<p class="msg">Cartão de débito: só gasta o que tem no saldo.<br>Usado hoje: '+esc(brl(gasto))+' · Disponível: '+esc(brl(resta))+'</p>';
   pintaCartaoTela('deb');
+  ctDesenha('deb');
   const h=db.mov.filter(m=>m.cartao).slice(0,8);
   $('cartaoHist').hidden=!h.length;
   $('cartaoLista').innerHTML=h.map(m=>'<div class="row"><div>'+esc(m.desc)+'<small>'+esc(m.data)+'</small></div><b>'+esc(brl(m.v))+'</b></div>').join('');
@@ -3706,6 +3708,24 @@ function cartaoModo(m){
   if(m==='cred') desenhaCredito();
   if(m==='corp') desenhaCorp();
 }
+function ctVai(id){ const e=$(id); if(!e||e.hidden) return toast('Nada para mostrar ainda.'); (e.closest('.card')||e).scrollIntoView({behavior:'smooth'}); if(e.tagName==='INPUT') e.focus({preventScroll:true}); }
+function ctDesenha(m){
+  const box=$(m==='deb'?'cartaoBox':'credBox'), c=m==='deb'?db.cartao:db.credito;
+  if(!box||!c) return;
+  box.querySelectorAll('.ct-bloco').forEach(e=>e.remove());
+  const deb=m==='deb', resta=c.lim>0?Math.max(0,Math.min(db.saldo,c.lim-gastoCartaoHoje())):Math.max(0,db.saldo);
+  const disp=deb?brl(resta):(ehIlimitado()?'Ilimitado':brl(Math.max(0,arred2(limiteCredito()-usadoCredito()))));
+  const lim=deb?"ctVai('cLim')":"ctVai('credCompra')";
+  const bt=(ic,n,on)=>'<button type="button" onclick="'+on+'"><i>'+ic+'</i>'+n+'</button>';
+  let h='<div class="ct-acoes">'+bt(c.bloq?'🔓':'🔒',c.bloq?'Desbloquear':'Bloquear',deb?'bloqueiaCartao()':'bloqueiaCredito()')+bt('⏱','Limites',lim)+bt('⚙️','Configurar',"this.closest('.ct-bloco').parentElement.querySelector('.cbtns').scrollIntoView({behavior:'smooth'})")+bt('🗓','Fatura',"ctVai('"+(deb?'cartaoHist':'credParc')+"')")+'</div>'+
+    '<div class="ct-linha" onclick="'+lim+'"><div><small>Limite disponível</small><b>'+esc(disp)+'</b></div><em>›</em></div>';
+  if(!ehEmpresarial() && db.credito){
+    let prox=null; (db.compras||[]).forEach((x,i)=>{ const p=x.parcelas.find(q=>!q.paga); if(p&&(!prox||p.venc<prox.p.venc)) prox={p,i}; });
+    h+='<div class="ct-linha"><div><small>Fatura atual (em aberto)</small><b>'+esc(brl(usadoCredito()))+'</b><small>'+(prox?'Próxima parcela '+esc(brl(prox.p.valor))+' · '+esc(dataHora(prox.p.venc)):'Nada a pagar')+'</small></div>'+(prox?'<button type="button" class="ct-pagar" onclick="pagarProxima('+prox.i+')">Pagar parcela</button>':'')+'</div>';
+  }
+  const d=document.createElement('div'); d.className='ct-bloco'; d.innerHTML=h;
+  box.firstElementChild.after(d);
+}
 function usadoCredito(){ return arred2((db.compras||[]).reduce((t,c)=>t+c.parcelas.filter(p=>!p.paga).reduce((a,p)=>a+p.valor,0),0)); }
 function criaCredito(){ const c=novoCartao(); db.credito={num:c.num,val:c.val,cvv:c.cvv,bloq:false,auto:false}; db.compras=db.compras||[]; credVer=false; salvar(); desenhaCredito(); toast('Cartão de crédito criado.'); }
 function trocaCredito(){ if(!confirm('Gerar um novo cartão de crédito? Número, validade e CVV atuais deixam de valer. Suas parcelas continuam.')) return; const c=novoCartao(), d=db.credito; d.num=c.num; d.val=c.val; d.cvv=c.cvv; credVer=false; salvar(); desenhaCredito(); toast('Novo cartão gerado.'); }
@@ -3813,6 +3833,7 @@ function desenhaCredito(){
     (usado>0?'<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito total<small>'+esc(brl(usado))+' em aberto</small></div><button class="mini" onclick="quitarTudo()">Quitar tudo</button></div>':'')+
     '<div class="row" style="flex-wrap:nowrap;margin-top:8px"><div>Débito automático<small>'+(d.auto?'Ativo: as parcelas vencidas saem do seu saldo sozinhas.':'Desligado: você paga cada parcela manualmente.')+'</small></div><button class="sec mini" onclick="alternaAuto()">'+(d.auto?'Desativar':'Ativar')+'</button></div>';
   pintaCartaoTela('cred');
+  ctDesenha('cred');
   const L=db.compras||[]; $('credParc').hidden=!L.length;
   $('credLista').innerHTML=L.slice(0,15).map((c,i)=>{
     const pagas=c.parcelas.filter(p=>p.paga).length, prox=c.parcelas.find(p=>!p.paga), venc=prox&&prox.venc<=Date.now();
@@ -8739,6 +8760,27 @@ body:has(#tab-pix:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){
 #tab-pix .card{border-radius:18px;margin-top:12px}#tab-pix .card h2{color:#fff;font-size:18px}
 #tab-pix .card button{background:linear-gradient(#ffd879,#b97d14);border:1px solid #c9952f;color:#111;font-weight:700}
 #tab-pix .card input{background:#090909;border:1px solid #4a3a18;color:#fff}
+</style>
+<style id="cartLuxo">
+body:has(#tab-cartao:not([hidden])){background:#050505}
+body:has(#tab-cartao:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
+#tab-cartao:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;--card:#0d0c0a;--line:#4a3a18}
+#tab-cartao #cartResumo{display:none}
+#tab-cartao .ct-top{display:flex;align-items:center;gap:10px;font:20px Georgia,serif}#tab-cartao .ct-top img{width:52px;height:52px;border-radius:50%;margin-left:auto}#tab-cartao .ct-top b{margin-right:auto;font-weight:400}
+#tab-cartao .ct-top button{background:none;border:0;color:#fff;font-size:32px;width:auto;margin:0;padding:0 6px}
+#tab-cartao .ct-tit{margin:12px 0 0;font-size:24px;color:#fff}#tab-cartao .ct-sub{margin:2px 0 12px;color:#bbb;font-size:13px}
+#tab-cartao .card,#tab-cartao .ct-linha,#tab-cartao .ct-acoes button{background:linear-gradient(145deg,#1a160e,#060606 60%);border:1px solid #5c481d;color:#fff;box-shadow:inset 0 1px 0 #ffffff14}
+#tab-cartao .card{border-radius:18px;margin-top:12px}#tab-cartao .card h2{color:#fff;font-size:18px}
+#tab-cartao .seg{background:#0a0a0a;border-color:#5c481d}
+#tab-cartao .seg button.on{background:linear-gradient(#ffd879,#b97d14);color:#111}
+#tab-cartao .card button:not(.kv-item){background:#0a0a0a;border:1px solid #c9952f;color:#f6d58a;border-radius:14px}
+#tab-cartao .card button.full,#tab-cartao .card .ct-pagar{background:linear-gradient(#ffd879,#b97d14);color:#111;font-weight:700}
+#tab-cartao .card :is(input,select){background:#090909;border:1px solid #4a3a18;color:#fff}
+#tab-cartao .ct-acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+#tab-cartao .card .ct-acoes button{width:auto;margin:0;padding:11px 0;font-size:11px;color:#fff;border-color:#5c481d;background:#100e0a}#tab-cartao .ct-acoes i{display:block;font-style:normal;font-size:22px;margin-bottom:4px}
+#tab-cartao .ct-linha{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+#tab-cartao .ct-linha small{display:block;color:#bbb}#tab-cartao .ct-linha b{font-size:20px}#tab-cartao .ct-linha em{font-size:28px;color:#e8bd62;font-style:normal}
+#tab-cartao .card .ct-pagar{width:auto;margin:0;padding:10px 14px}
 </style>
 </body>
 </html>
