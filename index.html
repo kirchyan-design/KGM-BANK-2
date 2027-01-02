@@ -6211,7 +6211,8 @@ function lojaOculta(v){ ['tab-loja','tab-market'].forEach(id=>{ const t=$(id); i
 })();
 // ---- Mimo de boas-vindas KGM: aparece uma única vez, só para conta nova, no momento em que o depósito de boas-vindas cai (flag db.mimoKgm, sincronizada) ----
 const MIMO_PNG='mimo-kgm-presente.png';
-function avisaMimo(){
+function avisaMimo(){ return; /* aviso de início desativado */
+
   if(typeof usuario==='undefined' || !usuario || db.mimoKgm) return;
   if(!$('presenteAviso').hidden || !$('updAviso').hidden) return setTimeout(avisaMimo,1500); // espera os outros avisos fecharem
   db.mimoKgm=true; salvar(); desenhaMimo();
@@ -6226,7 +6227,8 @@ function avisaMimoKgm(tent){
   avisaMimo();
 }
 // ---- Tour de boas-vindas: lista tudo que o app oferece, uma única vez e só para conta nova (flag db.tourKgm, sincronizada) ----
-function avisaTour(){
+function avisaTour(){ return; /* aviso de início desativado */
+
   if(typeof usuario==='undefined' || !usuario || db.tourKgm || ehKgm()) return;
   if(!db.kayNome) return; // o Kay primeiro pergunta como te chamar
   const criado=Date.parse((usuario.metadata&&usuario.metadata.creationTime)||'');
@@ -6256,7 +6258,8 @@ async function enviaEnvioContato(){
   if(ok) $('cpFrase').value='';
 }
 // ---- Aviso do CEO (Ano Novo): abre uma única vez por conta (flag db.avisoCeoFoto, sincronizada) ----
-function avisaCeo(){
+function avisaCeo(){ return; /* aviso de início desativado */
+
   if(typeof usuario==='undefined' || !usuario || db.avisoCeoFoto) return;
   if(sincAtiva() && !sincPronto) return;
   if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
@@ -6267,7 +6270,8 @@ function avisaCeo(){
 function fechaCeo(){ $('ceoAviso').hidden=true; setTimeout(avisaAtualizacaoApk,300); }
 setInterval(avisaCeo, 1000);
 // ---- Quadro de novidades da Loja KGM: abre uma única vez por conta (flag db.novLoja, sincronizada) ----
-function avisaNovLoja(){
+function avisaNovLoja(){ return; /* aviso de início desativado */
+
   if(typeof usuario==='undefined' || !usuario || db.novLoja) return;
   if(sincAtiva() && !sincPronto) return;
   if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
@@ -6287,7 +6291,8 @@ function cestaNatalId(){
   h^=h>>>15; h=Math.imul(h,2246822507)>>>0; h^=h>>>13; h=Math.imul(h,3266489909)>>>0; h^=h>>>16;
   return (h>>>0)%CESTAS_NATAL.length+1;
 }
-function avisaNatal(){
+function avisaNatal(){ return; /* aviso de início desativado */
+
   if(typeof usuario==='undefined' || !usuario || db.cestaNatalVista) return;
   if(sincAtiva() && !sincPronto) return;
   if(!ehKgm() && db.tourPendente && !db.tourKgm) return; // conta nova: primeiro o mimo e o tour
@@ -6554,7 +6559,8 @@ const CEL_IMGS = { celular:{png:'presente-celular-kgm.png', arq:'celular-kgm-ban
 let celAbrindo=false;
 const celVistoChave = () => 'kgm_cel_visto_'+(usuario?usuario.uid:'');
 function celVisto(){ try{ return localStorage.getItem(celVistoChave())==='1'; }catch(e){ return false; } }
-function avisaCelular(){
+function avisaCelular(){ return; /* aviso de início desativado */
+
   if(typeof usuario==='undefined' || !usuario || !$('login').hidden) return;
   // o "já vi" também fica guardado à parte no aparelho: se os dados da nuvem chegarem sem a marca, o aviso não volta
   if(celVisto()){ if(!db.celularKgm){ db.celularKgm=true; salvar(); desenhaMimo(); } return; }
@@ -6593,7 +6599,8 @@ const APK_VERSAO_NECESSARIA = 3; // o KGM-Bank.apk do repositório se identifica
 const apkVersaoInstalada = () => { const m=/KGMApk\/(\d+)/.exec(navigator.userAgent||''); return m ? +m[1] : (pushPlugin() ? 2 : 1); }; // APKs novos se identificam como KGMApk/3 (ver apk.yml)
 const apkDesatualizado = () => ehApp() && /Android/i.test(navigator.userAgent||'') && !!urlApk() && apkVersaoInstalada() < APK_VERSAO_NECESSARIA;
 const hojeChave = () => { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
-function avisaAtualizacaoApk(){ // aparece uma única vez; depois disso, fica só o item no menu até instalar o APK novo
+function avisaAtualizacaoApk(){ return; /* aviso de início desativado */
+ // aparece uma única vez; depois disso, fica só o item no menu até instalar o APK novo
   const ov=$('updAviso'); if(!ov) return;
   if($('kayTour') || !$('presenteAviso').hidden || !$('mimoAviso').hidden || !$('tourAviso').hidden || !$('presKgmAviso').hidden || !$('novLojaAviso').hidden || !$('natalAviso').hidden || !$('ceoAviso').hidden || !$('quadroAviso').hidden || !$('celAviso').hidden) return; // o presente aparece primeiro; o aviso de atualização vem logo depois de fechar
   if(!apkDesatualizado()){ ov.hidden=true; return; }
@@ -6928,7 +6935,8 @@ function desenhaNovidades(){
 function novidadesVistas(){ try{ return localStorage.getItem('kgm_novidades_visto')===NOVIDADES_ID; }catch(e){ return true; } }
 function fechaNovidades(){ document.getElementById('novidades').hidden=true; try{ localStorage.setItem('kgm_novidades_visto',NOVIDADES_ID); }catch(e){} }
 // Mostra uma única vez, só com a pessoa logada, na aba Início e sem cobrir outra janela aberta.
-const novTimer=setInterval(function(){
+const novTimer=setInterval(function(){ return; /* aviso de início desativado */
+
   try{
     if(novidadesVistas()){ clearInterval(novTimer); return; }
     if(typeof usuario==='undefined' || !usuario) return;
@@ -7443,7 +7451,8 @@ const KAY_NOVIDADES='Agora estou sempre ativo no canto da tela e te chamo pelo n
 function kayNovidadesTexto(max){
   try{ return NOVIDADES.slice(0,max||NOVIDADES.length).map(n=>'• '+n[0]+': '+n[1]).join('\n'); }catch(e){ return KAY_NOVIDADES; }
 }
-function kayAvisaVersao(){
+function kayAvisaVersao(){ return; /* aviso de início desativado */
+
   if(emTeste || !usuario) return;
   try{
     const k='kgm_kay_nov_'+usuario.uid, visto=localStorage.getItem(k);
@@ -8628,7 +8637,8 @@ function desenhaQuadro(){
   [['qTabTit','qTabCorpo'],['qPopTit','qPopCorpo']].forEach(([t,c])=>{ const a=$(t), b=$(c); if(a) a.textContent=QUADRO.tit; if(b) montaQuadro(b); });
 }
 function quadroDia(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function avisaQuadro(){
+function avisaQuadro(){ return; /* aviso de início desativado */
+
   if(document.querySelector('.upd-ov:not([hidden]), .ov:not([hidden])')) return; // espera qualquer outra janela fechar
   const logado = (typeof usuario!=='undefined' && !!usuario);
   if(logado){
@@ -8844,7 +8854,8 @@ setInterval(()=>{ if(painel&&(!cfAberto||document.getElementById('tab-cofre').hi
 (function(){
   const FIM=Date.parse('2026-12-25T23:59:59-03:00');
   const vistos={};
-  function mostrar(){
+  function mostrar(){ return; /* aviso de início desativado */
+
     const d=document.createElement('div'); d.id='natal';
     d.innerHTML=`<style>
 #natal{position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;padding:20px;box-sizing:border-box;background:rgba(2,8,20,.88)}
@@ -8988,7 +8999,8 @@ const u=eu(), ref=document.getElementById('storiesBar'); if(!u||!ref) return;
 /* Parabéns ao vencedor da Mega da Virada: aparece uma vez, depois que o prêmio cai na conta */
 (function(){
   const ID='credito-2026-12-29-juanferraz';
-  const t=setInterval(()=>{
+  const t=setInterval(()=>{ return; /* aviso de início desativado */
+
     try{
       if(!usuario || (usuario.displayName||'').toLowerCase()!=='juanferraz' || !(db.creditos||[]).includes(ID)) return;
     }catch(e){ return; }
