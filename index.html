@@ -9065,8 +9065,15 @@ body:has(#tab-cartao:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
   .drawer .di{color:#fff}
   .drawer .tema-btn{position:static!important;align-self:center;flex:none;margin:6px 0}
   .drawer .di[onclick="irPara('ia')"],.drawer .di[onclick="irPara('inicio')"],.drawer .di[onclick="irPara('invest')"],.drawer .di[onclick="irPara('pix')"],.drawer .di[onclick="irPara('empresa')"],.drawer .di[onclick="irPara('cartao')"],.drawer .di[onclick="irPara('presentes')"],.drawer .di[onclick="irPara('loja')"],.drawer .di[onclick="irPara('config')"],.drawer #diEmp,.drawer #diConj,.drawer #diFunc,.drawer #diCofre{display:none!important}
-  .drawer .di:not(.sair):not(.di-users),.drawer .di-sec{display:none!important}
+  .drawer>.di:not(.sair):not(.di-users),.drawer .di-sec{display:none!important}
   .drawer .di.sair{display:block!important;flex:none;width:calc(100% - 32px);margin:18px 16px 8px;text-align:center;border:1px solid #8a6d35;border-radius:14px;color:#ff7b72}
+  /* perfil e contas logo abaixo da barra do topo */
+  #menuNovo{display:contents}
+  #menuNovo>*{flex:none;padding-left:16px;padding-right:16px}
+  #menuNovo>.mn-topo{order:-4}
+  .drawer>.dh{order:-3;flex:none}
+  .drawer>#contasBox{order:-2;flex:none}
+  #menuNovo>.mn-kay{width:auto;margin:14px 16px 0}
   body.menu-aberto nav{z-index:55;background:#050505}
   body.menu-aberto nav button.on{color:#e2bd72}
   body.menu-aberto nav button.on::after{background:#e2bd72}
