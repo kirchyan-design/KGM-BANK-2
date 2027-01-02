@@ -3461,7 +3461,7 @@ const ehEmpresarial = () => !!(typeof usuario!=='undefined' && usuario && CONTAS
 // Página de funcionários e folha: conta empresarial (@Pfpe.vu00) e também o @KGM (o @KGM mantém o cartão de crédito normal)
 const ehFolha = () => ehEmpresarial() || ehKgm() || ehFolhaEmp();
 // Empresas com folha própria: o salário sai do SALDO DA EMPRESA (aba Empresa) e vai por Pix para a conta pessoal do funcionário. Para liberar outra empresa, inclua o @ dela (minúsculas, sem @).
-const EMPRESAS_FOLHA = ['imperialairways','dynastykzh','mxm.boutique.ofc'];
+const EMPRESAS_FOLHA = ['imperialairways','dynastykzh','mxm.boutique.ofc','kalyx'];
 const ehFolhaEmp = () => !!(typeof db!=='undefined' && db && db.empresa && db.empresa.nome && (EMPRESAS_FOLHA.includes(String(db.empresa.nome).trim().replace(/^@+/,'').toLowerCase()) || (db.empAuto && !ehEmpresarial() && !ehKgm())));
 const FD = () => ehFolhaEmp() ? empConta() : db;          // onde ficam func/folha: conta da empresa ou conta pessoal
 const saldoFolha = () => FD().saldo;
@@ -9299,7 +9299,7 @@ body:has(#tab-config:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
 })();
 </script>
 <style id="empHub">
-body:has(#tab-empresa:not([hidden])){background:#f3f3f5!important}
+body:has(#tab-empresa:not([hidden])){background:#070707!important}
 body:has(#tab-empresa:not([hidden])) .toast{z-index:60}
 #tab-empresa{--ink:#111;--mut:#66666e;--card:#fff;--bg:#f3f3f5;--line:#e4dccb;--olive2:#8a6420;color:#111;margin:-12px -16px 0;padding:0 14px 110px!important}
 #tab-empresa>.pg-topo{display:none}
@@ -9314,7 +9314,7 @@ body:has(#tab-empresa:not([hidden])) .toast{z-index:60}
 #ehTopo h1 svg{width:34px;height:34px;color:#e2bd72}
 #ehTopo p{margin:0;max-width:64%;font-size:13px;color:#ccc}
 #tab-empresa:not(.eh-on) #ehHub{display:none}
-.eh h2{display:flex;align-items:center;gap:9px;margin:16px 0 9px;font-size:15px;color:#111;text-transform:uppercase}
+.eh h2{display:flex;align-items:center;gap:9px;margin:16px 0 9px;font-size:15px;color:#fff;text-transform:uppercase}
 .eh h2::before{content:"";width:5px;height:21px;border-radius:3px;background:#c99b47}
 .eh h2 span{flex:1}
 .eh .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
