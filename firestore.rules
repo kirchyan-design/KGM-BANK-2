@@ -68,6 +68,28 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == uid || ehContaKgm());
       allow create, update, delete: if ehContaKgm();
     }
+    // Dependentes do cartão Diamond: no máximo 2 por titular (ids uid_1 e uid_2).
+    match /dependentes/{id} {
+      function diamond(u){
+        return exists(/databases/$(database)/documents/planos/$(u))
+          && get(/databases/$(database)/documents/planos/$(u)).data.plano == 'diamond';
+      }
+      allow read: if request.auth != null
+        && (resource.data.titular_uid == request.auth.uid || resource.data.dep_uid == request.auth.uid);
+      allow create, update: if request.auth != null && diamond(request.auth.uid)
+        && (id == request.auth.uid + '_1' || id == request.auth.uid + '_2')
+        && request.resource.data.titular_uid == request.auth.uid
+        && request.resource.data.dep_uid != request.auth.uid
+        && request.resource.data.limite > 0 && request.resource.data.limite <= 100000000000;
+      allow delete: if request.auth != null && resource.data.titular_uid == request.auth.uid;
+      // o dependente só pode aumentar o valor usado, dentro do limite
+      allow update: if request.auth != null && resource.data.dep_uid == request.auth.uid
+        && diamond(resource.data.titular_uid)
+        && request.time.toMillis() < resource.data.validoAte
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado'])
+        && request.resource.data.usado > resource.data.usado
+        && request.resource.data.usado <= resource.data.limite;
+    }
     match /bloqueados/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || ehContaKgm());
       allow create, update, delete: if ehContaKgm();

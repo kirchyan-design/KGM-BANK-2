@@ -838,6 +838,22 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
   </section>
 
   <section id="tab-cartao" hidden>
+  <div class="card" id="cardDepTit" hidden>
+    <h2>Dependentes Diamond</h2>
+    <p class="msg" style="margin-top:0">Até 2 pessoas, com até R$ 100 bilhões de limite cada. Salvar o mesmo @ de novo renova o limite.</p>
+    <div id="depLista"></div>
+    <input id="depNome" placeholder="@usuário" autocapitalize="off" autocomplete="off">
+    <input id="depLim" inputmode="decimal" placeholder="Limite (R$)">
+    <button type="button" id="depBtn" style="width:100%" onclick="salvaDep()">Salvar dependente</button>
+    <p class="msg" id="erroDep" role="status"></p>
+  </div>
+  <div class="card" id="cardDepMeu" hidden>
+    <h2>Cartão de dependente</h2>
+    <div id="depMeus"></div>
+    <input id="depPara" placeholder="Pagar para (@usuário ou loja)" autocapitalize="off" autocomplete="off">
+    <input id="depVal" inputmode="decimal" placeholder="Valor (R$)">
+    <p class="msg" id="erroDepUso" role="status"></p>
+  </div>
 <div class="ct-top"><button type="button" aria-label="Voltar" onclick="aba('inicio')">‹</button><img src="logo.png" alt=""><b>KGM BANK</b></div><h2 class="ct-tit">Meus Cartões</h2><p class="ct-sub">Controle total na palma da sua mão</p>
     <style>
       #cartResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-bottom:12px}
@@ -2541,7 +2557,7 @@ function numeroConta(uid){
 const textoConta = uid => 'Agência '+AGENCIA_KGM+' · Conta '+numeroConta(uid);
 function desenhaAgConta(){ const e=$('agConta'); e.hidden=!usuario; e.textContent=usuario?textoConta(usuario.uid):''; }
 function copiaAgConta(){ if(!usuario) return; navigator.clipboard?.writeText(textoConta(usuario.uid)).then(()=>toast('Agência e conta copiadas.'),()=>toast('Não foi possível copiar.')); }
-function desenha(){ desenhaAgConta(); temaDaConta(); balaoCofre(); metaisDesenha();
+function desenha(){ desenhaAgConta(); desenhaDep(); temaDaConta(); balaoCofre(); metaisDesenha();
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
   atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa(); desenhaFolha();
@@ -3093,6 +3109,71 @@ async function enviarPix(){ // inclusive os pedidos feitos ao Kay: sempre passa 
   }catch(err){
     e.textContent = (err && err.code==='permission-denied') ? 'Sem permissão no Firestore. Publique as regras do arquivo firestore.rules no Firebase.' : (err && (err.code==='resource-exhausted' || err.message==='tempo')) ? 'O Firebase não respondeu: provavelmente o limite diário de uso foi atingido (a cota renova de madrugada) ou a internet está ruim. Nada foi enviado nem debitado. Tente de novo mais tarde.' : 'Não foi possível enviar agora ('+((err&&(err.code||err.message))||'erro')+'). Seu saldo não foi debitado.';
   }finally{ if(bt) bt.disabled=false; }
+}
+
+// ===== Dependentes do cartão Diamond =====
+const DEP_MAX=100e9; // limite máximo por dependente
+let depTit=[], depRec=[], depUnsubs=[], depDe=null;
+function escutaDep(){
+  depUnsubs.forEach(u=>u()); depUnsubs=[]; depTit=[]; depRec=[]; depDe=usuario&&usuario.uid;
+  if(!fs||!usuario) return desenhaDep();
+  const col=fs.collection('dependentes'), lista=q=>q.docs.map(d=>Object.assign({id:d.id},d.data()));
+  depUnsubs.push(col.where('titular_uid','==',depDe).onSnapshot(q=>{ depTit=lista(q); desenhaDep(); },()=>{}));
+  depUnsubs.push(col.where('dep_uid','==',depDe).onSnapshot(q=>{ depRec=lista(q); desenhaDep(); },()=>{}));
+}
+const depValidade = () => Math.round(planoVence()+PLANO_TOLERANCIA*86400000);
+function desenhaDep(){
+  const meu=!!usuario&&depDe===usuario.uid, diamond=meu&&planoId()==='diamond';
+  $('cardDepTit').hidden=!diamond; $('cardDepMeu').hidden=!(meu&&depRec.length);
+  const linha=(caixa,texto,rotulo,acao)=>{ const d=document.createElement('div'), p=document.createElement('p'), b=document.createElement('button'); p.className='msg'; p.textContent=texto; b.type='button'; b.textContent=rotulo; b.onclick=()=>acao(b); d.append(p,b); caixa.appendChild(d); };
+  $('depLista').textContent=''; $('depMeus').textContent='';
+  if(diamond) depTit.forEach(c=>{
+    if(c.validoAte!==depValidade()) fs.collection('dependentes').doc(c.id).update({validoAte:depValidade()}).catch(()=>{}); // mensalidade paga: estende a validade
+    linha($('depLista'), c.dep_nome+' · limite '+brl(c.limite)+' · usado '+brl(c.usado), 'Remover '+c.dep_nome, ()=>{ if(confirm('Remover '+c.dep_nome+' do seu cartão?')) fs.collection('dependentes').doc(c.id).delete().catch(()=>toast('Não foi possível remover.')); });
+  });
+  if(meu) depRec.forEach(c=>linha($('depMeus'), 'Cartão de '+c.titular_nome+' · disponível '+brl(Math.max(0,c.limite-c.usado))+(Date.now()<c.validoAte?'':' · suspenso'), 'Pagar com o cartão de '+c.titular_nome, b=>pagaDep(c.id,b)));
+}
+async function salvaDep(){
+  const e=$('erroDep'), nome='@'+$('depNome').value.trim().replace(/^@+/,'').toLowerCase(), lim=lerValor('depLim');
+  if(!fs||!usuario||planoId()!=='diamond') return e.textContent='Disponível só no plano Diamond.';
+  if(nome.length<2) return e.textContent='Informe o @ do dependente.';
+  if(!(lim>0)||lim>DEP_MAX) return e.textContent='Informe um limite de até '+brl(DEP_MAX)+'.';
+  $('depBtn').disabled=true; e.textContent='Salvando…';
+  try{
+    const k=await comTempo(fs.collection('chaves').doc(nome).get(),8000);
+    if(!k.exists) return e.textContent='Usuário não encontrado.';
+    const uid=k.data().uid;
+    if(uid===usuario.uid) return e.textContent='Escolha outra pessoa.';
+    const ja=depTit.find(c=>c.dep_uid===uid), id=ja?ja.id:[1,2].map(n=>usuario.uid+'_'+n).find(i=>!depTit.some(c=>c.id===i));
+    if(!id) return e.textContent='Você já tem 2 dependentes. Remova um primeiro.';
+    await fs.collection('dependentes').doc(id).set({titular_uid:usuario.uid, titular_nome:'@'+(usuario.displayName||''), dep_uid:uid, dep_nome:nome, limite:lim, usado:0, validoAte:depValidade()});
+    $('depNome').value=''; $('depLim').value=''; e.textContent=nome+' salvo como dependente.';
+  }catch(err){ e.textContent=err&&err.code==='permission-denied'?'Sem permissão. Publique o novo firestore.rules.':'Não foi possível salvar. Confira a internet.'; }
+  finally{ $('depBtn').disabled=false; }
+}
+let depOcupado=false;
+async function pagaDep(id,bt){
+  const e=$('erroDepUso'), para='@'+$('depPara').value.trim().replace(/^@+/,'').toLowerCase(), v=lerValor('depVal');
+  if(depOcupado||!fs||!usuario) return;
+  if(para.length<2||!(v>0)) return e.textContent='Informe o @ e o valor.';
+  depOcupado=true; bt.disabled=true; e.textContent='Processando…';
+  try{
+    const k=await comTempo(fs.collection('chaves').doc(para).get(),8000);
+    if(!k.exists) return e.textContent='Usuário ou loja não encontrado.';
+    const alvo=k.data();
+    if(alvo.uid===usuario.uid) return e.textContent='Você não pode pagar para você mesmo.';
+    if(!confirm('Pagar '+brl(v)+' para '+para+' com o cartão de dependente?')) return e.textContent='';
+    const ref=fs.collection('dependentes').doc(id), pix=fs.collection('pix').doc();
+    await fs.runTransaction(async tx=>{ // o limite e o pagamento são gravados juntos
+      const d=await tx.get(ref), c=d.data();
+      if(!d.exists||c.dep_uid!==usuario.uid||Date.now()>=c.validoAte) throw new Error('cartao');
+      if(c.usado+v>c.limite) throw new Error('limite');
+      tx.update(ref,{usado:c.usado+v});
+      tx.set(pix,{para_uid:alvo.uid, para_chave:para, de_uid:usuario.uid, de_email:(usuario.email||'').toLowerCase(), de_nome:(usuario.displayName||''), valor:v, motivo:'Cartão dependente de '+c.titular_nome, recebido:false, para_conta:alvo.conta==='empresa'?'empresa':'pessoal', criado:firebase.firestore.FieldValue.serverTimestamp()});
+    });
+    $('depPara').value=''; $('depVal').value=''; e.textContent='Pagamento de '+brl(v)+' feito para '+para+'.';
+  }catch(err){ e.textContent=err.message==='limite'?'Valor acima do limite disponível.':err.message==='cartao'?'Cartão de dependente suspenso ou removido.':'Não foi possível pagar. Nada foi usado do limite.'; }
+  finally{ depOcupado=false; bt.disabled=false; }
 }
 
 // ===== TED por agência e conta =====
@@ -3829,7 +3910,7 @@ function desenhaPlanos(){
   const id=planoId(), lim=v=>v?brl(v):'Ilimitado';
   const item=(k)=>{ const p=PLANOS[k];
     const l=k==='classic'?['Grátis, com as funções básicas do app','Cofrinho '+p.cof+'% ao dia']
-      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Conta com '+lim(p.limite)+', renovada a cada mensalidade paga (não acumula)',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred)].concat(k==='diamond'?['Dólar ilimitado','Ouro KGM ilimitado','Diamante KGM ilimitado']:['Saldo em dólar de '+usdTxt(p.limite*100)+', renovado a cada mensalidade paga (não acumula)'],['Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'],k==='diamond'?['Até 2 pessoas para compartilhar o cartão']:[]);
+      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Conta com '+lim(p.limite)+', renovada a cada mensalidade paga (não acumula)',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred)].concat(k==='diamond'?['Dólar ilimitado','Ouro KGM ilimitado','Diamante KGM ilimitado']:['Saldo em dólar de '+usdTxt(p.limite*100)+', renovado a cada mensalidade paga (não acumula)'],['Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'],k==='diamond'?['Até 2 dependentes no cartão, com limite de até R$ 100 bilhões cada']:[]);
     return '<div class="card"><img class="pl-img" src="cartao-modelo-'+k+'.png" alt="Cartão KGM '+p.nome+'" loading="lazy"><h2>Cartão '+p.nome+(k===id?' · seu plano':'')+'</h2><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(k!=='classic'&&k!==id?'<p>Para aderir ao '+p.nome+', fale com a KGM no Instagram <b>@_kgm.bank</b> e informe seu usuário'+(usuario&&usuario.displayName?': <b>@'+esc(usuario.displayName.replace(/^@/,''))+'</b>':'')+'. O pagamento é em dinheiro real.</p><a class="pl-ig" href="https://instagram.com/_kgm.bank" target="_blank" rel="noopener">Aderir pelo Instagram</a>':'')+'</div>'; };
   b.innerHTML=(id!=='classic'?'<p class="msg">Plano vence em '+new Date(planoVence()).toLocaleDateString('pt-BR')+' (tolerância de '+PLANO_TOLERANCIA+' dias).</p>':'')+Object.keys(PLANOS).map(item).join('');
   $('ctAdmin').hidden=!ehKgm();
@@ -5534,7 +5615,7 @@ function iniciaApp(user){
   $('login').hidden = true;
   mostraConta();
   aba('inicio'); ajustaTipo(); desenha();
-  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaPremios(); escutaUsd(); escutaMetal(); escutaProdutosLoja(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
+  publicaChavesDaConta(); escutaPix(); escutaPresentesKgm(); escutaPremios(); escutaUsd(); escutaMetal(); escutaDep(); escutaProdutosLoja(); escutaPrecosLoja(); sincContatos(); iniciaContatosKgm(); desenhaContas(); autoResgateJuros(); iniciaSync(); setTimeout(processaFolha, 2500); setTimeout(registraPush, 3500); mostraBaixarApp(); saldoPub=''; publicaSaldo(); setTimeout(avisaPresente, 1500); setTimeout(avisaMimoKgm, 2500); setTimeout(avisaAtualizacaoApk, 2000);
 }
 function mostraConta(){ atualizaPerfil(); }
 // ---- Trocar só o e-mail (a conta continua com o mesmo id, então os dados e o @ ficam intactos) ----
