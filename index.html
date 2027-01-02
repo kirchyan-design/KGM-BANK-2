@@ -3162,13 +3162,15 @@ function grifaNome(tipo){
   c.grifa=!c.grifa; salvar();
   if(tipo==='deb') desenhaCartao(); else if(tipo==='corp') desenhaCorp(); else desenhaCredito();
 }
-let imgClassic=null;
+const imgPlano={}; // arte do cartão de cada plano (classic, prime, gold, diamond)
 async function pintaModelo(cv,d){ // arte Classic com os dados do cliente; o cartão Diamond do Cofre mantém a arte própria
   if(d.diamond) return desenhaCartaoCanvas(cv, await carregaModeloCartao(true), d);
-  if(!imgClassic) imgClassic=await new Promise((ok,erro)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=erro; im.src='cartao-modelo-classic.png'; });
+  const pid=planoId(); // o cartão segue o plano ativo da conta
+  if(!imgPlano[pid]) imgPlano[pid]=await new Promise((ok,erro)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=erro; im.src='cartao-modelo-'+pid+'.png'; });
   cv.width=1600; cv.height=940;
-  const x=cv.getContext('2d'); x.clearRect(0,0,1600,940); x.drawImage(imgClassic,0,0,1600,940);
-  const txt=(t,px,py,tam,max)=>{ x.font='700 '+tam+'px monospace'; x.lineJoin='round'; x.lineWidth=tam/7; x.strokeStyle='rgba(255,255,255,.85)'; x.strokeText(t,px,py,max); x.fillStyle='#16181c'; x.fillText(t,px,py,max); };
+  const x=cv.getContext('2d'); x.clearRect(0,0,1600,940); x.drawImage(imgPlano[pid],0,0,1600,940);
+  const claro=pid==='classic';
+  const txt=(t,px,py,tam,max)=>{ x.font='700 '+tam+'px monospace'; x.lineJoin='round'; x.lineWidth=tam/7; x.strokeStyle=claro?'rgba(255,255,255,.85)':'rgba(0,0,0,.85)'; x.strokeText(t,px,py,max); x.fillStyle=claro?'#16181c':pid==='gold'?'#f3cf6a':'#fff'; x.fillText(t,px,py,max); };
   const n=String(d.num).replace(/\D/g,'');
   txt(d.mostra ? n.replace(/(.{4})(?=.)/g,'$1 ') : '•••• •••• •••• '+n.slice(-4), 110, 660, 88, 1380);
   txt('VALIDADE '+d.val+'   CVV '+(d.mostra?d.cvv:'•••'), 110, 756, 48, 900);
@@ -3714,7 +3716,7 @@ const PLANOS={
   diamond:{nome:'Diamond',adesao:20,mensal:15,limite:0,cred:999999999999999,cof:30,mods:6}
 };
 const PLANO_DIAS=30, PLANO_TOLERANCIA=5, SALDO_VOLTA_CLASSIC=800e6;
-var planoDoc=null, unsubPlano=null, planoUid=null;
+var planoDoc=null, unsubPlano=null, planoUid=null, planoOuvindo=null;
 const planoVence=()=>planoDoc?planoDoc.pagoEm+PLANO_DIAS*86400000:0;
 function planoId(){ return planoDoc&&PLANOS[planoDoc.plano]&&Date.now()<planoVence()+PLANO_TOLERANCIA*86400000 ? planoDoc.plano : 'classic'; }
 function planoAtual(){ return PLANOS[planoId()]; }
@@ -3740,12 +3742,12 @@ function aplicaPlano(){
   if(mudou){ salvar(); desenha(); }
 }
 function escutaPlano(){
-  if(!fs||!usuario||planoUid===usuario.uid) return;
-  if(unsubPlano) unsubPlano(); planoDoc=null; planoUid=null; const uid=usuario.uid; let ouvindo=uid;
+  if(!fs||!usuario||planoOuvindo===usuario.uid) return; // não reinicia a escuta enquanto o servidor não responde
+  if(unsubPlano) unsubPlano(); planoDoc=null; planoUid=null; const uid=usuario.uid; planoOuvindo=uid;
   unsubPlano=fs.collection('planos').doc(uid).onSnapshot({includeMetadataChanges:true},d=>{
     if(d.metadata.fromCache) return;
-    planoUid=ouvindo; planoDoc=d.exists?d.data():null; aplicaPlano(); desenhaPlanos(); desenhaCartao();
-  },()=>{ planoUid=null; });
+    planoUid=uid; planoDoc=d.exists?d.data():null; aplicaPlano(); desenhaPlanos(); desenhaCartao();
+  },()=>{ planoUid=null; planoOuvindo=null; });
 }
 setInterval(()=>{ escutaPlano(); aplicaPlano(); }, 5000);
 function desenhaPlanos(){
@@ -3767,8 +3769,8 @@ async function ativaPlano(){
     if(!confirm(plano==='classic'?'Remover o plano de '+chave+'?':'Confirmar pagamento e ativar '+PLANOS[plano].nome+' por 30 dias para '+chave+'?')) return;
     const ref=fs.collection('planos').doc(k.data().uid);
     await (plano==='classic'?ref.delete():ref.set({plano,pagoEm:Date.now()}));
-    m.textContent='Pronto.';
-  }catch(e){ m.textContent='Não foi possível salvar. Publique as regras do Firestore.'; }
+    m.textContent=plano==='classic'?'Plano removido de '+chave+'.':'Pronto: '+PLANOS[plano].nome+' ativado para '+chave+'.';
+  }catch(e){ m.textContent='Não foi possível salvar'+(e&&e.code?' ('+e.code+')':'')+'. Confira a internet e as regras do Firestore.'; }
 }
 const arred2 = n => Math.round(n*100)/100;
 // CASHBACK DO CRÉDITO: metade (50%) do valor usado no cartão de crédito volta na hora, como saldo em débito. Para mudar o percentual, edite CASHBACK_CREDITO (0.5 = 50%).
