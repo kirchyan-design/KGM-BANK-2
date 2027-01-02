@@ -1188,7 +1188,13 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       .mk-vazio b{display:block;font-size:1.05rem;color:var(--ink);margin-bottom:4px}
       @media(prefers-reduced-motion:reduce){#mkLista .card,#mkLista .mk-img img{transition:none}.mk-sk .mk-bar{animation:none}}
     </style>
+    <div class="mp-topo">
+      <div class="mp-barra"><button type="button" aria-label="Voltar" onclick="if(mkLoja){mkAbre('')}else{irPara('inicio')}">‹</button><span><img id="mpLogo" alt="">KGM BANK</span><button type="button" aria-label="Carrinho" onclick="mkAba('carrinho')">🛒</button></div>
+      <h1>Marketplace KGM</h1><p>Vantagens exclusivas para você</p>
+      <input id="mkBusca" type="search" placeholder="🔍 Buscar produtos ou lojas..." aria-label="Buscar produtos" autocomplete="off" oninput="if($('tab-market').dataset.mkaba!=='comprar')mkAba('comprar');mkBuscaMuda()">
+    </div>
     <div class="card mk-hero"><h2 id="mkTitulo">KGM Marketplace</h2><p class="mk-sub" id="mkSub">Arte digital em PNG de empresas parceiras. Pague no Pix ou parcele em até 12x.</p><p class="msg" id="mkMsg"></p>
+      <button type="button" class="mp-comprar" onclick="$('mkLista').scrollIntoView({behavior:'smooth'})">Comprar agora ›</button>
       <button type="button" id="mkLink" hidden onclick="mkCopia()">Copiar link da minha página</button>
       <button type="button" id="mkFundoBtn" hidden onclick="$('mkFundoIn').click()">🖼 Imagem de fundo da loja</button>
       <button type="button" id="mkFundoRem" hidden onclick="mkFundoRemove()">Remover imagem de fundo</button>
@@ -1199,6 +1205,8 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       <button type="button" data-a="compras" onclick="mkAba('compras')">Minhas compras</button>
       <button type="button" data-a="carrinho" id="mkAbaCar" onclick="mkAba('carrinho')">Carrinho</button>
       <button type="button" data-a="vender" onclick="mkAba('vender')">Vender</button></div>
+    <div class="mp-cats"><div><b>Categorias</b><button type="button" onclick="mkCatFiltra('')">Ver todas ›</button></div><div id="mpCats"></div></div>
+    <button type="button" class="mp-store" onclick="irPara('loja')"><i>👑</i><span><b>KGM STORE</b>Sua loja digital de alto padrão</span></button>
     <div class="card" id="mkCarrinho"><h2>Carrinho</h2><div id="mkCarLista"></div></div>
     <div class="card" id="mkVender"><h2>Vender (empresas)</h2>
       <input id="mkArroba" placeholder="@ da sua empresa" autocapitalize="none">
@@ -1206,6 +1214,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       <div id="mkForm" hidden>
         <p class="msg" id="mkCota"></p>
         <input id="mkNome" placeholder="Nome do produto" maxlength="60">
+        <select id="mkCat" aria-label="Categoria do produto"></select>
         <input id="mkPreco" placeholder="Preço em reais (ex.: 49,90)" inputmode="decimal">
         <input id="mkImg" type="file" accept="image/png" multiple onchange="mkImgEscolhe(this)">
         <p class="msg" id="mkImgInfo">Escolha de 1 a 20 PNGs. O 1º aparece como amostra com marca d’água; os PNGs originais só são liberados depois do pagamento.</p>
@@ -1239,8 +1248,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
     <div class="card" id="mkMinhas" hidden><h2>Minhas compras</h2><div id="mkMinhasLista"></div></div>
     <p class="mk-nada" id="mkSemCompras">Você ainda não tem compras para mostrar aqui.</p>
     <div class="mk-tools" id="mkTools" hidden>
-      <div class="mk-linha"><input id="mkBusca" type="search" placeholder="Buscar produto ou loja" autocomplete="off" oninput="mkBuscaMuda()">
-        <select id="mkOrdem" onchange="mkOrdemMuda()" aria-label="Ordenar"><option value="novos">Mais recentes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="az">Nome A–Z</option></select></div>
+      <div class="mk-linha"><select id="mkOrdem" onchange="mkOrdemMuda()" aria-label="Ordenar"><option value="novos">Mais recentes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="az">Nome A–Z</option></select></div>
       <div class="mk-chips" id="mkFiltros"></div>
       <small class="msg" id="mkContagem"></small>
     </div>
@@ -6961,7 +6969,7 @@ desenhaNovidades();
 #tab-market[data-mkaba="vender"] #mkMinhas,#tab-market[data-mkaba="vender"] #mkTools,#tab-market[data-mkaba="vender"] #mkLojas,#tab-market[data-mkaba="vender"] #mkLista,#tab-market[data-mkaba="vender"] #mkSemCompras{display:none!important}
 #mkVender:not([hidden])~#mkSemVender,#mkMinhas:not([hidden])~#mkSemCompras{display:none!important}
 .mk-nada{text-align:center;color:var(--mut);padding:28px 12px}
-#tab-market[data-mkaba="carrinho"]>:not(style):not(.mk-hero):not(.mk-abas):not(#mkCarrinho),#tab-market:not([data-mkaba="carrinho"]) #mkCarrinho{display:none!important}
+#tab-market[data-mkaba="carrinho"]>:not(style):not(.mk-hero):not(.mk-abas):not(.mp-topo):not(#mkCarrinho),#tab-market:not([data-mkaba="carrinho"]) #mkCarrinho{display:none!important}
 #tab-market .mk-car{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 #tab-market .mk-car small{display:block}
 #tab-market .mk-car button{margin:0}
@@ -7953,11 +7961,11 @@ function mkBotoesBaixar(c,id,nome,qtd,arq){
   if(qtd>1){ const g=mkEl('div'); g.style.cssText='display:flex;flex-wrap:wrap;gap:8px'; for(let n=1;n<=qtd;n++){ const x=b('PNG '+n,n); x.className='sec'; x.style.cssText='flex:1 1 72px;margin:0'; g.append(x); } c.append(g); }
 }
 async function mkAbre(loja){
-  mkLoja=loja; mkMinha=''; $('mkForm').hidden=true; $('mkLink').hidden=true; $('mkFundoBtn').hidden=true; $('mkFundoRem').hidden=true; aplicaFundoLoja('');
-  $('mkTitulo').textContent=loja?'Loja '+loja:'KGM Marketplace';
+  mkLoja=loja; mkMinha=''; mkCatSel=''; mkCatsDesenha(); mkCatOpcoes($('mkCat'),$('mkCat').value||'outros'); $('mpLogo').src=document.querySelector('.mn-marca img').src; $('mkForm').hidden=true; $('mkLink').hidden=true; $('mkFundoBtn').hidden=true; $('mkFundoRem').hidden=true; aplicaFundoLoja('');
+  $('mkTitulo').textContent=loja?'Loja '+loja:'Ofertas Premium KGM';
   $('mkTodos').hidden=!loja; $('mkVender').hidden=!!loja; $('mkMinhas').hidden=true; $('mkPagar').hidden=true; $('mkPedidos').hidden=true; $('mkSlots').hidden=true; $('mkCota').textContent='';
   const lista=$('mkLista'); lista.textContent=''; mkItens=[]; mkFiltro='todos'; mkBusca_=''; $('mkBusca').value=''; $('mkOrdem').value='novos'; mkOrdem_='novos'; $('mkTools').hidden=true; $('mkLojas').hidden=true;
-  $('mkSub').textContent=loja?'Página oficial da empresa no KGM Marketplace.':'Arte digital em PNG de empresas parceiras. Pague no Pix ou parcele em até 12x.';
+  $('mkSub').textContent=loja?'Página oficial da empresa no KGM Marketplace.':'Qualidade, estilo e as melhores marcas.';
   if(!fs||!usuario) return $('mkMsg').textContent='Entre na sua conta para ver o Marketplace.';
   $('mkMsg').textContent=''; mkEsqueleto();
   try{
@@ -8038,6 +8046,13 @@ let mkItens=[], mkFiltro='todos', mkBusca_='', mkOrdem_='novos';
 const mkSemAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const mkChave=p=>p.preco>0?p.preco:(p.usd||0)/100*((COT&&COT.q&&COT.q.USD&&COT.q.USD.bid)||5); // preço comparável em reais (só para ordenar)
 function mkEsqueleto(){ const l=$('mkLista'); l.textContent=''; const w=mkEl('div'); w.className='mk-sk'; for(let i=0;i<6;i++){ const b=mkEl('div'); b.className='mk-bar'; w.append(b); } l.append(w); }
+const MK_CATS=[['eletronicos','Eletrônicos','<path d="M6 4h12l4 6-10 11L2 10zM2 10h20"/>'],['moda','Moda','<path d="M12 9V8a2.5 2.5 0 1 0-2.5-2.5M12 9l10 8H2z"/>'],['casa','Casa','<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>'],['beleza','Beleza','<path d="M8 10h8v11H8zM10 10V6h4v4M10 6V3h6"/>'],['esporte','Esporte','<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>'],['outros','Outros','<path d="M5 12h.1M12 12h.1M19 12h.1"/>']];
+let mkCatSel='';
+const mkCatDe=p=>MK_CATS.some(c=>c[0]===p.cat)?p.cat:'outros';
+const mkCatNome=k=>MK_CATS.find(c=>c[0]===k)[1];
+function mkCatOpcoes(s,v){ s.textContent=''; MK_CATS.forEach(([k,t])=>{ const o=mkEl('option','Categoria: '+t); o.value=k; s.append(o); }); s.value=v; }
+function mkCatsDesenha(){ const d=$('mpCats'); d.innerHTML=MK_CATS.map(([k,t,i])=>'<button type="button" class="'+(mkCatSel===k?'on':'')+'" onclick="mkCatFiltra(\''+k+'\')"><i><svg viewBox="0 0 24 24">'+i+'</svg></i>'+t+'</button>').join(''); }
+function mkCatFiltra(k){ mkCatSel=mkCatSel===k?'':k; mkCatsDesenha(); mkRender(); }
 function mkBuscaMuda(){ mkBusca_=mkSemAc($('mkBusca').value.trim()); mkRender(); }
 function mkOrdemMuda(){ mkOrdem_=$('mkOrdem').value; mkRender(); }
 function mkFiltraPor(f){ mkFiltro=f; mkRender(); }
@@ -8061,7 +8076,8 @@ function mkRender(){
     $('mkLojas').hidden=nomes.length<2;
   }
   let l=mkItens.filter(({id,p})=>{
-    if(mkBusca_ && !(mkSemAc(p.nome).includes(mkBusca_)||mkSemAc(p.loja).includes(mkBusca_))) return false;
+    if(mkBusca_ && !(mkSemAc(p.nome).includes(mkBusca_)||mkSemAc(p.loja).includes(mkBusca_)||mkSemAc(mkCatNome(mkCatDe(p))).includes(mkBusca_))) return false;
+    if(mkCatSel && mkCatDe(p)!==mkCatSel) return false;
     if(mkFiltro==='pix') return !!p.pix;
     if(mkFiltro==='credito') return !!p.credito;
     if(mkFiltro==='dolar') return p.usd>0;
@@ -8073,15 +8089,12 @@ function mkRender(){
   l.sort(ord);
   $('mkContagem').textContent=l.length+' produto'+(l.length===1?'':'s')+(mkLoja?' nesta loja':'')+(mkBusca_||mkFiltro!=='todos'?' encontrado'+(l.length===1?'':'s'):'');
   if(!l.length){ const v=mkEl('div'); v.className='mk-vazio card'; v.append(mkEl('b','Nada encontrado'),mkEl('span','Tente outra busca ou limpe os filtros.')); lista.append(v); return; }
-  if(mkLoja){ l.forEach(({id,p})=>lista.appendChild(mkCartao(id,p))); return; }
-  const grupos=new Map(); l.forEach(x=>{ if(!grupos.has(x.p.loja)) grupos.set(x.p.loja,[]); grupos.get(x.p.loja).push(x); });
-  grupos.forEach((prods,loja)=>{
+  MK_CATS.forEach(([k,t])=>{
+    const prods=l.filter(x=>mkCatDe(x.p)===k); if(!prods.length) return;
     const sec=mkEl('section'); sec.className='mk-grupo';
     const top=mkEl('div'); top.className='mk-gtopo';
-    const av=mkEl('span',String(loja).replace(/^@/,'').charAt(0)); av.className='mk-av';
-    const nm=mkEl('div'); nm.append(mkEl('h3',String(loja)),mkEl('small',prods.length+' produto'+(prods.length===1?'':'s')));
-    const ver=mkEl('button','Ver loja'); ver.type='button'; ver.onclick=()=>{ mkAbre(loja); window.scrollTo(0,0); };
-    top.append(av,nm,ver);
+    const nm=mkEl('div'); nm.append(mkEl('h3',t),mkEl('small',prods.length+' produto'+(prods.length===1?'':'s')));
+    top.append(nm);
     const g=mkEl('div'); g.className='mk-grade'; prods.forEach(({id,p})=>g.appendChild(mkCartao(id,p)));
     sec.append(top,g); lista.append(sec);
   });
@@ -8109,6 +8122,7 @@ function mkCartao(id,p){
   if(!dono&&!pago) co.append(mkEl('small','Download liberado depois do pagamento'));
   const botao=(t,fn,sec)=>{ const b=mkEl('button',t); b.type='button'; if(sec) b.className='sec'; b.onclick=fn; co.append(b); };
   if(dono||pago){ co.append(mkEl('small',dono&&!pago?'Arquivos do produto ('+qtd+' PNG'+(qtd>1?'s':'')+')':'Pago · download liberado')); mkBotoesBaixar(co,id,p.nome,qtd,arq); }
+  if(vendedor){ const s=mkEl('select'); mkCatOpcoes(s,mkCatDe(p)); s.onchange=async()=>{ try{ await fs.collection('marketProdutos').doc(id).update({cat:s.value}); p.cat=s.value; toast('Categoria atualizada!'); mkRender(); }catch(err){ mkErro(err); } }; co.append(s); }
   if(vendedor) botao('Alterar preço',()=>mkAlteraPreco(id,p),true);
   if(vendedor&&temEst) botao(esgotado?'Renovar estoque':'Alterar estoque',async()=>{
     const v=prompt('Nova quantidade em estoque (1 a 100000):',''); if(v===null) return;
@@ -8230,7 +8244,7 @@ async function mkPublica(){
       feitos.push(k);
     }
     const b=fs.batch(); // produto + contador da loja na mesma gravação (o Firestore recusa passar do limite)
-    const prod={uid:usuario.uid, loja:mkMinha, nome, preco:(pix||credito)?preco:0, img, qtd:files.length, pix, credito, ts:Date.now()}; if(dolar) prod.usd=usd; if(estoque!==null) prod.estoque=estoque;
+    const prod={uid:usuario.uid, loja:mkMinha, nome, preco:(pix||credito)?preco:0, img, qtd:files.length, pix, credito, ts:Date.now(), cat:$('mkCat').value}; if(dolar) prod.usd=usd; if(estoque!==null) prod.estoque=estoque;
     b.set(fs.collection('marketProdutos').doc(id),prod);
     b.update(lojaRef,{usados:us+1}); await b.commit();
     $('mkNome').value=''; $('mkPreco').value=''; $('mkUsd').value=''; $('mkDolar').checked=false; mkDolarMuda(); $('mkEstoque').value=''; $('mkImg').value=''; toast('Produto publicado com '+files.length+' PNG'+(files.length>1?'s':'')+'.'); mkAbre(mkMinha);
@@ -9081,5 +9095,30 @@ body:has(#tab-cartao:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
 }
 </style>
 <style>.home-top .selo{color:#e8e8e8}.home-top .selo svg{width:60%;height:60%;margin:auto;display:block;fill:none;stroke:currentColor;stroke-width:1.6}.home-top .selo img{width:100%;height:100%;object-fit:cover;border-radius:50%}</style>
+<style>
+/* Marketplace no layout preto e dourado */
+body:has(#tab-market:not([hidden])){background:#050505}
+body:has(#tab-market:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
+#tab-market:not([hidden]){display:block;grid-column:1/-1;min-width:0;color:#fff;padding-bottom:140px;--ink:#fff;--mut:#bbb;--card:#0d0c0a;--line:#4a3a18;--olive:#8a6a20;--olive2:#e2bd72;--pix:#a87b22;--gold2:#e8bd62}
+#tab-market .mp-barra{display:flex;align-items:center;justify-content:space-between;font:18px Georgia,serif}
+#tab-market .mp-barra span{display:flex;align-items:center;gap:8px}.mp-barra img{width:48px;height:48px;border-radius:50%}
+#tab-market .mp-barra button{width:44px;margin:0;padding:0;background:none;border:0;color:#fff;font-size:28px}
+.mp-topo h1{margin:8px 0 0;font-size:22px;color:#fff}.mp-topo p{margin:2px 0 10px;font-size:13px;color:#ccc}
+#tab-market #mkBusca{margin:0 0 12px;border-radius:14px;background:#141414;border:1px solid #5c481d;color:#fff;padding:13px}
+#tab-market .mk-hero{background-color:#0d0b07;border:1px solid #8a6d35;border-radius:18px;margin-bottom:12px}
+#tab-market .mk-hero:not(.tem-fundo){background-image:radial-gradient(80% 90% at 100% 50%,#5a431399,transparent)}
+#tab-market .mk-hero h2{font:700 24px Georgia,serif;max-width:12em}
+#tab-market .mp-comprar{width:auto;align-self:flex-start;background:linear-gradient(#f6d58a,#a87b22);color:#201600;border:0;border-radius:99px;font-weight:700}
+#tab-market .mp-cats>div:first-child{display:flex;justify-content:space-between;align-items:center}
+#tab-market .mp-cats>div:first-child button{width:auto;margin:0;background:none;border:0;color:#ddd;font-size:13px}
+#mpCats{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+#tab-market #mpCats button{flex:1 0 58px;margin:0;padding:0;background:none;border:0;color:#fff;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#mpCats i{width:50px;height:50px;border-radius:50%;border:1px solid #8a6d35;display:grid;place-items:center;background:#0d0c0a}
+#mpCats .on i{background:#5a4313;border-color:#f6d58a}
+#mpCats svg{width:26px;height:26px;fill:none;stroke:#e8d3a0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tab-market .mp-store{display:flex;align-items:center;gap:16px;text-align:left;margin:6px 0 14px;padding:14px 18px;border:1px solid #8a6d35;border-radius:16px;background:linear-gradient(110deg,#2a2110,#050505 60%);color:#ccc;font-size:12px}
+.mp-store i{font-size:34px;font-style:normal}.mp-store b{display:block;font:20px Georgia,serif;color:#e8bd62}
+#tab-market:not([data-mkaba="comprar"]) :is(.mp-cats,.mp-store){display:none!important}
+</style>
 </body>
 </html>

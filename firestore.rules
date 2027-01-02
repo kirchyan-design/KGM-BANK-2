@@ -362,6 +362,11 @@ service cloud.firestore {
         && (!('estoque' in request.resource.data) || (request.resource.data.estoque is int && request.resource.data.estoque >= 1 && request.resource.data.estoque <= 100000))
         && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados == get(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('usados', 0) + 1
         && getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.usados <= getAfter(/databases/$(database)/documents/marketLojas/$(request.resource.data.loja)).data.get('limite', 10);
+      // Categoria: só o vendedor altera.
+      allow update: if request.auth != null && !bloqueada()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cat'])
+        && request.resource.data.cat in ['eletronicos','moda','casa','beleza','esporte','outros'];
       // Estoque: o vendedor renova/altera (0 a 100000); o comprador baixa 1 unidade, só junto com o registro da própria compra.
       allow update: if request.auth != null && !bloqueada()
         && resource.data.uid == request.auth.uid
