@@ -758,6 +758,7 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
   <div class="ola" id="ola"><h2>Olá!</h2><p id="olaSub">Seja bem-vindo(a)</p></div>
     
 <div class="hero saldo-card" id="hero" role="button" tabindex="0" onclick="alternaSaldo()" onkeydown="if(event.key==='Enter')alternaSaldo()" aria-label="Mostrar ou esconder o saldo"><span class="sc-ic"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h2"/></svg></span><div class="sc-txt"><span class="lbl">Seu saldo</span><div class="saldo" id="saldo"></div></div><span class="sc-olho" id="olho"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div id="contaLinha"></div></div>
+    <button type="button" class="full" id="agConta" onclick="copiaAgConta()" aria-label="Copiar agência e conta" hidden></button>
     <div class="seg" id="moedaSeg"><button type="button" id="sgBrl" onclick="moedaSaldo('brl')">Real (R$)</button><button type="button" id="sgUsd" onclick="moedaSaldo('usd')">Dólar (US$)</button></div>
 <button type="button" class="full" id="usdAtalho" onclick="aba('invest');invVai('cardUsd')" hidden>Comprar, enviar ou vender dólar</button>
 
@@ -2520,7 +2521,19 @@ function desenhaExtrato(){ pxDesenha();
   const q=semAcento(($('buscaMov')||{}).value||''), lista=db.mov.map((m,k)=>[m,k]).filter(([m])=>!q||achaMov(m,q));
   $('extrato').innerHTML = lista.length ? lista.map(([m,i])=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${m.data}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i})">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('') : '<p class="msg">'+(q ? 'Nenhuma transação encontrada para essa busca.' : 'Nenhuma movimentação ainda.')+'</p>';
 }
-function desenha(){ temaDaConta(); balaoCofre(); metaisDesenha();
+// Agência única; o número da conta é calculado a partir do ID da conta (igual em todos os aparelhos, sem precisar salvar)
+const AGENCIA_KGM='0001';
+function numeroConta(uid){
+  let h=2166136261;
+  for(let i=0;i<uid.length;i++){ h^=uid.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  const n=String(h%100000000).padStart(8,'0');
+  const dv=[...n].reduce((a,d,i)=>a+Number(d)*(9-i),0)%11%10;
+  return n+'-'+dv;
+}
+const textoConta = uid => 'Agência '+AGENCIA_KGM+' · Conta '+numeroConta(uid);
+function desenhaAgConta(){ const e=$('agConta'); e.hidden=!usuario; e.textContent=usuario?textoConta(usuario.uid)+' · Copiar':''; }
+function copiaAgConta(){ if(!usuario) return; navigator.clipboard?.writeText(textoConta(usuario.uid)).then(()=>toast('Agência e conta copiadas.'),()=>toast('Não foi possível copiar.')); }
+function desenha(){ desenhaAgConta(); temaDaConta(); balaoCofre(); metaisDesenha();
   const h=new Date().getHours();
   $('avatar').innerHTML = db.foto ? '<img alt="Sua foto" src="'+db.foto+'">' : SVG_PESSOA;
   atualizaPerfil(); desenhaContatos(); desenhaInvest(); desenhaCartao(); desenhaEmpresa(); desenhaFolha();
@@ -6933,7 +6946,7 @@ html[data-layout="pro"] #login .card{border-radius:24px;padding:20px}
 }catch(e){}})();
 </script>
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('nativo');}catch(e){}</script>
-<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div></div><b id="pfNome" class="pf-nome"></b><p class="msg" id="pfMsg"></p></div></div>
+<div id="perfilView" class="pf-view" hidden><div class="pf-box"><div class="pf-top"><button type="button" onclick="fechaPerfil()" aria-label="Voltar">←</button><b>Perfil</b></div><div class="pf-id"><div class="avatar pf-av" id="pfAv" onclick="pfAmplia()"></div></div><b id="pfNome" class="pf-nome"></b><p class="msg" id="pfConta"></p><p class="msg" id="pfMsg"></p></div></div>
 <script>
 // ----- Perfil de cada usuário: abre ao tocar na foto ou no @ (feed, comentários, listas); mostra a foto de perfil e as fotos que a pessoa publicou -----
 let pfSeq=0, pfUid='', pfNomeAt='';
@@ -6951,6 +6964,7 @@ async function abrePerfil(uid,nome){
   if(typeof stAtual!=='undefined' && stAtual && !$('stView').hidden){ clearTimeout(stTimer); $('stView').classList.add('pausa'); }
   $('perfilView').hidden=false; $('perfilView').scrollTop=0;
   $('pfNome').textContent=(nome?'@'+nome:'Usuário')+(eu?' (você)':'');
+  $('pfConta').textContent=uid?textoConta(uid):'';
   $('pfMsg').textContent='';
   pintaAvatar($('pfAv'),uid,nome); carregaPerfilFeed(uid);
   if(!fs){ $('pfMsg').textContent='Entre na sua conta para ver o perfil.'; }
