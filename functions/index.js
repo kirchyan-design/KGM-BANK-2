@@ -51,7 +51,8 @@ exports.avisaPixRecebido = onDocumentCreated({ document: 'pix/{id}', region: REG
   const p = event.data && event.data.data();
   if (!p || !p.para_uid || !(p.valor > 0)) return;
   const de = (p.de_nome ? '@' + String(p.de_nome).replace(/^@/, '') : '') || 'alguém';
-  await envia(await aparelhos(p.para_uid), 'Pix recebido', 'Você recebeu ' + brl(p.valor) + ' de ' + de + '.', 'pix');
+  const ted = p.forma === 'ted';
+  await envia(await aparelhos(p.para_uid), ted ? 'TED a caminho' : 'Pix recebido', (ted ? 'Cai no próximo dia útil: ' : 'Você recebeu ') + brl(p.valor) + ' de ' + de + '.', 'pix');
 });
 
 exports.avisaNovoProduto = onDocumentCreated({ document: 'lojaProdutos/{id}', region: REGION }, async (event) => {
