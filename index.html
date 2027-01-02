@@ -2407,7 +2407,7 @@ function pintaSaldo(){
   const inicio=!$('ola').hidden, usd=inicio && moedaHome==='usd'; $('moedaSeg').hidden=!inicio; // a escolha da moeda vale só na tela inicial
   $('sgBrl').classList.toggle('on',!usd); $('sgUsd').classList.toggle('on',usd); $('usdAtalho').hidden=!usd;
   const c=(db.usdMov||[]).reduce((t,m)=>t+m.c,0);
-  $('saldo').textContent = saldoOculto ? '•••••••••' : usd ? 'US$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : (ehIlimitado() ? 'ILIMITADO' : brl(db.saldo));
+  $('saldo').textContent = saldoOculto ? '•••••••••' : usd ? (ehIlimitado() ? 'ILIMITADO' : 'US$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})) : (ehIlimitado() ? 'ILIMITADO' : brl(db.saldo));
 }
 let saldoOculto=false; try{ saldoOculto = localStorage.getItem('kgm_saldo_oculto')==='1'; }catch(e){}
 const ICONE_OLHO='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -3739,6 +3739,11 @@ function aplicaPlano(){
     db.planoCreditado=planoDoc.pagoEm; const dif=arred2(pl.limite-db.saldo); db.saldo=pl.limite;
     db.mov.unshift({desc:'Plano '+pl.nome+': valor da conta renovado',v:dif,data:new Date().toLocaleString('pt-BR')}); mudou=true;
   }
+  // Prime e Gold: o dólar recebe a mesma quantidade da conta em reais, a cada pagamento (repõe, não soma)
+  if(planoId()!=='classic'&&pl.limite&&!ehIlimitado()&&db.planoUsd!==planoDoc.pagoEm){
+    db.planoUsd=planoDoc.pagoEm; mudou=true;
+    usdLanca(Math.round(pl.limite*100)-usdCent(),'Plano '+pl.nome+': saldo em dólar renovado','plano'+planoDoc.pagoEm);
+  }
   if(mudou){ salvar(); desenha(); }
 }
 function escutaPlano(){
@@ -3746,7 +3751,7 @@ function escutaPlano(){
   if(unsubPlano) unsubPlano(); planoDoc=null; planoUid=null; const uid=usuario.uid; planoOuvindo=uid;
   unsubPlano=fs.collection('planos').doc(uid).onSnapshot({includeMetadataChanges:true},d=>{
     if(d.metadata.fromCache) return;
-    planoUid=uid; planoDoc=d.exists?d.data():null; aplicaPlano(); desenhaPlanos(); desenhaCartao();
+    planoUid=uid; planoDoc=d.exists?d.data():null; aplicaPlano(); desenha(); desenhaUsd(); desenhaPlanos(); desenhaCartao();
   },()=>{ planoUid=null; planoOuvindo=null; });
 }
 setInterval(()=>{ escutaPlano(); aplicaPlano(); }, 5000);
@@ -3755,7 +3760,7 @@ function desenhaPlanos(){
   const id=planoId(), lim=v=>v?brl(v):'Ilimitado';
   const item=(k)=>{ const p=PLANOS[k];
     const l=k==='classic'?['Grátis, com as funções básicas do app','Cofrinho '+p.cof+'% ao dia']
-      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Conta com '+lim(p.limite)+', renovada a cada mensalidade paga (não acumula)',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred),'Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'].concat(k==='diamond'?['Até 2 pessoas para compartilhar o cartão']:[]);
+      :['Adesão R$ '+p.adesao+' · mensalidade R$ '+p.mensal+' (dinheiro real)',k==='diamond'?'Conta ilimitada':'Conta com '+lim(p.limite)+', renovada a cada mensalidade paga (não acumula)',k==='diamond'?'Cartão de crédito ilimitado':'Limite de crédito '+lim(p.cred)].concat(k==='diamond'?['Dólar ilimitado','Ouro KGM ilimitado','Diamante KGM ilimitado']:['Saldo em dólar de '+usdTxt(p.limite*100)+', renovado a cada mensalidade paga (não acumula)'],['Cofrinho '+p.cof+'% ao dia',p.mods+' modificações no app por mês'],k==='diamond'?['Até 2 pessoas para compartilhar o cartão']:[]);
     return '<div class="card"><img class="pl-img" src="cartao-modelo-'+k+'.png" alt="Cartão KGM '+p.nome+'" loading="lazy"><h2>Cartão '+p.nome+(k===id?' · seu plano':'')+'</h2><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(k!=='classic'&&k!==id?'<p>Para aderir ao '+p.nome+', fale com a KGM no Instagram <b>@_kgm.bank</b> e informe seu usuário'+(usuario&&usuario.displayName?': <b>@'+esc(usuario.displayName.replace(/^@/,''))+'</b>':'')+'. O pagamento é em dinheiro real.</p><a class="pl-ig" href="https://instagram.com/_kgm.bank" target="_blank" rel="noopener">Aderir pelo Instagram</a>':'')+'</div>'; };
   b.innerHTML=(id!=='classic'?'<p class="msg">Plano vence em '+new Date(planoVence()).toLocaleDateString('pt-BR')+' (tolerância de '+PLANO_TOLERANCIA+' dias).</p>':'')+Object.keys(PLANOS).map(item).join('');
   $('ctAdmin').hidden=!ehKgm();
@@ -6221,7 +6226,7 @@ function desenhaUsd(){
   desenhaEmpUsd();
   if(!$('usdSaldo')) return;
   pintaSaldo();
-  $('usdSaldo').textContent=usdTxt(usdCent());
+  $('usdSaldo').textContent=ehIlimitado()?'Ilimitado':usdTxt(usdCent());
   const h=(db.inv&&db.inv.at||[]).find(x=>x.sym==='USD'); $('usdMover').hidden=!h; if(h) $('usdMover').textContent='Mover meus '+usdTxt(Math.floor(h.qtd*100))+' já comprados para o saldo';
   const box=$('usdHist'); box.textContent='';
   (db.usdMov||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,10).forEach(m=>{ const p=document.createElement('p'); p.textContent=new Date(m.ts).toLocaleDateString('pt-BR')+' · '+m.desc+' · '+(m.c<0?'- ':'+ ')+usdTxt(Math.abs(m.c)); box.appendChild(p); });
