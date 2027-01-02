@@ -5411,7 +5411,8 @@ function empCorpDesenha(){
   const c=empConta();
   if(!c.corp){ let n; do{ n=novoCartao(); }while([db.cartao,db.credito].some(x=>x&&x.num===n.num)); c.corp={num:n.num,val:n.val,cvv:n.cvv,bloq:false}; salvar(); }
   const k=c.corp, p=planoId(), num=String(k.num).replace(/\s/g,'');
-  $('ecCartao').innerHTML='<div style="aspect-ratio:1.586;max-width:380px;margin:0 auto 10px;border-radius:16px;padding:18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-shadow:0 1px 3px #000;border:1px solid #c9a24b;background:linear-gradient(135deg,'+EMP_COR[p]+')"><div style="display:flex;justify-content:space-between"><b>KGM BANK</b><span>CORPORATIVO · '+EMP_PLANO[p]+'</span></div><div style="font:18px monospace;letter-spacing:1px">'+esc(ecVer?num.replace(/(.{4})/g,'$1 '):'•••• •••• •••• '+num.slice(-4))+'</div><div style="display:flex;justify-content:space-between;font-size:12px"><span>Validade '+esc(ecVer?k.val:'••/••')+'</span><span>CVV '+esc(ecVer?k.cvv:'•••')+'</span></div><b style="overflow-wrap:anywhere">'+esc(String(db.empresa.nome).toUpperCase())+'</b></div>';
+  if(!$('cv_emp')) $('ecCartao').innerHTML='<div class="cvimg-w"><canvas class="cvimg" id="cv_emp" width="1600" height="940" style="width:100%;height:auto" role="img" aria-label="Cartão corporativo KGM Bank"></canvas></div>';
+  pintaModelo($('cv_emp'),{num, val:k.val, cvv:k.cvv, nome:String(db.empresa.nome).replace(/^@+/,'').toUpperCase(), rot:'CORPORATIVO', diamond:ehCofre(), mostra:ecVer, bloq:!!k.bloq}).catch(()=>{ $('ecCartao').innerHTML='<p class="msg">Não foi possível carregar a imagem do cartão.</p>'; });
   $('ecBloq').textContent=k.bloq?'Desbloquear':'Bloquear'; $('ecFolha').hidden=!ehFolha();
   const s=$('ecPort'), ant=s.value; s.innerHTML='<option value="">Dono da empresa</option>'+ecFunc().map(u=>'<option value="'+esc(u)+'">@'+esc(u)+'</option>').join(''); s.value=ecFunc().includes(ant)?ant:'';
 }
@@ -9245,6 +9246,34 @@ body:has(#tab-config:not([hidden])) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalh
     sec('M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2','Novidades'),
     dobra('#novListaCfg',sino,'Últimas atualizações','As 7 novidades mais recentes'));
   t.append(document.getElementById('versaoInfo'));
+})();
+</script>
+<style>
+/* Layout preto e dourado nas demais páginas */
+:is(body:has(#tab-empresa:not([hidden])),body:has(#tab-funcionarios:not([hidden])),body:has(#tab-emprestimo:not([hidden])),body:has(#tab-conjunta:not([hidden])),body:has(#tab-contatos:not([hidden])),body:has(#tab-cofre:not([hidden])),body:has(#tab-loja:not([hidden])),body:has(#tab-presentes:not([hidden])),body:has(#tab-meuspres:not([hidden])),body:has(#tab-quadro:not([hidden])),body:has(#tab-ia:not([hidden])),body:has(#tab-sorteio:not([hidden])),body:has(#tab-online:not([hidden])),body:has(#tab-saldos:not([hidden]))){background:#050505}
+:is(body:has(#tab-empresa:not([hidden])),body:has(#tab-funcionarios:not([hidden])),body:has(#tab-emprestimo:not([hidden])),body:has(#tab-conjunta:not([hidden])),body:has(#tab-contatos:not([hidden])),body:has(#tab-cofre:not([hidden])),body:has(#tab-loja:not([hidden])),body:has(#tab-presentes:not([hidden])),body:has(#tab-meuspres:not([hidden])),body:has(#tab-quadro:not([hidden])),body:has(#tab-ia:not([hidden])),body:has(#tab-sorteio:not([hidden])),body:has(#tab-online:not([hidden])),body:has(#tab-saldos:not([hidden]))) :is(.home-top,#ola,#hero,#moedaSeg,#usdAtalho){display:none}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos){grid-column:1/-1;min-width:0;color:#fff;--ink:#fff;--mut:#b9b9b9;--card:#0d0c0a;--bg:#050505;--line:#4a3a18;--olive:#8a6a20;--olive2:#e2bd72;--pix:#a87b22;--gold2:#e8bd62}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos):not(#tab-ia){padding-bottom:140px}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos) .card{background:linear-gradient(150deg,#16130d,#060606 60%);border:1px solid #5c481d;border-radius:18px;color:#fff;box-shadow:inset 0 1px 0 #ffffff14;margin-top:12px}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos) .card>h2{display:flex;align-items:center;gap:10px;color:#f0c46a;font-size:15px;text-transform:uppercase}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos) .card>h2::after{content:"";flex:1;height:1px;background:#8a6d35}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos) :is(input:not([type=checkbox]):not([type=file]),select,textarea){background:#121212;color:#fff;border-color:#5c481d;border-radius:14px}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos) button:not(.sec):not(.pg-volta){border-radius:14px}
+:is(#tab-empresa,#tab-funcionarios,#tab-emprestimo,#tab-conjunta,#tab-contatos,#tab-cofre,#tab-loja,#tab-presentes,#tab-meuspres,#tab-quadro,#tab-ia,#tab-sorteio,#tab-online,#tab-saldos) button.sec{background:#14110b;color:#f0d9a4;border:1px solid #5c481d;border-radius:14px}
+.pg-topo .pg-barra{display:flex;align-items:center;justify-content:center;gap:8px;position:relative;font:18px Georgia,serif;color:#fff}
+.pg-topo img{width:48px;height:48px;border-radius:50%}
+.pg-topo button.pg-volta{position:absolute;left:0;width:44px;margin:0;padding:0;background:none;border:0;color:#fff;font-size:30px}
+.pg-topo h1{margin:10px 0 0;font-size:26px;color:#fff}.pg-topo p{margin:2px 0 6px;font-size:13px;color:#bbb}
+</style>
+<script>
+(function(){
+  const logo=document.querySelector('.mn-marca img').src, P={empresa:['Minha Empresa','Conta, cartão corporativo e chaves da sua empresa'],funcionarios:['Funcionários e folha','Pagamentos da sua equipe'],emprestimo:['Empréstimo','Crédito KGM Bank'],conjunta:['Conta conjunta','Dinheiro compartilhado'],contatos:['Lista de contatos','Pessoas e empresas'],cofre:['Cofre','Guarde seu dinheiro com segurança'],loja:['Loja KGM','Skins e produtos exclusivos'],presentes:['Presentes KGM','Mimos para você'],meuspres:['Meus presentes','O que você recebeu'],quadro:['Quadro de avisos','Novidades do KGM Bank'],ia:['Assistente','Sua assistente virtual'],sorteio:['Sorteio KGM','Resultados e prêmios'],online:['Online agora','Usuários conectados'],saldos:['Saldos dos usuários','Painel do KGM']};
+  Object.entries(P).forEach(([k,[t,s]])=>{
+    const sec=document.getElementById('tab-'+k); if(!sec) return;
+    const d=document.createElement('div'); d.className='pg-topo';
+    d.innerHTML='<div class="pg-barra"><button type="button" class="pg-volta" aria-label="Voltar">‹</button><img alt="" src="'+logo+'">KGM BANK</div><h1>'+t+'</h1><p>'+s+'</p>';
+    d.querySelector('button').onclick=()=>irPara('inicio'); sec.prepend(d);
+  });
 })();
 </script>
 </body>
