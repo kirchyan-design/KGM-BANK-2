@@ -1515,6 +1515,10 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
     </div>
     <div class="card emp-res" id="empResumo" hidden></div>
     <div class="card" id="empPlanos"><h2>Dinheiro automático na criação</h2><p class="msg">A conta já nasce desbloqueada e o valor cai direto na conta da empresa:<br>Classic: R$ 1 bilhão<br>PRIME: R$ 5 bilhões<br>Black: R$ 10 bilhões<br>Diamond: R$ 15 bilhões</p></div>
+    <div class="card" id="empLogoCard" hidden><h2>Logo da empresa</h2><img id="empLogoVer" alt="Logo da empresa" style="display:block;max-width:60%;max-height:160px;margin:0 auto 10px" hidden>
+      <input type="file" id="empLogoIn" accept="image/png" hidden onchange="empLogoEscolhe(this)">
+      <button type="button" class="full2" onclick="$('empLogoIn').click()">Carregar logo (PNG)</button>
+      <button type="button" class="sec full2" id="empLogoRem" onclick="if(confirm('Remover a logo?')){delete empConta().logo;salvar();empCorpDesenha()}" hidden>Remover logo</button></div>
     <div class="card" id="empCorp" hidden><h2>Cartão corporativo</h2><div id="ecCartao"></div>
       <div class="cbtns"><button type="button" class="sec" onclick="ecVer=!ecVer;empCorpDesenha()">Ver / ocultar dados</button><button type="button" class="sec" id="ecBloq" onclick="const k=empConta().corp;k.bloq=!k.bloq;salvar();empCorpDesenha()">Bloquear</button></div>
       <label for="ecPort">Funcionário (precisa estar na folha)</label><select id="ecPort"></select>
@@ -3316,7 +3320,7 @@ function desenhaCartaoCanvas(cv, img, d){ // d: {num, val, cvv, nome, rot, mostr
 }
 function dadosParaCartao(tipo, completo){
   const T=CARTAO_TIPOS[tipo], c=T.dado(); if(!c) return null;
-  return {num:c.num, val:c.val, cvv:c.cvv, nome:(c.nome||nomeTitular()), rot:ehCofre()?'DIAMOND':T.rot, diamond:ehCofre(), grifa:ehCofre()&&!!c.grifa, mostra: completo || T.ver(), bloq:!!c.bloq};
+  return {num:c.num, val:c.val, cvv:c.cvv, nome:(c.nome||nomeTitular()), rot:ehCofre()?'DIAMOND':T.rot, diamond:ehCofre(), grifa:ehCofre()&&!!c.grifa, mostra: completo || T.ver(), bloq:!!c.bloq, logo: tipo==='corp' ? ((db.emp&&db.emp.logo)||'') : ''};
 }
 function cartaoCanvasHtml(tipo){ const T=CARTAO_TIPOS[tipo], c=T.dado();
   return '<div class="cvimg-w"><canvas class="cvimg" id="cv_'+tipo+'" width="1586" height="992" role="img" aria-label="Cartão de '+T.nome+' KGM Bank"></canvas></div>'+
@@ -3341,7 +3345,7 @@ function grifaNome(tipo){
 }
 const imgPlano={}; // arte do cartão de cada plano (classic, prime, gold, diamond)
 async function pintaModelo(cv,d){ // arte Classic com os dados do cliente; o cartão Diamond do Cofre mantém a arte própria
-  if(d.diamond) return desenhaCartaoCanvas(cv, await carregaModeloCartao(true), d);
+  if(d.diamond){ desenhaCartaoCanvas(cv, await carregaModeloCartao(true), d); return pintaLogo(cv,d); }
   const pid=planoId(); // o cartão segue o plano ativo da conta
   if(!imgPlano[pid]) imgPlano[pid]=await new Promise((ok,erro)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=erro; im.src='cartao-modelo-'+pid+'.png'; });
   cv.width=1600; cv.height=940;
@@ -3353,6 +3357,7 @@ async function pintaModelo(cv,d){ // arte Classic com os dados do cliente; o car
   txt('VALIDADE '+d.val+'   CVV '+(d.mostra?d.cvv:'•••'), 110, 756, 48, 900);
   txt(String(d.nome).toUpperCase(), 110, 850, 58, 1000);
   txt(String(d.rot).toUpperCase(), 1230, 850, 52, 300);
+  await pintaLogo(cv,d);
   if(d.bloq){ x.fillStyle='rgba(0,0,0,.6)'; x.fillRect(40,40,1520,860); x.fillStyle='#fff'; x.font='700 110px sans-serif'; x.textAlign='center'; x.fillText('BLOQUEADO',800,500); x.textAlign='start'; }
 }
 async function pintaCartaoTela(tipo){
@@ -5406,13 +5411,30 @@ const EMP_PLANO={classic:'Classic',prime:'PRIME',gold:'Black',diamond:'Diamond'}
 const EMP_COR={classic:'#5a6270,#262b33',prime:'#1d4f9c,#0a1a38',gold:'#2b2b2b,#000',diamond:'#9fd8e8,#3a6f86'};
 let ecVer=false;
 const ecFunc=()=>(FD().folha||[]).map(f=>f.user);
+function empLogoEscolhe(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  if(f.type!=='image/png') return toast('Escolha uma imagem PNG.');
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onerror=()=>{ URL.revokeObjectURL(url); toast('Não foi possível abrir a imagem.'); };
+  im.onload=()=>{ URL.revokeObjectURL(url); let m=400, out;
+    do{ const k=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); out=c.toDataURL('image/png'); m=Math.round(m*.8); }while(out.length>150000&&m>60);
+    empConta().logo=out; salvar(); empCorpDesenha(); toast('Logo impressa no cartão corporativo.'); };
+  im.src=url;
+}
+async function pintaLogo(cv,d){ // logo da empresa à direita, abaixo do nome do plano
+  if(!d.logo) return;
+  const im=await new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=d.logo; }); if(!im) return;
+  const W=cv.width, H=cv.height, k=Math.min(W*.24/im.width,H*.30/im.height), w=im.width*k, h=im.height*k, x=cv.getContext('2d');
+  x.save(); if(d.bloq) x.globalAlpha=.35; x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=12; x.drawImage(im,W*.82-w/2,H*.43-h/2,w,h); x.restore();
+}
 function empCorpDesenha(){
-  const tem=!!(db.empresa&&db.empresa.nome); $('empPlanos').hidden=tem; $('empCorp').hidden=!tem||ehEmpresarial(); if($('empCorp').hidden) return;
+  const tem=!!(db.empresa&&db.empresa.nome); $('empPlanos').hidden=tem; $('empLogoCard').hidden=!tem;
+  const lg=tem?empConta().logo:''; $('empLogoVer').hidden=!lg; $('empLogoRem').hidden=!lg; if(lg) $('empLogoVer').src=lg; $('empCorp').hidden=!tem||ehEmpresarial(); if($('empCorp').hidden) return;
   const c=empConta();
   if(!c.corp){ let n; do{ n=novoCartao(); }while([db.cartao,db.credito].some(x=>x&&x.num===n.num)); c.corp={num:n.num,val:n.val,cvv:n.cvv,bloq:false}; salvar(); }
   const k=c.corp, p=planoId(), num=String(k.num).replace(/\s/g,'');
   if(!$('cv_emp')) $('ecCartao').innerHTML='<div class="cvimg-w"><canvas class="cvimg" id="cv_emp" width="1600" height="940" style="width:100%;height:auto" role="img" aria-label="Cartão corporativo KGM Bank"></canvas></div>';
-  pintaModelo($('cv_emp'),{num, val:k.val, cvv:k.cvv, nome:String(db.empresa.nome).replace(/^@+/,'').toUpperCase(), rot:'CORPORATIVO', diamond:ehCofre(), mostra:ecVer, bloq:!!k.bloq}).catch(()=>{ $('ecCartao').innerHTML='<p class="msg">Não foi possível carregar a imagem do cartão.</p>'; });
+  pintaModelo($('cv_emp'),{num, val:k.val, cvv:k.cvv, nome:String(db.empresa.nome).replace(/^@+/,'').toUpperCase(), rot:'CORPORATIVO', diamond:ehCofre(), mostra:ecVer, bloq:!!k.bloq, logo:c.logo||''}).catch(()=>{ $('ecCartao').innerHTML='<p class="msg">Não foi possível carregar a imagem do cartão.</p>'; });
   $('ecBloq').textContent=k.bloq?'Desbloquear':'Bloquear'; $('ecFolha').hidden=!ehFolha();
   const s=$('ecPort'), ant=s.value; s.innerHTML='<option value="">Dono da empresa</option>'+ecFunc().map(u=>'<option value="'+esc(u)+'">@'+esc(u)+'</option>').join(''); s.value=ecFunc().includes(ant)?ant:'';
 }
