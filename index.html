@@ -746,6 +746,7 @@ html[data-tema="royal"] body :is(header.top,nav,#moedaSeg){background:#0D1B2A!im
 html[data-tema="royal"] body :is(.card,#hero.saldo-card){background:#14283D!important}
 html[data-tema="royal"] body #moedaSeg button.on{background:#55B8FF!important;color:#07111F!important}
 </style>
+<style>#tab-cartao.oculta{visibility:hidden}</style>
 </head>
 <body>
 <div id="intro" role="dialog" aria-label="Introdução do KGM Bank"><video id="introVideo" playsinline webkit-playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video><button id="introSom" type="button" hidden>🔊 Ativar som</button></div>
@@ -2170,7 +2171,7 @@ function aba(n){
   ['inicio','pix','config','contatos','invest','cartao','emprestimo','conjunta','empresa','funcionarios','presentes','meuspres','quadro','loja','saldos','online','market','sorteio','ia','cofre'].forEach(x=>{ $('tab-'+x).hidden = x!==n; const b=$('b-'+x); if(b) b.classList.toggle('on', x===n); });
   if(n==='presentes' && typeof desenhaMimo==='function') desenhaMimo();
   if(n==='meuspres') desenhaMeusPres();
-  if(typeof protegeLoja==='function') protegeLoja(n==='loja'||n==='market'); if(n==='loja') desenhaLoja();
+  if(typeof protegeLoja==='function') protegeLoja(n==='loja'||n==='market'||n==='cartao'); if(n==='loja') desenhaLoja();
   $('hero').hidden = n==='market'||n==='config'||n==='contatos'||n==='empresa'||n==='funcionarios'||n==='presentes'||n==='meuspres'||n==='quadro'||n==='loja'||n==='saldos'||n==='online'||n==='sorteio'||n==='ia'||n==='cofre';
   $('ola').hidden = n!=='inicio'; pintaSaldo();
   $('b-mais').classList.toggle('on', ['config','contatos','empresa','funcionarios','presentes','meuspres','quadro','loja','saldos','online','emprestimo','conjunta','market','sorteio','ia','cofre'].includes(n));
@@ -6204,12 +6205,12 @@ function skAcao(id){ const x=skinPor(id); if(!x) return; if(skinTem(x)) skAtiva(
 function skinCompraOk(id,cb){ desenhaSkinsConfig(); skAbre(id,true); toast('Skin liberada! Toque em "Usar esta skin".'+(cb?' Cashback de '+brl(cb)+' no seu saldo.':'')); }
 // Proteção contra print/cópia na aba Loja. No APK, o Android bloqueia o print de verdade (FLAG_SECURE, ver workflow do APK).
 // No navegador/site não existe bloqueio total: aqui só escondemos a imagem nos atalhos de captura, ao trocar de janela e ao imprimir.
-const lojaAberta = () => ['tab-loja','tab-market'].some(id=>{ const t=$(id); return !!t && !t.hidden; }); // vale para a Loja KGM e para o KGM Marketplace
+const lojaAberta = () => ['tab-loja','tab-market','tab-cartao'].some(id=>{ const t=$(id); return !!t && !t.hidden; }); // vale para a Loja KGM e para o KGM Marketplace
 function protegeLoja(on){ try{ if(window.KgmSecure && window.KgmSecure.proteger) window.KgmSecure.proteger(!!on); }catch(e){} if(!on) lojaOculta(false); }
-function lojaOculta(v){ ['tab-loja','tab-market'].forEach(id=>{ const t=$(id); if(t) t.classList.toggle('oculta', !!v); }); }
+function lojaOculta(v){ ['tab-loja','tab-market','tab-cartao'].forEach(id=>{ const t=$(id); if(t) t.classList.toggle('oculta', !!v); }); }
 (function(){
   const campo = e => !!(e.target && e.target.closest && e.target.closest('input,textarea')); // digitar e colar nos campos continua funcionando
-  const dentro = e => !!(e.target && e.target.closest && e.target.closest('#tab-loja,#tab-market'));
+  const dentro = e => !!(e.target && e.target.closest && e.target.closest('#tab-loja,#tab-market,#tab-cartao'));
   ['contextmenu','dragstart','selectstart','copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{ if(lojaAberta() && !campo(e) && (dentro(e)||ev==='copy'||ev==='cut')) e.preventDefault(); }));
   const limpaClip=()=>{ try{ navigator.clipboard && navigator.clipboard.writeText(' '); }catch(e){} };
   document.addEventListener('keydown',e=>{
