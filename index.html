@@ -1563,7 +1563,7 @@ body:has(#ola:not([hidden])) .home-top .sino{border-color:#555}
 body:has(#ola:not([hidden]))::before{content:"";position:absolute;right:0;top:70px;width:200px;height:210px;background:url(home-templo.webp) right top/contain no-repeat;pointer-events:none}
 body:has(#ola:not([hidden])) #hero.saldo-card{background:linear-gradient(135deg,#1c1c1f,#050505 55%,#121214);border:1px solid #55555c;box-shadow:0 8px 24px #000c;border-radius:18px;padding-bottom:18px;position:relative;z-index:1}
 body:has(#ola:not([hidden])) #hero .sc-ic{display:none}
-body:has(#ola:not([hidden])) #contaLinha{display:block;width:100%;font-size:14px;color:#c9c9ce;margin-top:8px;white-space:pre-wrap}
+body:has(#ola:not([hidden])) #contaLinha{display:none;width:100%;font-size:14px;color:#c9c9ce;margin-top:8px;white-space:pre-wrap}
 body:has(#ola:not([hidden])) #moedaSeg{margin:8px 0 0;background:#0c0c0e}
 body:has(#ola:not([hidden])) #moedaSeg button.on{background:linear-gradient(#eee,#a9a9ae);color:#111}
 body:has(#ola:not([hidden])) #tab-inicio:not([hidden]){display:flex;flex-direction:column}
@@ -2549,7 +2549,7 @@ function desenha(){ desenhaAgConta(); temaDaConta(); balaoCofre(); metaisDesenha
   $('olho').innerHTML = saldoOculto ? ICONE_OLHO_FECHADO : ICONE_OLHO; pintaSaldo();
   try{ const g=document.querySelector('#ola h2'); if(g) g.textContent=(h<5?'Boa madrugada':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+'!'; desenhaHomeResumo(); const ae=$('acEmp'), de=$('diEmp'); if(ae&&de) ae.hidden=de.hidden; }catch(e){}
   $('olaSub').textContent = 'Seja bem-vindo(a)' + ((typeof usuario!=='undefined' && usuario && usuario.displayName) ? ', @'+usuario.displayName : '');
-  $('contaLinha').textContent='Conta: @'+((usuario&&usuario.displayName)||'')+'  |  Agência: 0001'; let fz=40; sl.style.fontSize=fz+'px';
+  $('contaLinha').textContent=''; let fz=40; sl.style.fontSize=fz+'px';
   while(sl.scrollWidth>sl.clientWidth && fz>14){ fz--; sl.style.fontSize=fz+'px'; }
   desenhaExtrato(); desenhaRecentes(); desenhaSino();
   try{ escutaUsuarios(); escutaBloqueio(); escutaListaBloq(); }catch(e){}
