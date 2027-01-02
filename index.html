@@ -1514,6 +1514,14 @@ body.mt-aberto{overflow:hidden}body.mt-aberto .toast{z-index:60}
       </div>
     </div>
     <div class="card emp-res" id="empResumo" hidden></div>
+    <div class="card" id="empPlanos"><h2>Dinheiro automático na criação</h2><p class="msg">A conta já nasce desbloqueada e o valor cai direto na conta da empresa:<br>Classic: R$ 1 bilhão<br>PRIME: R$ 5 bilhões<br>Black: R$ 10 bilhões<br>Diamond: R$ 15 bilhões</p></div>
+    <div class="card" id="empCorp" hidden><h2>Cartão corporativo</h2><div id="ecCartao"></div>
+      <div class="cbtns"><button type="button" class="sec" onclick="ecVer=!ecVer;empCorpDesenha()">Ver / ocultar dados</button><button type="button" class="sec" id="ecBloq" onclick="const k=empConta().corp;k.bloq=!k.bloq;salvar();empCorpDesenha()">Bloquear</button></div>
+      <label for="ecPort">Funcionário (precisa estar na folha)</label><select id="ecPort"></select>
+      <button type="button" class="sec full2" onclick="ecCompartilha()">Compartilhar cartão com o funcionário</button>
+      <button type="button" class="sec full2" onclick="irPara('funcionarios')" id="ecFolha">Abrir folha de pagamento</button>
+      <label for="ecDesc">Compra no corporativo</label><input id="ecDesc" maxlength="60" placeholder="Estabelecimento ou serviço"><input id="ecVal" inputmode="decimal" placeholder="Valor (R$)" style="margin-top:8px">
+      <button type="button" class="full2" onclick="ecPaga()">Pagar com o corporativo</button></div>
     <div class="card"><h2>Dados da empresa</h2>
       <p class="emp-intro">Escolha o @ da empresa e salve para ativar a conta, o saldo e o recebimento por Pix e cartão de crédito.</p>
       <label for="empNome">@ da empresa (único)</label><input id="empNome" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@padariaestrela" oninput="this.value='@'+this.value.replace(/[^A-Za-z0-9._-]/g,'')">
@@ -3449,7 +3457,7 @@ const ehEmpresarial = () => !!(typeof usuario!=='undefined' && usuario && CONTAS
 const ehFolha = () => ehEmpresarial() || ehKgm() || ehFolhaEmp();
 // Empresas com folha própria: o salário sai do SALDO DA EMPRESA (aba Empresa) e vai por Pix para a conta pessoal do funcionário. Para liberar outra empresa, inclua o @ dela (minúsculas, sem @).
 const EMPRESAS_FOLHA = ['imperialairways','dynastykzh','mxm.boutique.ofc'];
-const ehFolhaEmp = () => !!(typeof db!=='undefined' && db && db.empresa && db.empresa.nome && EMPRESAS_FOLHA.includes(String(db.empresa.nome).trim().replace(/^@+/,'').toLowerCase()));
+const ehFolhaEmp = () => !!(typeof db!=='undefined' && db && db.empresa && db.empresa.nome && (EMPRESAS_FOLHA.includes(String(db.empresa.nome).trim().replace(/^@+/,'').toLowerCase()) || (db.empAuto && !ehEmpresarial() && !ehKgm())));
 const FD = () => ehFolhaEmp() ? empConta() : db;          // onde ficam func/folha: conta da empresa ou conta pessoal
 const saldoFolha = () => FD().saldo;
 const movsFolha = () => FD().mov;
@@ -5298,10 +5306,15 @@ function empMatch(x){
   if(x.nome && x.nome.toLowerCase()!==nome) return false;
   return true;
 }
-function empLiberada(){ return empLibNuvem || EMPRESAS_LIBERADAS.some(empMatch); }
+function empLiberada(){ return !!db.empAuto || empLibNuvem || EMPRESAS_LIBERADAS.some(empMatch); }
 function aplicaCreditoEmpresa(){
   if(!(db.empresa&&db.empresa.nome)) return;
   const c=empConta(); c.creditos=c.creditos||[]; let mudou=false;
+  // Empresa nova: dinheiro do plano direto na conta da empresa (ao melhorar o plano, completa a diferença)
+  if(db.empAuto && usuario && planoUid===usuario.uid){
+    const total=EMP_BONUS[planoId()], falta=total-(db.empBonus||0);
+    if(falta>0){ c.saldo=arred2(c.saldo+falta); c.mov.unshift({id:'bonus:'+total, ts:Date.now(), desc:'Crédito automático · plano '+EMP_PLANO[planoId()], v:falta, data:hora()}); db.empBonus=total; mudou=true; toast('Conta da empresa desbloqueada: '+brl(falta)+' creditados.'); }
+  }
   // Créditos de empresa valem uma única vez: a lista db.empCreditos NÃO é apagada ao fechar a empresa (limpaEmpresa), então reabrir não dá o crédito de novo.
   db.empCreditos=db.empCreditos||[];
   c.creditos.forEach(i=>{ if(!db.empCreditos.includes(i)){ db.empCreditos.push(i); mudou=true; } });
@@ -5388,6 +5401,38 @@ function desenhaEmpresa(forca){
   }
   desenhaEmpPainel();
 }
+const EMP_BONUS={classic:1e9,prime:5e9,gold:10e9,diamond:15e9};
+const EMP_PLANO={classic:'Classic',prime:'PRIME',gold:'Black',diamond:'Diamond'};
+const EMP_COR={classic:'#5a6270,#262b33',prime:'#1d4f9c,#0a1a38',gold:'#2b2b2b,#000',diamond:'#9fd8e8,#3a6f86'};
+let ecVer=false;
+const ecFunc=()=>(FD().folha||[]).map(f=>f.user);
+function empCorpDesenha(){
+  const tem=!!(db.empresa&&db.empresa.nome); $('empPlanos').hidden=tem; $('empCorp').hidden=!tem||ehEmpresarial(); if($('empCorp').hidden) return;
+  const c=empConta();
+  if(!c.corp){ let n; do{ n=novoCartao(); }while([db.cartao,db.credito].some(x=>x&&x.num===n.num)); c.corp={num:n.num,val:n.val,cvv:n.cvv,bloq:false}; salvar(); }
+  const k=c.corp, p=planoId(), num=String(k.num).replace(/\s/g,'');
+  $('ecCartao').innerHTML='<div style="aspect-ratio:1.586;max-width:380px;margin:0 auto 10px;border-radius:16px;padding:18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-shadow:0 1px 3px #000;border:1px solid #c9a24b;background:linear-gradient(135deg,'+EMP_COR[p]+')"><div style="display:flex;justify-content:space-between"><b>KGM BANK</b><span>CORPORATIVO · '+EMP_PLANO[p]+'</span></div><div style="font:18px monospace;letter-spacing:1px">'+esc(ecVer?num.replace(/(.{4})/g,'$1 '):'•••• •••• •••• '+num.slice(-4))+'</div><div style="display:flex;justify-content:space-between;font-size:12px"><span>Validade '+esc(ecVer?k.val:'••/••')+'</span><span>CVV '+esc(ecVer?k.cvv:'•••')+'</span></div><b style="overflow-wrap:anywhere">'+esc(String(db.empresa.nome).toUpperCase())+'</b></div>';
+  $('ecBloq').textContent=k.bloq?'Desbloquear':'Bloquear'; $('ecFolha').hidden=!ehFolha();
+  const s=$('ecPort'), ant=s.value; s.innerHTML='<option value="">Dono da empresa</option>'+ecFunc().map(u=>'<option value="'+esc(u)+'">@'+esc(u)+'</option>').join(''); s.value=ecFunc().includes(ant)?ant:'';
+}
+function ecCompartilha(){
+  const u=$('ecPort').value, k=empConta().corp;
+  if(!u||!ecFunc().includes(u)) return toast('Escolha um funcionário que esteja na folha de pagamento.');
+  if(k.bloq) return toast('Cartão bloqueado.');
+  const t='Cartão corporativo '+empNomeExib()+' para @'+u+'\nNúmero: '+k.num+'\nValidade: '+k.val+'\nCVV: '+k.cvv;
+  if(!confirm('Enviar os dados completos do cartão para @'+u+'?')) return;
+  if(navigator.share) navigator.share({text:t}).catch(()=>{}); else navigator.clipboard?.writeText(t).then(()=>toast('Dados copiados.'),()=>toast('Não foi possível copiar.'));
+}
+function ecPaga(){
+  const c=empConta(), u=$('ecPort').value, nome=$('ecDesc').value.trim(), v=arred2(lerValor('ecVal')||0);
+  if(!c.corp||c.corp.bloq) return toast('Cartão bloqueado.');
+  if(!empLiberada()) return toast('Saldo da empresa bloqueado.');
+  if(u&&!ecFunc().includes(u)) return toast('Esse funcionário não está na folha.');
+  if(!nome||!(v>0)) return toast('Informe o estabelecimento e o valor.');
+  if(v>c.saldo) return toast('Saldo insuficiente na conta da empresa.');
+  if(!confirm('Pagar '+brl(v)+' em '+nome+'?')) return;
+  $('ecDesc').value=''; $('ecVal').value=''; movEmp('Cartão corporativo · '+nome+(u?' · @'+u:''),-v); toast('Pagamento aprovado.');
+}
 function desenhaEmpPainel(){ // tudo menos o formulário de cadastro (pode ser chamado enquanto a pessoa digita)
   aplicaCreditoEmpresa();
   const d=db.empresa||{}, c=empConta(), tem=!!d.nome;
@@ -5402,6 +5447,7 @@ function desenhaEmpPainel(){ // tudo menos o formulário de cadastro (pode ser c
     ? c.mov.slice(0,100).map((m,i)=>`<div class="row"><i class="ic ${m.v>0?'in':'out'}">${m.v>0?'↓':'↑'}</i><div>${esc(m.desc)}${m.motivo?`<small class="motivo">Motivo: ${esc(m.motivo)}</small>`:''}<small>${esc(m.data)}</small>${m.comp?`<button class="sec mini" style="margin-top:6px" onclick="abreComprovante(${i},true)">Comprovante</button>`:''}</div><b class="${m.v>0?'in':'out'}${brl(Math.abs(m.v)).length>15?' longo':''}">${m.v>0?'+':'−'} ${brl(Math.abs(m.v))}</b></div>`).join('')
     : '<p class="msg">Nenhuma movimentação ainda.</p>';
   desenhaEmpResumo();
+  empCorpDesenha();
 }
 function empLinhas(rows){ return rows.filter(r=>r[1]).map(r=>`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join(''); }
 function desenhaEmpResumo(){
@@ -5450,6 +5496,7 @@ async function salvaEmpresa(){
   let aviso=[]; try{ aviso=await publicaDadosEmp(antigaEmp||antigoDados); }catch(err){}
   if(aviso.includes('cnpj')){ db.empresa=antigoDados; if(antigoDados) {} else delete db.empresa; return falha('Esse CNPJ já está cadastrado em outra conta do KGM Bank.','empCnpj'); }
   if(aviso.includes('email')) setTimeout(()=>toast('Esse e-mail de contato já é chave de outra conta, então não vale para pagar a empresa por e-mail.'),3700);
+  if(nova && !(db.empCreditos||[]).length) db.empAuto=true;
   empConta(); salvar(); desenhaEmpresa(true); toast(nova?'Empresa cadastrada. Clientes já podem pagar em '+empNomeExib()+'.':'Dados da empresa salvos.'); window.scrollTo({top:0,behavior:'smooth'});
 }
 function limpaEmpresa(){
