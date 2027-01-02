@@ -5421,11 +5421,11 @@ function empLogoEscolhe(inp){
     empConta().logo=out; salvar(); empCorpDesenha(); toast('Logo impressa no cartão corporativo.'); };
   im.src=url;
 }
-async function pintaLogo(cv,d){ // logo da empresa à direita, abaixo do nome do plano
+async function pintaLogo(cv,d){ // logo da empresa no centro da parte de cima, entre KGM BANK e o nome do plano
   if(!d.logo) return;
   const im=await new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=d.logo; }); if(!im) return;
-  const W=cv.width, H=cv.height, k=Math.min(W*.24/im.width,H*.30/im.height), w=im.width*k, h=im.height*k, x=cv.getContext('2d');
-  x.save(); if(d.bloq) x.globalAlpha=.35; x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=12; x.drawImage(im,W*.82-w/2,H*.43-h/2,w,h); x.restore();
+  const W=cv.width, H=cv.height, k=Math.min(W*.20/im.width,H*.23/im.height), w=im.width*k, h=im.height*k, x=cv.getContext('2d');
+  x.save(); if(d.bloq) x.globalAlpha=.35; x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=12; x.drawImage(im,W*.49-w/2,H*.18-h/2,w,h); x.restore();
 }
 function empCorpDesenha(){
   const tem=!!(db.empresa&&db.empresa.nome); $('empPlanos').hidden=tem; $('empLogoCard').hidden=!tem;
